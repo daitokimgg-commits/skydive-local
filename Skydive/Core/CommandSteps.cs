@@ -6,12 +6,12 @@ namespace Skydive;
 internal sealed partial class Agent
 {
     internal readonly ActionRuntime Actions=new();
-    internal readonly ProjectIndex Project=new();
+    internal readonly ProjectLibrary Project=new();
     internal ActionResult? LastStep {get;private set;}
     Guid taskId;
     bool unknownWrite;
     bool CanUse(string provider)=>!prefs.SessionPaused&&provider switch{
-        "project"=>prefs.AllowFileSearch&&Project.Connected&&Project.Ready,
+        "project"=>prefs.AllowFileSearch&&Project.AnyConnected,
         "audio"=>prefs.AllowAudioCommands,"files"=>prefs.AllowFileSearch,
         "windows" or "apps"=>prefs.AllowDesktopCommands,_=>false
     };
@@ -83,19 +83,21 @@ internal sealed partial class Agent
             if(switched.Success){working=LastWindow=w;if(Selected!=null)Selected=w;}
             return switched;
         }
-        if(Match(@"^найди в проекте(?: файл| папку| документ)? (.+)$",out string local))
+        if(Match(@"^найди (?:в проекте|во всех проектах)(?: файл| папку| документ)? (.+)$",out string local))
         {
-            if(!prefs.AllowFileSearch||!Project.Connected)return ActionResult.Block("Подключи рабочую папку в настройках.");
-            if(!Project.Ready)return ActionResult.Block(Project.Status);
+            bool all=line.StartsWith("найди во всех проектах ",StringComparison.OrdinalIgnoreCase);
+            if(!prefs.AllowFileSearch||!(all?Project.AnyConnected:Project.Connected))return ActionResult.Block("Подключи рабочую папку в настройках.");
             var target=new ActionTarget("project",local,Revision:Project.Revision);
             return await Execute(SkyOperation.ReadProject,RiskClass.Read,target,local,step=>{
                 step.Check(target);
-                string kind=Regex.IsMatch(line,@"^найди в проекте папку ",RI)?"folder":
-                    Regex.IsMatch(line,@"^найди в проекте (?:файл|документ) ",RI)?"file":"either";
-                var found=Project.Find(local,kind,target.Revision);
+                string kind=Regex.IsMatch(line,@"^найди (?:в проекте|во всех проектах) папку ",RI)?"folder":
+                    Regex.IsMatch(line,@"^найди (?:в проекте|во всех проектах) (?:файл|документ) ",RI)?"file":"either";
+                var query=ProjectQuery.Parse(local,kind);
+                var found=Project.Search(query,all,target.Revision,step.Token)
+                    .Select(x=>x.Path+(query.Start!=null?" · "+x.Modified.ToString("dd.MM HH:mm"):"")).ToArray();
                 step.Check(target);
                 return Task.FromResult(found.Length==0?ActionResult.Block("В подключённом проекте совпадений нет."):
-                    ActionResult.Verified("В проекте\n"+string.Join("\n",found),"project-revision"));
+                    ActionResult.Verified((all?"В проектах\n":"В проекте\n")+string.Join("\n",found),"project-revision"));
             });
         }
         if(!guide&&Regex.IsMatch(line,@"^найди (?:файл|документ|папку) ",RI)&&WorkspaceFiles.Parse(line) is {Action:"open",Name.Length:>0} spec)

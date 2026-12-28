@@ -119,7 +119,7 @@ internal sealed partial class Controller:IDisposable
             if(!registered||!talkRegistered)Studio.Hotkeys.Text=(registered?"Ctrl + Shift + Пробел — открыть. ":"Открывай через ярлык. ")+(talkRegistered?"Ctrl + Alt + Пробел — говорить.":"Комбинация речи занята. Используй кнопку микрофона.");
             RegisterDictation();
             desktopEvents=new DesktopEvents();BeginSessionEvents();
-            if(Settings.ProjectConnected&&Settings.AllowFileSearch)Agent.Project.Resume();
+            if(Settings.ProjectConnected&&Settings.AllowFileSearch)Agent.Project.Restore();
             tray.Icon=icon;tray.Text="Skydive Local";
             tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();else if(e.Button==Forms.MouseButtons.Right)ShowMenu();};
             tray.Visible=true;
@@ -207,7 +207,7 @@ internal sealed partial class Controller:IDisposable
         if(!Settings.Speak)replies.Cancel();
         if(!Settings.AllowDesktopCommands&&(dictationWorker!=null||desktopDraft!=null||desktopCapture!=null))Stop();
         if(!Settings.WatchButtons||!Settings.AllowDesktopCommands)Agent.InvalidateSurface();
-        desktopEvents?.Track(fore,!Settings.SessionPaused&&Settings.AllowDesktopCommands&&(Settings.WatchButtons||Settings.IndexVisibleChats));
+        desktopEvents?.Track(fore,!Settings.SessionPaused&&Settings.AllowDesktopCommands&&Settings.WatchButtons);
         desktopEvents?.Dirty();
         if(Island.IsLoaded)SavePosition();
         if(!testing)Settings.Save();

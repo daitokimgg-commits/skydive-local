@@ -14,8 +14,16 @@ public partial class Studio
         VisibleChats.IsChecked=settings.IndexVisibleChats;
         ChatImages.IsChecked=settings.ChatOcr;
         var project=agent.Project;
+        bool updating=false;
         void RenderProject()
         {
+            updating=true;
+            var items=project.Items;
+            ProjectList.ItemsSource=items;
+            ProjectList.SelectedItem=items.FirstOrDefault(x=>x.Id==project.Selected);
+            ProjectList.ToolTip=project.Root;
+            ProjectList.IsEnabled=items.Length>0;
+            updating=false;
             ProjectStatus.Text=project.Status;
             PickProject.IsEnabled=settings.AllowFileSearch;
             ScanProject.IsEnabled=project.Connected;
@@ -23,11 +31,16 @@ public partial class Studio
             PauseProject.Content=project.Connected?"Отключить":"Подключить";
             ForgetProject.IsEnabled=project.Remembered;
         }
-        void Disconnect(bool forget)
+        ProjectList.SelectionChanged+=(_,_)=>{
+            if(updating||ProjectList.SelectedItem is not ProjectLibrary.Bookmark b)return;
+            try{project.Select(b.Id);RenderProject();}
+            catch(Exception e){Paths.Log("project-choice",e);ProjectStatus.Text="Не удалось выбрать проект.";}
+        };
+        void Disconnect(bool forget,bool all=false)
         {
             if(IsBusy)Abort?.Invoke();
             settings.ProjectConnected=false;settings.Save();
-            try{project.Pause(forget);RenderProject();}
+            try{project.Pause(forget,all);settings.ProjectConnected=project.AnyConnected;settings.Save();RenderProject();}
             catch{ProjectStatus.Text="Не удалось удалить путь. Папка отключена.";}
         }
         project.Changed+=()=>{if(!Dispatcher.HasShutdownStarted)Dispatcher.InvokeAsync(RenderProject);};
@@ -39,7 +52,10 @@ public partial class Studio
         };
         PauseProject.Click+=(_,_)=>{
             if(project.Connected)Disconnect(false);
-            else{project.Resume();settings.ProjectConnected=project.Connected;settings.Save();RenderProject();}
+            else{
+                try{project.Resume();settings.ProjectConnected=project.AnyConnected;settings.Save();RenderProject();}
+                catch(Exception e){Paths.Log("project-resume",e);ProjectStatus.Text="Папка недоступна. Выбери её заново.";}
+            }
         };
         ScanProject.Click+=(_,_)=>project.Refresh();
         ForgetProject.Click+=(_,_)=>Disconnect(true);
@@ -59,7 +75,7 @@ public partial class Studio
                 bool desktop=settings.AllowDesktopCommands=WindowCommands.IsChecked==true;
                 settings.AllowFileSearch=FileCommands.IsChecked==true;
                 settings.AllowAudioCommands=AudioCommands.IsChecked==true;
-                if(!settings.AllowFileSearch&&project.Connected)Disconnect(false);
+                if(!settings.AllowFileSearch&&project.AnyConnected)Disconnect(false,true);
                 RenderProject();
                 if(!desktop){VisualSearch.IsChecked=ButtonWatch.IsChecked=VisibleChats.IsChecked=false;agent.Selected=null;agent.CloseFeed();}
                 if(VisibleChats.IsChecked!=true)ChatImages.IsChecked=false;
