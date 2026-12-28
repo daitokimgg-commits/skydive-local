@@ -1,13 +1,13 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.3.0',
+    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.4.0',
     [string]$Models=(Join-Path $PSScriptRoot '..\Models'),
     [string]$WebviewSetup=(Join-Path $PSScriptRoot '..\work\MicrosoftEdgeWebview2Setup.exe'),
     [string]$Compiler=(Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe')
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$version='3.3.0'
+$version='3.4.0'
 function Get-SkyDigest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
@@ -22,7 +22,7 @@ if (Test-Path -LiteralPath $dest) {throw 'Output already exists. Choose a new -O
 $Models=(Resolve-Path -LiteralPath $Models).Path
 $Compiler=(Resolve-Path -LiteralPath $Compiler).Path
 $WebviewSetup=(Resolve-Path -LiteralPath $WebviewSetup).Path
-$stage=Join-Path $root ("work\stage33-"+[Guid]::NewGuid().ToString('N').Substring(0,10))
+$stage=Join-Path $root ("work\stage34-"+[Guid]::NewGuid().ToString('N').Substring(0,10))
 New-Item -ItemType Directory -Path $stage | Out-Null
 Push-Location -LiteralPath $root
 try {
@@ -49,7 +49,7 @@ try {
     $app=Join-Path $output 'app'
     dotnet restore $project --locked-mode -p:NuGetAudit=false -v:q
     Confirm-SkyExit 'restore'
-    dotnet publish $project -c Release --no-restore -r win-x64 --self-contained true -p:DebugType=None -p:Deterministic=true -p:EnableSourceControlManagerQueries=false -p:IncludeSourceRevisionInInformationalVersion=false "-p:PathMap=$stage=/_/" -o $app -v:q
+    dotnet publish $project -c Release -m:2 -p:BuildInParallel=false --no-restore -r win-x64 --self-contained true -p:DebugType=None -p:Deterministic=true -p:EnableSourceControlManagerQueries=false -p:IncludeSourceRevisionInInformationalVersion=false "-p:PathMap=$stage=/_/" -o $app -v:q
     Confirm-SkyExit 'publish'
     $exe=Join-Path $app 'Skydive.exe'
     if((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -notlike "$version*"){throw 'Published version mismatch'}

@@ -18,8 +18,8 @@ internal static class Program
         }
         Environment.CurrentDirectory=AppContext.BaseDirectory;
         Paths.Trial=args.Contains("--trial")||File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"));
-        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.3.0");
-        string suffix=Paths.Trial?".Trial.33":".v2";
+        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.4.0");
+        string suffix=Paths.Trial?".Trial.34":".v2";
         Directory.CreateDirectory(Paths.Home);
         if(args.Contains("--prepare-media"))return MediaTools.Setup();
         if(args.Contains("--prepare-art"))return ModelSetup.Run(true);

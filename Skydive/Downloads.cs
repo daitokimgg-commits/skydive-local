@@ -26,7 +26,7 @@ internal static class SkyDownload
             if(!Public(url))throw new InvalidOperationException("Нужна публичная HTTPS-ссылка на файл.");
             var uri=new Uri(url);
             using var request=new HttpRequestMessage(HttpMethod.Get,uri);
-            request.Headers.UserAgent.ParseAdd("SkydiveLocal/3.3");
+            request.Headers.UserAgent.ParseAdd("SkydiveLocal/3.4");
             using var reply=await Client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,ct);
             if((int)reply.StatusCode is 301 or 302 or 303 or 307 or 308 && reply.Headers.Location is {} next){
                 url=new Uri(uri,next).AbsoluteUri;continue;
