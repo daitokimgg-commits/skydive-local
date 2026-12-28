@@ -40,27 +40,33 @@ internal sealed partial class Agent
     {
         var normalized=line.Trim().TrimEnd('.','!');
         var copying=Regex.Match(normalized,@"^(?:сделай|создай) копию в проекте(?: файла)? (.+)$",RI);
-        var open=Regex.Match(normalized,@"^(?:открой|продолжи) (?:мой )?проект(?: номер ([1-6]))?$",RI);
-        var choose=Regex.Match(normalized,@"^выбери проект(?: номер)? ([1-6])$",RI);
+        var open=ProjectReference.Open(normalized);
+        var choose=Regex.Match(normalized,@"^выбери проект (.{1,128})$",RI);
         bool undo=normalized.Equals("отмени копирование в проекте",StringComparison.OrdinalIgnoreCase);
         bool list=Regex.IsMatch(normalized,@"^(?:мои проекты|список проектов|покажи проекты|какой проект выбран)$",RI);
         if(!copying.Success&&!undo&&!open.Success&&!list&&!choose.Success)return null;
         if(!prefs.AllowFileSearch||insidePlan||prefs.SessionPaused)return ActionResult.Block("Доступ к рабочим папкам выключен.");
         var items=Project.Items;
         if(items.Length==0)return ActionResult.Block("Добавь рабочую папку в настройках.");
-        string Options()=>string.Join("\n",items.Select((b,i)=>$"{i+1}. {b}"+(b.Id==Project.Selected?" · выбран":"")));
+        string Options()=>string.Join("\n",items.Select((b,i)=>$"{i+1}. {b}"+
+            (items.Count(x=>ProjectReference.Same(x.Name,b.Name))>1?" · "+b.ParentFolder:"")+(b.Id==Project.Selected?" · выбран":"")));
         if(list)return ActionResult.Verified(Options(),"project-list");
         if(open.Success&&!open.Groups[1].Success&&items.Count(b=>b.Enabled)>1)
             return ActionResult.Block("Какой проект открыть? Скажи «открой проект номер 2».\n"+Options());
         var number=choose.Success?choose.Groups[1]:open.Groups[1];
         if(number.Success)
         {
-            int index=int.Parse(number.Value)-1;
+            if(!PolicyEngine.Direct(normalized))return ActionResult.Block("Скажи название проекта отдельной командой.");
+            int index=ProjectReference.Resolve(items,number.Value);
+            if(index==-2)return ActionResult.Block("Несколько проектов с таким названием. Назови номер.\n"+Options());
+            if(index<0)return ActionResult.Block("Не нашёл проект. Скажи точное название или номер.\n"+Options());
             if(index>=items.Length||!items[index].Enabled)return ActionResult.Block("Выбери подключённую папку.\n"+Options());
             if(preview||guide)return ActionResult.Verified((choose.Success?"Выбрать ":"Открыть ")+items[index],"preview");
             if(open.Success&&!prefs.AllowDesktopCommands)return ActionResult.Block("Управление окнами выключено.");
             ct.ThrowIfCancellationRequested();
             Project.Select(items[index].Id);
+            if(Project.Selected!=items[index].Id||Project.Root!=items[index].Path)
+                return ActionResult.Block("Проект изменился. Выбери папку ещё раз.");
             if(choose.Success)return ActionResult.Verified("Выбран проект «"+items[index]+"».","project-choice");
         }
         if(Project.Root is not {} root||!Project.Connected)return ActionResult.Block("Выбери подключённую папку в настройках.");

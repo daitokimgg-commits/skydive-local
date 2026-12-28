@@ -48,7 +48,7 @@ internal static class PolicyEngine
             SkyOperation.UndoProjectCopy=>now.Provider=="project"&&now.Revision>0&&now.Element!=""&&r.Risk==RiskClass.LocalWrite&&
                 original.Equals("отмени копирование в проекте",StringComparison.OrdinalIgnoreCase)&&original==r.Argument,
             SkyOperation.OpenProject=>now.Provider=="project"&&now.Revision>0&&r.Risk==RiskClass.LocalWrite&&
-                original==r.Argument&&Regex.IsMatch(original,@"^(?:открой|продолжи) (?:мой )?проект(?: номер [1-6])?$",Language.I),
+                original==r.Argument&&ProjectReference.Permitted(original,now.Element),
             SkyOperation.OpenApp=>now.Provider=="apps"&&r.Risk==RiskClass.LocalWrite&&Named(@"(?:открой|запусти)(?: приложение| программу)?"),
             SkyOperation.SwitchWindow=>now.Provider=="windows"&&now.Pid>0&&now.Window!=0&&r.Risk==RiskClass.LocalWrite&&Named(@"(?:переключись на(?: окно)?|перейди в окно)"),
             SkyOperation.AppVolume=>now.Provider=="audio-app"&&now.Pid>0&&now.Element.Length>0&&AppLevel.Parse(original) is {} level&&

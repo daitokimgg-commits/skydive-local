@@ -268,23 +268,64 @@
               <TextBlock Text="По команде" FontWeight="SemiBold" Margin="0,5,0,1"/>
               <CheckBox x:Name="WindowCommands" Content="Окна и запуск программ"/>
               <CheckBox x:Name="FileCommands" Content="Поиск и действия с файлами"/>
-              <CheckBox x:Name="AudioCommands" Content="Системная громкость"/>
+              <CheckBox x:Name="AudioCommands" Content="Громкость системы и приложений"/>
+              <TextBlock Style="{StaticResource small}" Text="«Поставь громкость в Дискорде на 35%»"/>
               <CheckBox x:Name="VisualSearch" Content="Если кнопки не видно, искать по экрану"/>
               <TextBlock Style="{StaticResource small}" Text="Поиск по изображению захватывает монитор на время команды. Явная просьба описать экран работает отдельно."/>
               <TextBlock Text="В фоне" FontWeight="SemiBold" Margin="0,12,0,1"/>
               <CheckBox x:Name="ButtonWatch" Content="Запоминать кнопки активного окна"/>
+              <TextBlock x:Name="AutomationState" Style="{StaticResource small}" Foreground="#A1E6FF"/>
               <CheckBox x:Name="VisibleChats" Content="Запоминать видимые названия чатов"/>
               <CheckBox x:Name="ChatImages" Content="Распознавать названия по изображению"/>
               <TextBlock Style="{StaticResource small}" Text="Telegram и Discord. Названия доступны 30 дней, выбранные вручную имена остаются до удаления. Распознавание захватывает монитор локально."/>
               <Button x:Name="ForgetChats" Margin="0,9,0,0" Content="Очистить список чатов и имена"/>
             </StackPanel></Border>
-            <Border Style="{StaticResource card}"><StackPanel>
-              <TextBlock Style="{StaticResource title}" Text="Рабочие папки"/>
-              <TextBlock Style="{StaticResource small}" Text="До шести папок. Скажи «Найди в проекте отчёт за вчера» или «Найди во всех проектах файлы PDF». Имена и даты хранятся в памяти. Отключение очищает индекс."/>
-              <ComboBox x:Name="ProjectList" AutomationProperties.Name="Активный проект" Margin="0,8,0,2" MinHeight="30" Foreground="#14263F" MaxDropDownHeight="200"/>
-              <TextBlock x:Name="ProjectStatus" Style="{StaticResource small}" Foreground="#A1E6FF" Margin="0,6"/>
-              <UniformGrid Rows="1"><Button x:Name="PickProject" Content="Добавить папку" Margin="0,0,4,0"/><Button x:Name="ScanProject" Content="Обновить" Margin="4,0,0,0"/></UniformGrid>
-              <UniformGrid Rows="1" Margin="0,6,0,0"><Button x:Name="PauseProject" Content="Отключить" Margin="0,0,4,0"/><Button x:Name="ForgetProject" Content="Забыть" Margin="4,0,0,0"/></UniformGrid>
+            <Border x:Name="ProjectCard" Style="{StaticResource card}"><StackPanel>
+              <DockPanel>
+                <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="11" Background="#2636CAFF" Padding="10,3">
+                  <TextBlock x:Name="ProjectCount" Foreground="#A1E6FF" FontSize="12" FontWeight="SemiBold"/>
+                </Border>
+                <TextBlock Style="{StaticResource title}" Text="Рабочие папки" Margin="0,3"/>
+              </DockPanel>
+              <TextBlock Style="{StaticResource small}" Margin="0,5,0,4" Text="Sky ищет по именам и датам. При отключении папки её индекс удаляется из памяти."/>
+              <ListBox x:Name="ProjectList" AutomationProperties.Name="Активный проект" Margin="0,5,0,2" MaxHeight="193" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem">
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="Template">
+                      <Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Tile" CornerRadius="12" Padding="11,7" Margin="0,0,0,4" BorderThickness="1" BorderBrush="Transparent" Background="#13FFFFFF">
+                          <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#27FFFFFF"/></Trigger>
+                          <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="#2F49ACFF"/><Setter TargetName="Tile" Property="BorderBrush" Value="#8A88D8FF"/></Trigger>
+                          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="White"/></Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate></Setter.Value>
+                    </Setter>
+                  </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ToolTip="{Binding Path}">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <Path VerticalAlignment="Center" HorizontalAlignment="Left" Stroke="#A1E6FF" Fill="#2587DEFF" StrokeThickness="1.4" StrokeLineJoin="Round" Data="M 1,4 Q 1,2 3,2 L 8,2 11,5 18,5 Q 20,5 20,7 L 20,15 Q 20,17 18,17 L 3,17 Q 1,17 1,15 Z M 1,8 L 20,8"/>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock FontSize="12" Foreground="#C3D7F5" Text="{Binding ParentFolder}" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="#B4E9FF" Text="{Binding State}"/>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock x:Name="ProjectStatus" Style="{StaticResource small}" Foreground="#A1E6FF" Margin="0,6,0,9"/>
+              <UniformGrid Rows="1"><Button x:Name="PickProject" Content="Добавить папку" Margin="0,0,4,0" Background="#584583C8"/><Button x:Name="ScanProject" Content="Обновить" Margin="4,0,0,0"/></UniformGrid>
+              <UniformGrid x:Name="ProjectAccess" Rows="1" Margin="0,6,0,0"><Button x:Name="PauseProject" Content="Отключить" Margin="0,0,4,0"/><Button x:Name="ForgetProject" Content="Забыть" Margin="4,0,0,0" ToolTip="Убрать папку из списка Sky. Файлы останутся на диске."/></UniformGrid>
+              <TextBlock Style="{StaticResource small}" Margin="0,12,0,4" Text="«Найди во всех проектах отчёт за вчера»"/>
+              <TextBlock Style="{StaticResource small}" Text="«Сделай копию в проекте файла План.docx»"/>
+              <TextBlock Style="{StaticResource small}" Margin="0,4,0,0" Text="«Отмени копирование в проекте» · 10 минут"/>
             </StackPanel></Border>
             <Border Style="{StaticResource card}"><StackPanel>
               <TextBlock Style="{StaticResource title}" Text="Последние действия"/>

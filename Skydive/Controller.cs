@@ -195,7 +195,12 @@ internal sealed partial class Controller:IDisposable
             {
                 Studio.Pet.Level=voice.Level;
                 Studio.Level.Width=2+voice.Level*328;
-                if(Studio.Page=="settings")Studio.ModelStatus.Text=Agent.Model.Status;
+                if(Studio.Page=="settings")
+            {
+                Studio.ModelStatus.Text=Agent.Model.Status;
+                string status=Settings.WatchButtons&&!Settings.SessionPaused&&desktopEvents!=null?desktopEvents.Status:"";
+                if(status!=Studio.AutomationState.Text)Studio.AutomationState.Text=status;
+            }
             }
             if(!scanning&&now-lastScan>600000)_=Scan();
         }

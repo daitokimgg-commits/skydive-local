@@ -43,7 +43,8 @@ internal static partial class Diagnostics
             if(args.Contains("focus33"))RunUI(CheckFields);
             if(args.Contains("project33"))RunUI(CheckProject);
             if(args.Contains("library34"))RunUI(LibraryChecks);
-            if(args.Contains("mixer34"))RunUI(MixerChecks);
+            if(args.Contains("layout34"))RunUI(ProjectLayout);
+        if(args.Contains("mixer34"))RunUI(MixerChecks);
 if(args.Contains("session34"))RunUI(SessionChecks);
             if(args.Contains("sources33"))RunUI(CheckSources);
             if(args.Contains("core33"))RunUI(CheckCore);

@@ -93,7 +93,7 @@ internal sealed partial class Agent
     internal async Task<ActionResult?> AppSound(string line,CancellationToken cancel)
     {
         var cmd=AppLevel.Parse(line);
-        if(cmd==null)return AppLevel.Specific(line)?ActionResult.Block("Скажи, например, «громкость в Хроме на тридцать пять процентов». Общая громкость не изменена."):null;
+        if(cmd==null)return AppLevel.Specific(line)&&Regex.IsMatch(line,@"^(?:поставь|установи|сделай|покажи|какая|проверь|громкост[ьи]|звук|тише|громче|убавь|прибавь|уменьши|увеличь|в|у|для)\b",Language.I)?ActionResult.Block("Скажи, например, «громкость в Хроме на тридцать пять процентов». Общая громкость не изменена."):null;
         if(!prefs.AllowAudioCommands)return ActionResult.Block("Управление звуком отключено.");
         if(cmd.Percent>100)return ActionResult.Block("Укажи громкость от 0 до 100%.");
         if(preview||guide)return ActionResult.Verified(cmd.Percent is {} n?$"Изменить громкость {cmd.App} до {n}%.":"Узнать громкость "+cmd.App+".","preview");

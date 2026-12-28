@@ -96,7 +96,7 @@ internal sealed class ScopedAutomation:IDisposable
         {
             lock(gate)
             {
-                if(desired==null)return "Фоновый доступ выключен";
+                if(desired==null)return "Жду подходящее окно";
                 if(ReferenceEquals(actual,desired))return "Элементы окна подключены";
                 if(failed||Environment.TickCount64-desired.Since>1500)return "UI Automation недоступна · редкая проверка";
                 return "Подключаю окно…";

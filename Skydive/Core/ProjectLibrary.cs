@@ -6,7 +6,10 @@ internal sealed class ProjectLibrary:IDisposable
 {
     internal sealed record Bookmark(Guid Id,string Path,bool Enabled)
     {
-        public override string ToString()=>System.IO.Path.GetFileName(Path)+(Enabled?"":" · отключено");
+        public string Name=>System.IO.Path.GetFileName(Path);
+public string? ParentFolder=>System.IO.Path.GetDirectoryName(Path);
+public string State=>Enabled?"Включено":"Пауза";
+public override string ToString()=>Name+(Enabled?"":" · отключено");
     }
     sealed record Saved(Guid Selected,Bookmark[] Items);
     const string Legacy="project-root.sky";

@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse, json, os, subprocess, sys, time
 sys.stdout.reconfigure(encoding="utf-8")
 root=Path(__file__).resolve().parents[1]
-cases={'sources33','session34','mixer34','library34','project33','smoke33','desktop-dictation-asr'}
+cases={'sources33','session34','layout34','mixer34','library34','project33','smoke33','desktop-dictation-asr'}
 p=argparse.ArgumentParser()
 p.add_argument('app',type=Path)
 p.add_argument('out',type=Path)

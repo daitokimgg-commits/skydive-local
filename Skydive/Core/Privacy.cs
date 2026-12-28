@@ -5,6 +5,24 @@ namespace Skydive;
 
 public partial class Studio
 {
+    bool updatingProjects;
+    internal void DisplayBookmarks(ProjectLibrary.Bookmark[] items,Guid selected)
+    {
+        updatingProjects=true;
+        try{
+            ProjectCount.Text=items.Length+" из 6";
+            ProjectList.Visibility=ProjectAccess.Visibility=items.Length==0?Visibility.Collapsed:Visibility.Visible;
+            if(ProjectList.ItemsSource is not ProjectLibrary.Bookmark[] previous||!previous.SequenceEqual(items))
+                ProjectList.ItemsSource=items;
+            var picked=items.FirstOrDefault(x=>x.Id==selected);
+            if(!Equals(picked,ProjectList.SelectedItem))
+            {
+                ProjectList.SelectedItem=picked;
+                if(picked!=null)ProjectList.ScrollIntoView(picked);
+            }
+            ProjectList.IsEnabled=items.Length>0;
+        }finally{updatingProjects=false;}
+    }
     void BindPrivacy()
     {
         WindowCommands.IsChecked=settings.AllowDesktopCommands;
@@ -14,16 +32,9 @@ public partial class Studio
         VisibleChats.IsChecked=settings.IndexVisibleChats;
         ChatImages.IsChecked=settings.ChatOcr;
         var project=agent.Project;
-        bool updating=false;
         void RenderProject()
         {
-            updating=true;
-            var items=project.Items;
-            ProjectList.ItemsSource=items;
-            ProjectList.SelectedItem=items.FirstOrDefault(x=>x.Id==project.Selected);
-            ProjectList.ToolTip=project.Root;
-            ProjectList.IsEnabled=items.Length>0;
-            updating=false;
+            DisplayBookmarks(project.Items,project.Selected);
             ProjectStatus.Text=project.Status;
             PickProject.IsEnabled=settings.AllowFileSearch;
             ScanProject.IsEnabled=project.Connected;
@@ -32,7 +43,7 @@ public partial class Studio
             ForgetProject.IsEnabled=project.Remembered;
         }
         ProjectList.SelectionChanged+=(_,_)=>{
-            if(updating||ProjectList.SelectedItem is not ProjectLibrary.Bookmark b)return;
+            if(updatingProjects||ProjectList.SelectedItem is not ProjectLibrary.Bookmark b)return;
             try{project.Select(b.Id);RenderProject();}
             catch(Exception e){Paths.Log("project-choice",e);ProjectStatus.Text="Не удалось выбрать проект.";}
         };

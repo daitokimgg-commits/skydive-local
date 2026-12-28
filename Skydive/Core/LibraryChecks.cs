@@ -46,7 +46,18 @@ internal static partial class Diagnostics
             Require(reply.Contains("Какой проект"),"multiple project prompt, no accidental open");
             reply=await a.Request("открой проект номер 1",default);
             Require(reply.Contains(Path.GetFileName(one))&&library.Selected==second,"preview cannot change project");
+            reply=await a.Request("открой проект Проект одной папки",default);
+            Require(reply.Contains(Path.GetFileName(one))&&library.Selected==second,"named project preview without launch");
+            Require(ProjectReference.Permitted("открой проект Проект одной папки",one)&&!ProjectReference.Permitted("открой проект Проект одной папки",two),"named grant bound to folder");
+            var duplicate=new ProjectLibrary.Bookmark(Guid.NewGuid(),Path.Combine(two,Path.GetFileName(one)),true);
+            Require(ProjectReference.Resolve([library.Items[0],duplicate],"проект одной папки")==-2,"identical names require a number");
             settings.Mode=WorkMode.Background;
+            await a.Request("выбери проект проект одной папки",default);
+            Require(library.Selected==first,"exact project name");
+            await a.Request("выбери проект НОВАЯ",default);
+            Require(library.Selected==first,"substring cannot select project");
+            await a.Request("выбери проект номер два",default);
+            Require(library.Selected==second,"spoken project number");
             await a.Request("выбери проект 1",default);
             Require(library.Selected==first,"select numbered project");
             await a.Request("выбери проект 2",default);
