@@ -22,6 +22,20 @@ return ActionResult.Verified($"{cmd.App} · {Level}%","synthetic");
 }
 static async Task MixerChecks()
 {
+var scheduler=new MediaSignals();
+bool Tick(long t)=>scheduler.TryStart(t,false,true,true);
+Require(Tick(0)&&!Tick(600)&&!Tick(6000)&&Tick(6500),"player no continuous metadata refresh");
+for(int i=0;i<1000;i++)scheduler.Changed();
+Require(!Tick(6600)&&Tick(6680)&&!Tick(6900),"coalesce event storm");
+scheduler.Changed();
+Require(Tick(7000),"deferred event preserved");
+Require(scheduler.TryStart(7010,true,true,true),"manual command can refresh");
+scheduler.Failed(7050);scheduler.Changed();
+Require(!Tick(17000)&&Tick(19050),"bounded outage retry");
+var track=new Track("Title","Artist","Test",true,false,23,27,null,default);
+Require(MediaSignals.Advance(track,500,1.5).Seconds==23.75,"interpolated playback position");
+Require(MediaSignals.Advance(track,5000,1).Seconds==27,"duration guard");
+Require(MediaSignals.Advance(track with{Playing=false},1000,1).Seconds==23,"paused track stable");
 var p=new SkyPointer();
 var mixer=new TestMixer();
 var settings=new Settings();

@@ -10,13 +10,16 @@ using Playback=Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPl
 namespace Skydive;
 
 internal sealed record Track(string Title,string Artist,string App,bool Playing,bool Video,double Seconds,double Duration,BitmapSource? Cover,Color Tint);
-internal sealed class MediaHub : IDisposable
+internal sealed partial class MediaHub : IDisposable
 {
     internal Track? Now {get;private set;}
     Manager? manager;
     Session? session;
     MMDeviceEnumerator? endpoints;MMDevice? output;
-    long next,peakAt;
+    long sampleAt,peakAt;
+    double playbackRate=1;
+    readonly MediaSignals signals=new();
+    bool managerEvents,sessionEvents;
     bool updating,disposed;
     string lastTitle="",preferred="";
     long preferenceExpires;
@@ -24,7 +27,7 @@ internal sealed class MediaHub : IDisposable
     Color tint=Color.FromRgb(115,172,255);
     float peak;
     internal bool VideoMusic;
-    internal void Prefer(string app){preferred=app;preferenceExpires=Environment.TickCount64+30000;next=0;}
+    internal void Prefer(string app){preferred=app;preferenceExpires=Environment.TickCount64+30000;signals.Changed();}
     internal float Beat()
     {
         if(Now?.Playing!=true||disposed)return 0;
@@ -66,23 +69,40 @@ internal sealed class MediaHub : IDisposable
     public async Task Refresh(bool force=false)
     {
         long time=Environment.TickCount64;
-        if(disposed||updating||(!force&&time<next))return;
-        updating=true;next=time+(session==null?1750:600);
+        if(disposed||updating)return;
+        if(!signals.TryStart(time,force,session!=null,managerEvents&&(session==null||sessionEvents)))
+        {
+            if(Now is {Playing:true} track&&time-sampleAt>=250)
+            {Now=MediaSignals.Advance(track,time-sampleAt,playbackRate);sampleAt=time;}
+            return;
+        }
+        updating=true;
         try{
-            manager??=await Manager.RequestAsync();
+            if(manager==null)
+            {
+                var source=await Manager.RequestAsync();
+                if(disposed)return;
+                SetManager(source);
+                if(manager==null)return;
+            }
             var sessions=manager.GetSessions();
             var wanted=time<preferenceExpires?sessions.FirstOrDefault(x=>AppName(x.SourceAppUserModelId.ToLowerInvariant())==preferred):null;
             var main=manager.GetCurrentSession();
-            session=wanted??(main!=null&&Playing(main)?main:sessions.FirstOrDefault(Playing)??main);
+            SelectSession(wanted??(main!=null&&Playing(main)?main:sessions.FirstOrDefault(Playing)??main));
             if(session==null){Now=null;return;}
             var pi=session.GetPlaybackInfo();
             if(pi.PlaybackStatus is Playback.Closed or Playback.Stopped){Now=null;return;}
             var info=await session.TryGetMediaPropertiesAsync();
+            if(disposed||session==null)return;
             var tl=session.GetTimelineProperties();
             var app=AppName(session.SourceAppUserModelId.ToLowerInvariant());
             bool playing=Playing(session);
             var title=info.Title?.Trim()??"";if(title==""){Now=null;return;}
-            if(lastTitle!=app+title){lastTitle=app+title;await ReadCover(info.Thumbnail);}
+            string artworkKey=string.Join("\n",app,title,info.Artist,info.AlbumTitle);
+            if(lastTitle!=artworkKey){lastTitle=artworkKey;await ReadCover(info.Thumbnail);}
+            if(disposed)return;
+            sampleAt=Environment.TickCount64;
+            playbackRate=pi.PlaybackRate??1;
             bool video=app=="Браузер"?!VideoMusic:info.PlaybackType==Windows.Media.MediaPlaybackType.Video;
             double seconds=tl.Position.TotalSeconds;
             if(playing)seconds+=Math.Clamp((DateTimeOffset.UtcNow-tl.LastUpdatedTime).TotalSeconds,0,1200)*(pi.PlaybackRate??1);
@@ -90,7 +110,7 @@ internal sealed class MediaHub : IDisposable
             if(duration<0||duration>86400)duration=0;
             Now=new Track(title,info.Artist?.Trim()??"",app,playing,video,Math.Max(0,duration>0?Math.Min(duration,seconds):seconds),duration,art,tint);
         }
-        catch(Exception e){Now=null;manager=null;session=null;next=time+12000;Paths.Log("media-read",e);}
+        catch(Exception e){Now=null;SelectSession(null);SetManager(null);signals.Failed(time);Paths.Log("media-read",e);}
         finally{updating=false;}
     }
     internal async Task<bool> Send(string action,double value=0)
@@ -98,7 +118,7 @@ internal sealed class MediaHub : IDisposable
         try{
             await Refresh(true);
             var target=session;
-            if(target==null)return false;
+            if(disposed||updating||target==null)return false;
             bool ok=action switch{
                 "play"=>Playing(target)||await target.TryPlayAsync(),
                 "pause"=>!Playing(target)||await target.TryPauseAsync(),
@@ -107,11 +127,11 @@ internal sealed class MediaHub : IDisposable
                 "seek"=>await target.TryChangePlaybackPositionAsync(TimeSpan.FromSeconds(Math.Max(0,value)).Ticks),
                 _=>await target.TryTogglePlayPauseAsync()
             };
-            next=0;await Task.Delay(130);await Refresh(true);
+            signals.Changed();await Task.Delay(130);await Refresh(true);
             return ok;
         }catch(Exception e){Paths.Log("media-command",e);return false;}
     }
-    public void Dispose(){disposed=true;output?.Dispose();endpoints?.Dispose();}
+    public void Dispose(){if(disposed)return;disposed=true;SelectSession(null);SetManager(null);output?.Dispose();endpoints?.Dispose();}
 }
 public partial class Island
 {
