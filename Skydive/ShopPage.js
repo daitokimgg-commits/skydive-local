@@ -14,27 +14,6 @@ if(all('iframe[title*="challenge" i],iframe[src*="captcha" i],#captcha,.g-recapt
 if(!document.body||document.readyState==='loading')return {error:'loading'};
 if(/доступ (?:ограничен|заблокирован)|access denied|доступ к сайту временно закрыт/i.test(notice))return {error:'blocked'};
 if(a.kind==='page')return {ok:true};
-if(a.kind==='card'){
- if(!window.isSecureContext||!document.hasFocus()||!/^(?:\/(?:checkout|payment|pay|my\/checkout|lk\/basket|order))(?:\/|$)/i.test(location.pathname))return {error:'form'};
- const inputs=all('input[autocomplete]').filter(e=>enabled(e)&&!e.readOnly&&/^(?:text|tel|number)$/.test(e.type)&&/^cc-(number|name|exp|exp-month|exp-year)$/.test(e.autocomplete));
- const pan=inputs.filter(e=>e.autocomplete==='cc-number');
- if(pan.length!==1||!pan[0].form||!inputs.some(e=>e.autocomplete.startsWith('cc-exp')))return {error:'form'};
- const form=pan[0].form;
- if(new URL(form.action).origin!==a.origin||!/^post$/i.test(form.method)||!/(?:оплат|по карте|банковск|номер карты|способ оплаты|card number)/i.test(text(form)))return {error:'form'};
- const fields=inputs.filter(e=>e.form===form);
- for(const e of fields){
-  const r=e.getBoundingClientRect();
-  if(e.value||!e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))||fields.filter(f=>f.autocomplete===e.autocomplete).length!==1)return {error:'form'};
- }
- if(!a.data)return {ok:true};
- const valueSetter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
- for(const el of fields){
-  if(!a.data[el.autocomplete]||!el.isConnected||el.form!==form||new URL(form.action).origin!==a.origin)continue;
-  valueSetter.call(el,a.data[el.autocomplete]);
-  el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
- }
- return {ok:pan[0].value.replace(/\D/g,'')===a.data['cc-number']};
-}
 if(a.kind==='access'||a.kind==='signup'){
  if(a.kind==='access'&&all('input[type=password],input[autocomplete=email],input[type=tel]').some(enabled))return {ok:true,inCart:true};
  const pattern=a.kind==='signup'?/^(?:зарегистрироваться|создать аккаунт|создать учетную запись|create account|sign up)$/i:/^(?:войти|вход|войти в аккаунт|вход или регистрация|аккаунт|sign in|войти или зарегистрироваться)$/i;

@@ -22,6 +22,58 @@ internal sealed partial class SkyDesk:Window
     readonly List<(WebView2 web,Button btn)> pages=new();
     public bool Dead {get;private set;}
     internal string? FixtureDirectory;
+    Task<CoreWebView2Environment>? environment;
+    CancellationTokenSource? navigation;
+    long pageRevision;
+    internal int EnvironmentsCreated {get;private set;}
+    internal int NavigationWaiters {get;private set;}
+    Task<CoreWebView2Environment> GetEnvironment()
+    {
+        if(environment==null||environment.IsFaulted||environment.IsCanceled)
+        {
+            EnvironmentsCreated++;
+            environment=CoreWebView2Environment.CreateAsync(userDataFolder:Paths.Data("DeskWeb"));
+        }
+        return environment;
+    }
+    void InvalidateTab(){pageRevision++;navigation?.Cancel();}
+    void RemoveTab(WebView2 view)
+    {
+        var p=pages.Find(t=>t.web==view);
+        if(p.web==null)return;
+        if(Active==view)Choose(null);
+        stage.Children.Remove(view);tabs.Children.Remove(p.btn);pages.Remove(p);view.Dispose();
+    }
+    void ConfigureNetwork(CoreWebView2 core,WebView2 view,CoreWebView2Environment env)
+    {
+        core.NavigationStarting+=(_,e)=>{if(Active==view)pageRevision++;if(!Allowed(e.Uri))e.Cancel=true;};
+        core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.Document);
+        core.WebResourceRequested+=async (_,e)=>{
+            string address=e.Request.Uri;
+            if(FixtureDirectory!=null&&address.StartsWith("https://sky-page.test/",StringComparison.Ordinal))return;
+            using var defer=e.GetDeferral();
+            try
+            {
+                if(!Allowed(address))throw new InvalidOperationException();
+                using var timeout=new CancellationTokenSource(4500);
+                await NetworkPolicy.Resolve(new Uri(address).IdnHost,timeout.Token);
+            }
+            catch
+            {
+                try{e.Response=env.CreateWebResourceResponse(null,403,"Blocked","Content-Type: text/plain");}catch(Exception ex){Paths.Log("browser-response",ex);}
+                if(!Dead&&Active==view)status.Text="Не удалось проверить публичный адрес страницы.";
+            }
+        };
+        core.ProcessFailed+=(_,e)=>{
+            if(Dead||e.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited))return;
+            if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited)environment=null;
+            Dispatcher.InvokeAsync(()=>{
+                if(Dead)return;
+                try{RemoveTab(view);}catch(Exception ex){Paths.Log("browser-close",ex);}
+                status.Text="Вкладка закрылась из-за ошибки браузера. Открой сайт снова.";
+            });
+        };
+    }
     internal WebView2? Active {get;private set;}
     internal int Count=>pages.Count;
     internal Action<string>? RunRequest;
@@ -62,7 +114,7 @@ internal sealed partial class SkyDesk:Window
             right.Children.Add(KeyButton(preset,()=>{input.Text=preset;input.Focus();}));
         var r=Tile(new ScrollViewer{Content=right,VerticalScrollBarVisibility=ScrollBarVisibility.Hidden});Grid.SetColumn(r,1);home.Children.Add(Tile(new ScrollViewer{Content=left,VerticalScrollBarVisibility=ScrollBarVisibility.Hidden}));home.Children.Add(r);stage.Children.Add(home);
         BuildBoard();Motion.Attach(this);Refresh();ShowBoard();
-        Closed+=(_,_)=>{EndMovie();Dead=true;foreach(var p in pages)p.web.Dispose();pages.Clear();Active=null;};
+        Closed+=(_,_)=>{EndMovie();Dead=true;InvalidateTab();foreach(var p in pages)p.web.Dispose();pages.Clear();Active=null;};
     }
     internal void Refresh(){
         project.Text=agent.ProjectFiles.Length==0?"Выбери исходники для обработки. Скай сохранит результат отдельно.":string.Join("\n",agent.ProjectFiles.Select((f,i)=>$"{i+1}   {Path.GetFileName(f)}"));
@@ -74,9 +126,10 @@ internal sealed partial class SkyDesk:Window
     }
     void ClosePage(){
         if(Active==null)return;
-        var p=pages.Find(t=>t.web==Active);Choose(null);stage.Children.Remove(p.web);tabs.Children.Remove(p.btn);pages.Remove(p);p.web.Dispose();
+        RemoveTab(Active);
     }
     internal void Choose(WebView2? next){
+        if(Active!=next)InvalidateTab();
         board.Visibility=Visibility.Collapsed;Active=next;stage.Children[0].Visibility=next==null?Visibility.Visible:Visibility.Collapsed;
         foreach(var p in pages){
             bool selected=p.web==next;
@@ -88,7 +141,7 @@ internal sealed partial class SkyDesk:Window
         }
         url.Text=next?.CoreWebView2?.Source??"";Refresh();
     }
-    internal static bool Allowed(string address)=>Uri.TryCreate(address,UriKind.Absolute,out var u)&&u.Scheme=="https"&&u.UserInfo==""&&!u.IsLoopback&&u.IsDefaultPort&&u.IdnHost.Contains('.')&&!System.Net.IPAddress.TryParse(u.IdnHost,out _)&&!Regex.IsMatch(u.IdnHost,@"\.(?:localhost|local|internal)$",RegexOptions.IgnoreCase);
+    internal static bool Allowed(string address)=>NetworkPolicy.PublicUrl(address);
     internal async Task<string> Browse(string text,bool newPage=false,CancellationToken ct=default,Action<WebView2>? created=null){
         try{
             ct.ThrowIfCancellationRequested();text=text.Trim();if(text=="")return "Что открыть?";
@@ -98,15 +151,16 @@ internal sealed partial class SkyDesk:Window
                 if(pages.Count>=5)return status.Text="Открыто пять вкладок. Закрой ненужную вкладку.";
                 var view=new WebView2();var b=KeyButton("Загрузка…",()=>Choose(view));b.MaxWidth=143;
                 pages.Add((view,b));stage.Children.Add(view);tabs.Children.Add(b);Choose(view);created?.Invoke(view);
-                var env=await CoreWebView2Environment.CreateAsync(userDataFolder:Paths.Data("DeskWeb"));
+                var env=await GetEnvironment();
                 if(Dead||pages.All(p=>p.web!=view))return "Вкладка закрыта.";
                 await view.EnsureCoreWebView2Async(env);
+            if(Dead||pages.All(p=>p.web!=view))return "Вкладка закрыта.";
                 var core=view.CoreWebView2;
                 if(FixtureDirectory!=null&&text.StartsWith("https://sky-page.test/"))core.SetVirtualHostNameToFolderMapping("sky-page.test",FixtureDirectory,CoreWebView2HostResourceAccessKind.DenyCors);
                 core.Settings.IsReputationCheckingRequired=true;core.Settings.IsPasswordAutosaveEnabled=true;
                 core.Settings.IsGeneralAutofillEnabled=false;core.Settings.AreHostObjectsAllowed=false;core.Settings.IsWebMessageEnabled=false;
                 core.DownloadStarting+=(_,e)=>e.Cancel=true;
-                core.NavigationStarting+=(_,e)=>{if(!Allowed(e.Uri))e.Cancel=true;};
+                ConfigureNetwork(core,view,env);
                 core.ServerCertificateErrorDetected+=(_,e)=>{e.Action=CoreWebView2ServerCertificateErrorAction.Cancel;status.Text="Не удалось проверить сертификат.";};
                 core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
                 core.NewWindowRequested+=(_,e)=>{e.Handled=true;if(e.IsUserInitiated&&Allowed(e.Uri))_=Browse(e.Uri,true);};
@@ -115,14 +169,42 @@ internal sealed partial class SkyDesk:Window
                 ct.ThrowIfCancellationRequested();if(Active!=view)return "Вкладка сменилась.";
             }
             var browser=Active!.CoreWebView2;if(browser==null)return "Вкладка ещё загружается.";
-            var tcs=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            void LoadedPage(object? s,CoreWebView2NavigationCompletedEventArgs e)=>tcs.TrySetResult(e.IsSuccess);
-            browser.NavigationCompleted+=LoadedPage;
-            try{
-                browser.Navigate(text);status.Text="Загружаю страницу…";
-                bool loaded=await tcs.Task.WaitAsync(TimeSpan.FromSeconds(19),ct);
-                return status.Text=loaded?"Открыто · "+browser.DocumentTitle:"Не удалось загрузить страницу.";
-            }finally{if(!Dead&&Active?.CoreWebView2==browser)browser.NavigationCompleted-=LoadedPage;}
+            var tab=Active;
+        InvalidateTab();
+        using var request=CancellationTokenSource.CreateLinkedTokenSource(ct);
+        navigation=request;
+        var tcs=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        ulong? navigationId=null;
+        void Started(object? sender,CoreWebView2NavigationStartingEventArgs e)
+        {
+            if(navigationId==null&&!e.IsRedirected&&Uri.TryCreate(e.Uri,UriKind.Absolute,out var at)&&at==new Uri(text))
+                navigationId=e.NavigationId;
+            else if(navigationId!=null&&navigationId!=e.NavigationId)request.Cancel();
+        }
+        void Finished(object? sender,CoreWebView2NavigationCompletedEventArgs e)
+        {
+            if(e.NavigationId==navigationId)tcs.TrySetResult(e.IsSuccess);
+        }
+        browser.NavigationStarting+=Started;
+        browser.NavigationCompleted+=Finished;
+        NavigationWaiters++;
+        try{
+            request.Token.ThrowIfCancellationRequested();
+            browser.Navigate(text);status.Text="Загружаю страницу…";
+            bool loaded=await tcs.Task.WaitAsync(TimeSpan.FromSeconds(19),request.Token);
+            if(Dead||tab!=Active||navigation!=request)return "Вкладка сменилась.";
+            return status.Text=loaded?"Открыто · "+browser.DocumentTitle:"Не удалось загрузить страницу.";
+        }
+        catch(OperationCanceledException)when(!ct.IsCancellationRequested){return "Вкладка сменилась.";}
+        catch(TimeoutException){if(navigation==request&&!Dead&&tab==Active)browser.Stop();return "Страница долго не отвечала.";}
+        catch(OperationCanceledException){if(navigation==request&&!Dead&&tab==Active)browser.Stop();throw;}
+        finally
+        {
+            NavigationWaiters--;
+            if(navigation==request)navigation=null;
+            try{browser.NavigationStarting-=Started;browser.NavigationCompleted-=Finished;}
+            catch(Exception ex){Paths.Log("nav-cleanup",ex);}
+        }
         }catch(OperationCanceledException){throw;}catch(Exception e){Paths.Log("desk-web",e);return status.Text="Страница не загрузилась.";}
     }
 }

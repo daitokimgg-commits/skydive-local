@@ -20,7 +20,7 @@ internal static class ArtSetup
     internal static async Task Download(Action<string,int> progress,CancellationToken ct)
     {
         Directory.CreateDirectory(Root);
-        using var http=new HttpClient{Timeout=TimeSpan.FromMinutes(8)};
+        using var http=NetworkPolicy.PublicClient(480);
         http.DefaultRequestHeaders.UserAgent.ParseAdd("SkydiveLocal/2.2");
         var parts=Parts();
         long total=parts.Sum(p=>p.bytes),done=0;

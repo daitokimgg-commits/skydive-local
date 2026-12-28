@@ -316,7 +316,7 @@ internal sealed partial class Agent
         await PutDraft(writer,d.Body,ct);
         if(d.FromNotice)return await Deliver(d,writer,ct,onSubmit,onClear);
         pending=null;drafted=d;draftedAt=writer;editUntil=Environment.TickCount64+120000;
-        if(!d.Current&&!Mail(d.App)&&d.Person!=""&&AppOf(w)==d.App)Book.Remember(d.App,[d.Person]);
+        if(prefs.IndexVisibleChats&&!d.Current&&!Mail(d.App)&&d.Person!=""&&AppOf(w)==d.App)Book.Remember(d.App,[d.Person]);
         if(d.Send)return await Deliver(d,writer,ct);
         pointer.Finish(true,"Черновик");
         return "Написал в "+d.App+(d.Current?"":" · "+d.Person)+". Не отправлял.\n"+d.Body;

@@ -53,6 +53,14 @@ internal static partial class Diagnostics
             await desk.DoOnPage("press","язык",ct);
             await desk.DoOnPage("press","settings внизу",ct);
             Require(app.DocumentTitle=="2","disabled and conflicting risky labels blocked");
+            var first=desk.Active;
+            await desk.Browse("https://sky-page.test/index.html",true,ct);
+            Require(desk.EnvironmentsCreated==1&&desk.Count==2,"shared WebView environment across two tabs");
+            var late=desk.Browse("https://sky-page.test/index.html?generation=2",false,ct);
+            desk.Choose(first);
+            Require((await late).Contains("сменилась")&&desk.NavigationWaiters==0&&desk.Active==first,"tab switch cancels old waiter and removes handlers");
+            await Task.Delay(150,ct);
+            Require(app.DocumentTitle=="2","background completion does not replace selected page");
             await Script("document.querySelector('aside').setAttribute('id','captcha')");
             Note(await a.Request("на этом сайте нажми настройки",ct));
             Require((await desk.DoOnPage("press","Настройки",ct)).Contains("человека"),"human check");

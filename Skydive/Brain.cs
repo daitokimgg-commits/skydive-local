@@ -10,7 +10,7 @@ internal sealed class Brain
 {
     internal const string Chat="qwen3.5:4b", Vision="qwen3-vl:4b-instruct";
     static readonly HttpClient http=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false})
-        {BaseAddress=new Uri("http://127.0.0.1:11434/"),Timeout=TimeSpan.FromSeconds(55)};
+        {BaseAddress=NetworkPolicy.Ollama,Timeout=TimeSpan.FromSeconds(55)};
     static readonly SemaphoreSlim launch=new(1,1);
     public string Status {get;private set;}="Проверяю Ollama…";
     internal static string? Ollama()
@@ -22,18 +22,24 @@ internal sealed class Brain
         }
         return null;
     }
+    static HashSet<string>? known;
+    static long until;
+    internal static void Invalidate()=>Interlocked.Exchange(ref until,0);
     private static async Task<HashSet<string>> Tags(CancellationToken token)
     {
         using var c=CancellationTokenSource.CreateLinkedTokenSource(token);
         c.CancelAfter(1700);
         using var doc=await http.GetFromJsonAsync<JsonDocument>("api/tags",c.Token);
-        return doc!.RootElement.GetProperty("models").EnumerateArray().Select(e=>e.GetProperty("name").GetString()!).ToHashSet();
+        known=doc!.RootElement.GetProperty("models").EnumerateArray().Select(e=>e.GetProperty("name").GetString()!).ToHashSet();
+        Interlocked.Exchange(ref until,Environment.TickCount64+25000);
+        return new(known);
     }
     internal static async Task<HashSet<string>> Ready(CancellationToken token)
     {
         await launch.WaitAsync(token);
         try
         {
+            if(known!=null&&Environment.TickCount64<Interlocked.Read(ref until))return new(known);
             try{return await Tags(token);}
             catch(Exception e) when(e is HttpRequestException or TaskCanceledException)
             {
@@ -78,8 +84,19 @@ internal sealed class Brain
         }
         catch(Exception ex)when(!ct.IsCancellationRequested){Paths.Log("drawing-memory",ex);}
     }
+    static async Task<HttpResponseMessage> SendLocal(HttpRequestMessage message,CancellationToken cancel)
+    {
+        try
+        {
+            var response=await http.SendAsync(message,HttpCompletionOption.ResponseHeadersRead,cancel);
+            if(!response.IsSuccessStatusCode)Invalidate();
+            return response;
+        }
+        catch{Invalidate();throw;}
+    }
     public async Task<string> Ask(string system, string text,CancellationToken cancel,Action<string>? stream=null,byte[]? frame=null,bool json=false,int limit=300)
     {
+        if(PolicyEngine.PaymentData(text))throw new InvalidOperationException("Не передаю реквизиты модели.");
         var available=await Ready(cancel);
         string model=available.Contains(Chat)?Chat:frame==null?"qwen3:1.7b":Vision;
         if(!available.Contains(model))throw new InvalidOperationException($"Не установлена {model}. Запусти установщик Skydive.");
@@ -93,7 +110,7 @@ internal sealed class Brain
         };
         if(json)body["format"]="json";
         using var post=new HttpRequestMessage(HttpMethod.Post,"api/chat"){Content=JsonContent.Create(body)};
-        using var result=await http.SendAsync(post,HttpCompletionOption.ResponseHeadersRead,cancel);
+        using var result=await SendLocal(post,cancel);
         result.EnsureSuccessStatusCode();
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(TimeSpan.FromSeconds(55));

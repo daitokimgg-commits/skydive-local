@@ -114,29 +114,39 @@ internal sealed partial class Agent
     internal readonly ChatBook Book=new();
     long nextIndexAt;
     bool indexing;
+    int indexRevision;
+    CancellationTokenSource? activeIndex;
+    internal void InvalidateSources()
+    {
+        indexRevision++;activeIndex?.Cancel();nextIndexAt=0;InvalidateSurface();
+    }
     internal async void IndexActive()
     {
-        if(indexing||Environment.TickCount64<nextIndexAt)return;
+        if(!prefs.AllowDesktopCommands||!prefs.IndexVisibleChats||indexing||Environment.TickCount64<nextIndexAt)return;
+        int revision=indexRevision;
         nextIndexAt=Environment.TickCount64+1800;
         var w=Win.Inspect(Win.GetForegroundWindow());var app=AppOf(w);
-        if(w==null||app is not ("Telegram" or "Discord")||Catalog.Browser(w))return;
+        if(w==null||w.Console||w.Sensitive||app is not ("Telegram" or "Discord")||Catalog.Browser(w))return;
         nextIndexAt=Environment.TickCount64+24500;
         indexing=true;
+        using var session=new CancellationTokenSource(9000);activeIndex=session;
+        bool Current()=>!session.IsCancellationRequested&&prefs.AllowDesktopCommands&&prefs.IndexVisibleChats&&
+            revision==indexRevision&&w.Alive&&Win.GetForegroundWindow()==w.Hwnd;
         try{
-            var ui=await Task.Run(()=>Controls.List(w,true)).WaitAsync(TimeSpan.FromSeconds(5));
+            var ui=await Task.Run(()=>Controls.List(w,true),session.Token).WaitAsync(TimeSpan.FromSeconds(5),session.Token);
             var rows=ChatBook.Rows(w,app,ui);
-            if(Win.GetForegroundWindow()!=w.Hwnd)return;
+            if(!Current())return;
             Book.Remember(app,rows.Select(x=>x.Title));
-            if(rows.Count==0&&prefs.WatchButtons&&!w.Sensitive){
+            if(rows.Count==0&&prefs.ChatOcr&&Current()){
                 using var feed=new ScreenFeed(Win.Center(w.Bounds));
-                using var stop=new CancellationTokenSource(4700);
+                using var stop=CancellationTokenSource.CreateLinkedTokenSource(session.Token);stop.CancelAfter(4700);
                 await feed.Ready(stop.Token);
-                if(Win.GetForegroundWindow()!=w.Hwnd)return;
+                if(!Current())return;
                 var side=DialogVision.Sidebar(w,ui,app);
                 var labels=await DialogVision.Scan(feed,side,app,stop.Token);
-                if(Win.GetForegroundWindow()==w.Hwnd)Book.Remember(app,labels.Select(t=>t.name));
+                if(Current()&&prefs.ChatOcr)Book.Remember(app,labels.Select(t=>t.name));
             }
-        }catch(Exception e){Paths.Log("contact-index",e);}finally{indexing=false;}
+        }catch(OperationCanceledException){}catch(Exception e){Paths.Log("contact-index",e);}finally{activeIndex=null;indexing=false;}
     }
     async Task<List<ChatRow>> ChatRows(Target w,string app,CancellationToken ct)
     {
@@ -164,7 +174,7 @@ internal sealed partial class Agent
             },ct);
             rows.AddRange(byImage);
         }
-        Book.Remember(app,rows.Select(r=>r.Title));
+        if(prefs.IndexVisibleChats)Book.Remember(app,rows.Select(r=>r.Title));
         return rows;
     }
     async Task<int> SyncDialogs(CancellationToken ct,bool deep=false,string app="")

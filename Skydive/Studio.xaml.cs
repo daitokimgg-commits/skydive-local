@@ -69,18 +69,11 @@ public partial class Studio:Window
         Personal.Click+=(_,_)=>Go("personal");
         DeliveryOpen.Click+=(_,_)=>GlassSheet.Address(settings.Glass,this);
         Signins.Click+=(_,_)=>Agent.Passwords();
-        void ClearInputs(){CardNumber.Clear();CardName.Clear();CardExpiry.Clear();}
-        CardSave.Click+=(_,_)=>{
-            try{
-                CardStore.Save(CardNumber.Password,CardExpiry.Text,CardName.Text);
-                CardState.Text="Карта   "+CardStore.Load();CardNotice.Text="Карта зашифрована. Оплата только с разрешения.";
-                ClearInputs();
-            }
-            catch(InvalidOperationException ex){CardNotice.Text=ex.Message;}
-            catch{CardNotice.Text="Не удалось сохранить карту.";}
+        BindPrivacy();
+        CardForget.Click+=(_,_)=>{
+            try{CardStore.Forget();CardForget.Visibility=Visibility.Collapsed;CardNotice.Text="Данные карты прежней версии удалены.";}
+            catch{CardNotice.Text="Не удалось удалить прежние данные.";}
         };
-        CardForget.Click+=(_,_)=>{try{CardStore.Forget();ClearInputs();CardState.Text="Банковская карта";CardNotice.Text="Карта удалена из Ская.";}catch{CardNotice.Text="Не удалось удалить карту.";}};
-        PersonalPane.IsVisibleChanged+=(_,_)=>{if(!PersonalPane.IsVisible)ClearInputs();};
         Voice.Click+=(_,_)=>Go("voice");
         Programs.Click+=(_,_)=>Go("apps");
         Options.Click+=(_,_)=>Go("settings");
@@ -133,7 +126,7 @@ public partial class Studio:Window
             }
             catch(Exception e){Paths.Log("startup",e);Foot.Text="Не удалось изменить автозапуск.";Startup.IsChecked=Startup.IsChecked!=true;}
         };
-        foreach(var box in new[]{Track,Compact,Glass,TalkBack,Calm,Preload,ButtonWatch,DeskSwitch})
+        foreach(var box in new[]{Track,Compact,Glass,TalkBack,Calm,Preload,DeskSwitch})
             box.Click+=(_,_)=>SaveSettings();
         AddressBook.Click+=(_,_)=>GlassSheet.Address(settings.Glass,this);
         SavedFiles.Click+=(_,_)=>{
@@ -240,7 +233,7 @@ public partial class Studio:Window
         if(page=="apps"){ListApps();Search.Focus();}
         if(page=="home"){RefreshTitle();Entry.Focus();}
         if(page=="settings")ModelStatus.Text=agent.Model.Status;
-        if(page=="personal")CardState.Text=CardStore.Load() is {} saved?"Карта   "+saved:"Банковская карта";
+        if(page=="personal")CardForget.Visibility=CardStore.LegacyExists?Visibility.Visible:Visibility.Collapsed;
         if(page=="voice")Listening.IsChecked=settings.Listen;
     }
 

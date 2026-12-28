@@ -189,16 +189,9 @@
                         </StackPanel></Border>
                         <Border Style="{StaticResource card}"><StackPanel>
                             <TextBlock x:Name="CardState" Text="Банковская карта" Style="{StaticResource title}"/>
-                            <TextBlock Text="Номер карты" Style="{StaticResource small}" Margin="0,8,0,3"/>
-                            <Border CornerRadius="14" Background="#38021831" Padding="10,8" BorderThickness="1" BorderBrush="#42FFFFFF"><PasswordBox x:Name="CardNumber" FontSize="15" PasswordChar="●" MaxLength="24" CaretBrush="White" Background="Transparent" BorderThickness="0" Foreground="White" ContextMenu="{x:Null}" AutomationProperties.Name="Номер карты"/></Border>
-                            <Grid Margin="0,5,0,8">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,7,0"><TextBlock Text="Срок · ММ/ГГ" Style="{StaticResource small}"/><Border Padding="10,8" CornerRadius="14" Background="#38021831"><TextBox x:Name="CardExpiry" MaxLength="5" AutomationProperties.Name="Срок действия"/></Border></StackPanel>
-                                <StackPanel Grid.Column="1"><TextBlock Text="Имя на карте" Style="{StaticResource small}"/><Border Padding="10,8" CornerRadius="14" Background="#38021831"><TextBox x:Name="CardName" MaxLength="55" AutomationProperties.Name="Имя на карте"/></Border></StackPanel>
-                            </Grid>
-                            <TextBlock x:Name="CardNotice" Style="{StaticResource small}" Text="Оплата только с разрешения. CVC не сохраняется." Margin="0,0,0,8"/>
-                            <UniformGrid Rows="1"><Button x:Name="CardForget" Content="Забыть карту" Margin="0,0,4,0"/><Button x:Name="CardSave" Content="Сохранить" Background="#653E9DDE" Margin="4,0,0,0"/></UniformGrid>
-                        </StackPanel></Border>
+                            <TextBlock x:Name="CardNotice" Style="{StaticResource small}" Text="Заполняй платёжные данные на сайте банка или через браузер. Скай не читает реквизиты." Margin="0,6,0,8"/>
+              <Button x:Name="CardForget" Content="Удалить карту прежней версии" Visibility="Collapsed"/>
+            </StackPanel></Border>
                     </StackPanel>
                 </ScrollViewer>
                 <ScrollViewer x:Name="SettingsPane" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
@@ -227,7 +220,6 @@
                                 </Slider>
                             </DockPanel>
                             <CheckBox x:Name="DeskSwitch" Content="Мини-ПК Ская по запросу"/>
-            <CheckBox x:Name="ButtonWatch" Content="Видеть кнопки активного окна"/>
                             <CheckBox x:Name="Track" Content="Следить глазами за мышью"/>
                             <CheckBox x:Name="Calm" Content="Меньше движения"/>
                         </StackPanel></Border>
@@ -271,7 +263,29 @@
                 </UniformGrid>
             </StackPanel></Border>
             <Border Style="{StaticResource card}"><StackPanel>
-                <TextBlock Style="{StaticResource title}" Text="Текст и оформление"/>
+                <TextBlock Style="{StaticResource title}" Text="Карта подключений"/>
+              <TextBlock x:Name="SourceState" Style="{StaticResource small}" Foreground="#A1E6FF" Margin="0,4,0,6"/>
+              <TextBlock Text="По команде" FontWeight="SemiBold" Margin="0,5,0,1"/>
+              <CheckBox x:Name="WindowCommands" Content="Окна и запуск программ"/>
+              <CheckBox x:Name="FileCommands" Content="Поиск и действия с файлами"/>
+              <CheckBox x:Name="AudioCommands" Content="Системная громкость"/>
+              <CheckBox x:Name="VisualSearch" Content="Если кнопки не видно, искать по экрану"/>
+              <TextBlock Style="{StaticResource small}" Text="Поиск по изображению захватывает монитор на время команды. Явная просьба описать экран работает отдельно."/>
+              <TextBlock Text="В фоне" FontWeight="SemiBold" Margin="0,12,0,1"/>
+              <CheckBox x:Name="ButtonWatch" Content="Запоминать кнопки активного окна"/>
+              <CheckBox x:Name="VisibleChats" Content="Запоминать видимые названия чатов"/>
+              <CheckBox x:Name="ChatImages" Content="Распознавать названия по изображению"/>
+              <TextBlock Style="{StaticResource small}" Text="Telegram и Discord. Названия доступны 30 дней, выбранные вручную имена остаются до удаления. Распознавание захватывает монитор локально."/>
+              <Button x:Name="ForgetChats" Margin="0,9,0,0" Content="Очистить список чатов и имена"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource card}"><StackPanel>
+              <TextBlock Style="{StaticResource title}" Text="Последние действия"/>
+              <TextBlock Style="{StaticResource small}" Text="До 60 шагов. Сохраняются тип команды, статус и время без текста и имён файлов."/>
+              <TextBlock x:Name="StepHistory" Margin="0,8" Style="{StaticResource small}" Foreground="#D7F3FF"/>
+              <UniformGrid Rows="1"><Button x:Name="StopStep" Content="Остановить" Margin="0,0,4,0"/><Button x:Name="ForgetSteps" Content="Очистить" Margin="4,0,0,0"/></UniformGrid>
+            </StackPanel></Border>
+            <Border Style="{StaticResource card}"><StackPanel>
+              <TextBlock Style="{StaticResource title}" Text="Текст и оформление"/>
         <CheckBox x:Name="NaturalWriting" Content="Вычитывать текст для Word и слайдов"/>
         <TextBlock Style="{StaticResource small}" Text="Скажи «Перепиши текст» или «Переведи выделенное». Для новых файлов можно взять шрифт и палитру из своего образца."/>
         <TextBlock x:Name="TemplateName" Margin="0,8,0,2" Style="{StaticResource small}" Foreground="#A1E6FF" TextTrimming="CharacterEllipsis"/>

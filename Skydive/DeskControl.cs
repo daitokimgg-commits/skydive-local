@@ -22,12 +22,14 @@ internal sealed partial class SkyDesk
         var tab=Active;var browser=tab?.CoreWebView2;
         if(tab==null||browser==null||Dead||!Allowed(browser.Source))return "Сначала открой сайт в мини-ПК.";
         if(Controls.Secure(text)||text.Length>220)return "Не могу использовать этот текст в поиске.";
+        long revision=pageRevision;
         string url=browser.Source;
         var (label,scope)=Agent.PageTarget(text);
         if(mode is "press" or "point")text=label;
         else scope="";
-        bool Ready()=>!Dead&&Active==tab&&browser.Source==url&&IsVisible&&tab.IsVisible&&WindowState!=WindowState.Minimized;
+        bool Ready()=>!Dead&&revision==pageRevision&&Active==tab&&browser.Source==url&&IsVisible&&tab.IsVisible&&WindowState!=WindowState.Minimized;
         async Task<PageReply> Read(PageReply? prev=null){
+            ct.ThrowIfCancellationRequested();
             if(!Ready())return new(false,"changed",null,null,0,0,0,false);
             var arg=new{mode,text,url,scope,searchKeys=Agent.PageAliases("поиск"),keys=Agent.PageAliases(text),glyphs=IconSemantics.Resolve(text)?.Glyphs??"",low,high,number,commit=prev!=null,sig=prev?.sig,x=prev?.x,y=prev?.y};
             string result=await browser.ExecuteScriptAsync(PageProgram.Value+"("+JsonSerializer.Serialize(arg)+")").WaitAsync(TimeSpan.FromSeconds(4),ct);

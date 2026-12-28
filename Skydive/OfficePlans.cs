@@ -70,7 +70,7 @@ internal static partial class Net
                 using var query=new HttpRequestMessage(HttpMethod.Get,variant);
                 query.Headers.UserAgent.ParseAdd("SkydiveLocal/3.1 (Windows desktop assistant, interactive search)");
                 using var r=await client.SendAsync(query,HttpCompletionOption.ResponseHeadersRead,ct);
-                if(!r.IsSuccessStatusCode||r.RequestMessage?.RequestUri?.Host is not ("upload.wikimedia.org" or "thumb.wikimedia.org")||r.Content.Headers.ContentLength>3000000)continue;
+                if(r.Content.Headers.ContentType?.MediaType is not ("image/jpeg" or "image/png")||!r.IsSuccessStatusCode||r.RequestMessage?.RequestUri?.Host is not ("upload.wikimedia.org" or "thumb.wikimedia.org")||r.Content.Headers.ContentLength>3000000)continue;
                 await r.Content.LoadIntoBufferAsync(3000000).WaitAsync(ct);
                 byte[] data=await r.Content.ReadAsByteArrayAsync(ct);
                 string ext=data is [255,216,255,..]?".jpg":data is [137,80,78,71,..]?".png":"";

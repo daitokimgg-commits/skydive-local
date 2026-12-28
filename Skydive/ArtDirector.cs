@@ -4,7 +4,7 @@ namespace Skydive;
 
 internal static class ArtSources
 {
-    static readonly HttpClient http=new(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){Timeout=TimeSpan.FromSeconds(9),MaxResponseContentBufferSize=3_000_000};
+    static readonly HttpClient http=NetworkPolicy.PublicClient(9,redirects:0);
     internal static async Task<string?> Painting(string title,string folder,CancellationToken ct)
     {
         if(!Regex.IsMatch(title,@"^[A-Za-z][A-Za-z0-9 ,.'’():-]{2,76}$")||Regex.IsMatch(title,@"\d{5}"))return null;

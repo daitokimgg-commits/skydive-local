@@ -56,6 +56,18 @@ public enum WorkMode { Background, Drive, Guide, Preview, Shared }
 
 internal sealed class Settings
 {
+    public int ConsentVersion {get;set;}
+    internal static Settings Load()
+    {
+        var settings=Paths.Read("sky-settings.json",new Settings());
+        // Prior versions enabled monitoring by default. A stored true flag is not an opt-in.
+        if(settings.ConsentVersion<1)
+        {
+            settings.ChatAlerts=settings.WatchButtons=settings.ChatOcr=settings.IndexVisibleChats=false;
+            settings.ConsentVersion=1;
+        }
+        return settings;
+    }
     public bool AllowDesktopCommands {get;set;}=true;
     public bool AllowFileSearch {get;set;}=true;
     public bool AllowAudioCommands {get;set;}=true;

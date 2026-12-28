@@ -7,26 +7,28 @@ internal sealed partial class Agent
     internal sealed record LiveSurface(Target Window,Rect Bounds,long Time,Hit[] Buttons);
     internal LiveSurface? Surface;
     bool readingSurface;long refreshSurface;
+    long surfaceRevision,scanAfter;
+    internal void InvalidateSurface(){surfaceRevision++;Surface=null;refreshSurface=0;}
     static bool IsButton(Hit h)=>h.Type==ControlType.Button||h.Type==ControlType.SplitButton||h.Type==ControlType.MenuItem||h.Type==ControlType.TabItem||h.Type==ControlType.CheckBox||h.Type==ControlType.RadioButton||h.Type==ControlType.Hyperlink;
     internal void UpdateSurface(nint active,long now)
     {
-        if(!prefs.WatchButtons){Surface=null;return;}
+        if(!prefs.AllowDesktopCommands||!prefs.WatchButtons){Surface=null;return;}
         if(active!=LastWindow?.Hwnd){
             if(Win.Pid(active)!=Environment.ProcessId)Surface=null;
             return;
         }
         var w=LastWindow;
         if(w is not {Sensitive:false,Console:false,Alive:true}){Surface=null;return;}
-        if(readingSurface||Surface?.Window.Hwnd==active&&now<refreshSurface||Surface==null&&now<refreshSurface)return;
-        readingSurface=true;refreshSurface=now+1800;
+        if(now<scanAfter||readingSurface||Surface?.Window.Hwnd==active&&now<refreshSurface||Surface==null&&now<refreshSurface)return;
+        readingSurface=true;scanAfter=now+650;refreshSurface=now+1800;
         _=RefreshSurface(w);
     }
     async Task RefreshSurface(Target w)
     {
         try{
-            var b=w.Bounds;
+            var revision=surfaceRevision;var b=w.Bounds;
             var fresh=await Task.Run(()=>Controls.List(w,false,true).Where(IsButton).Take(240).ToArray());
-            if(!prefs.WatchButtons||!w.Alive||w.Hwnd!=Win.GetForegroundWindow()||b!=w.Bounds)return;
+            if(revision!=surfaceRevision||!prefs.AllowDesktopCommands||!prefs.WatchButtons||!w.Alive||w.Hwnd!=Win.GetForegroundWindow()||b!=w.Bounds)return;
             Surface=new(w,b,Environment.TickCount64,fresh);
             refreshSurface=Environment.TickCount64+(fresh.Length>120?2300:fresh.Length==0?1800:900);
         }catch(Exception){Surface=null;refreshSurface=Environment.TickCount64+3500;}

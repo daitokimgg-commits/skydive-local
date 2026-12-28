@@ -21,6 +21,7 @@ internal sealed record ActionResult(StepStatus Status,string Message,ActionEvide
 }
 internal static class PolicyEngine
 {
+    internal static bool PaymentData(string input)=>Regex.IsMatch(input,@"(?<!\d)(?:\d[ -]?){13,19}(?!\d)|\b(?:cvv2?|cvc2?|свв|код карты)\s*[:= -]*\d{3,4}\b",Language.I);
     internal static bool Direct(string text)=>!Regex.IsMatch(text,
         @"(?:^|\s)(?:не|нельзя|нет|запрети|никогда|отмени|если|когда|почему|объясни|инструкция|представь|цитата|сказал|сказала|написано|как|вместо|после|передай|сообщи|переведи|напиши|продиктуй|запомни|повтори|пример|произнеси|расскажи)\b|[\r\n;?«»“”""']",Language.I);
 

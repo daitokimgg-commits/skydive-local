@@ -29,7 +29,7 @@ internal static class MediaTools
         try{
             if(await Task.Run(()=>expected.All(p=>Match(Path.Combine(Folder,p.Key),p.Value)),ct))return;
             Directory.CreateDirectory(Folder);
-            using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(8)};
+            using var client=NetworkPolicy.PublicClient(480);
             using var response=await client.GetAsync(source,HttpCompletionOption.ResponseHeadersRead,ct);
             response.EnsureSuccessStatusCode();
             await using(var stream=File.Create(file)){

@@ -21,8 +21,10 @@ internal sealed record DesktopTextTarget(Hit Hit, int[] RuntimeId)
                (c.ControlType!=ControlType.Edit&&c.ControlType!=ControlType.Document))return null;
             if(c.BoundingRectangle.IsEmpty||!w.Bounds.Contains(Win.Center(c.BoundingRectangle)))return null;
             if(el.TryGetCurrentPattern(ValuePattern.Pattern,out var p)&&((ValuePattern)p).Current.IsReadOnly)return null;
-            var hit=new Hit(w,el,c.Name.Trim(),c.AutomationId,c.ControlType,c.BoundingRectangle,c.NativeWindowHandle);
-            return new(hit,el.GetRuntimeId());
+            var runtime=el.GetRuntimeId();
+            if(runtime.Length==0)return null;
+            var hit=new Hit(w,el,c.Name.Trim(),c.AutomationId,c.ControlType,c.BoundingRectangle,c.NativeWindowHandle){Runtime=runtime};
+            return new(hit,runtime);
         }
         catch{return null;}
     }
@@ -33,7 +35,7 @@ internal sealed record DesktopTextTarget(Hit Hit, int[] RuntimeId)
             if(Win.GetForegroundWindow()!=Hit.Window.Hwnd||!Hit.Window.Alive)return false;
             var now=Capture();
             return now!=null&&now.Hit.Window.Hwnd==Hit.Window.Hwnd&&now.Hit.Window.Pid==Hit.Window.Pid&&
-                now.RuntimeId.SequenceEqual(RuntimeId)&&Hit.Element.Current.HasKeyboardFocus;
+                now.Hit.Window.Title==Hit.Window.Title&&now.Hit.Id==Hit.Id&&now.Hit.Name==Hit.Name&&now.RuntimeId.SequenceEqual(RuntimeId)&&Hit.Element.Current.HasKeyboardFocus;
         }
         catch{return false;}
     }
@@ -86,6 +88,7 @@ internal sealed partial class Controller
     }
     void DesktopHotkey()
     {
+        if(!Settings.AllowDesktopCommands){Island.Toast("Доступ к окнам выключен");return;}
         if(desktopDraft!=null)
         {
             if(desktopDraftTarget?.StillFocused()!=true)
@@ -139,7 +142,7 @@ internal sealed partial class Controller
         if(Win.Down(0x46)||Win.Down(0x12)||Win.Down(0x11)||Win.Down(0x5B)||Win.Down(0x5C))return;
         insertQueued=false;
         var draft=desktopDraft;var target=desktopDraftTarget;
-        if(!target.StillFocused()){draft.StatusText.Text="Фокус изменился. Текст сохранён в предпросмотре.";return;}
+        if(!Settings.AllowDesktopCommands||!target.StillFocused()){draft.StatusText.Text="Фокус изменился. Текст сохранён в предпросмотре.";return;}
         string text=DesktopTextTarget.Clean(draft.Entry.Text);
         if(!DesktopTextTarget.Valid(text)){draft.StatusText.Text="Нужен непустой текст до 2500 символов.";return;}
         try

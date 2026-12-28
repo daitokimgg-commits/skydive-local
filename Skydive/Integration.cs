@@ -35,7 +35,8 @@ internal static partial class Diagnostics
             foreach(string page in new[]{"home","personal","settings"}){
                 w.Go(page);await Task.Delay(380);Snapshot(w,page);
             }
-            w.SettingsPane.ScrollToVerticalOffset(w.SettingsPane.VerticalOffset+w.CapsuleSection.TranslatePoint(new Point(),w.SettingsPane).Y-18);await Task.Delay(320);Snapshot(w,"Permissions");
+            w.SettingsPane.ScrollToVerticalOffset(w.SettingsPane.VerticalOffset+w.SourceState.TranslatePoint(new Point(),w.SettingsPane).Y-64);await Task.Delay(220);Snapshot(w,"Connections");
+                    w.SettingsPane.ScrollToVerticalOffset(w.SettingsPane.VerticalOffset+w.CapsuleSection.TranslatePoint(new Point(),w.SettingsPane).Y-18);await Task.Delay(320);Snapshot(w,"Permissions");
             using(var temp=new Controller(true)){
                 var at=bg.PointToScreen(new Point(96,94));var menu=temp.BuildMenu(at);
                 menu.Optic.TestBackdrop=new WindowInteropHelper(bg).Handle;menu.Optic.TestSource=w.Optic.TestSource;

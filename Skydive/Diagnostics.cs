@@ -23,6 +23,7 @@ internal static partial class Diagnostics
             Note("Skydive " + DateTimeOffset.Now);
             if(args.Contains("transfer32"))RunUI(TransferChecks);
             if(args.Contains("live32"))RunUI(LiveNavigation);
+            if(args.Contains("sources33"))RunUI(CheckSources);
             if(args.Contains("core33"))RunUI(CheckCore);
             if(args.Contains("update32"))RunUI(UpdateChecks);
             if (args.Contains("actions")) RunUI(CheckActions);

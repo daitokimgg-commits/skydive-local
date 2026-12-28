@@ -5,9 +5,8 @@ namespace Skydive;
 internal static class SkyDownload
 {
     const long Limit=1024L*1024*1024;
-    static readonly HttpClient Client=new(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,UseDefaultCredentials=false})
-        {Timeout=TimeSpan.FromSeconds(35)};
-    internal static bool Public(string url)=>SkyDesk.Allowed(url)&&!Regex.IsMatch(new Uri(url).IdnHost,@"(?:^|\.)(?:localhost|local|internal|lan|home|localdomain)\.?$",Language.I);
+    static readonly HttpClient Client=NetworkPolicy.PublicClient(35,redirects:0);
+    internal static bool Public(string url)=>NetworkPolicy.PublicUrl(url);
     internal static string CleanName(string name)
     {
         name=Path.GetFileName(name.Trim()).Normalize();
@@ -21,11 +20,13 @@ internal static class SkyDownload
     {
         using var limit=CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromMinutes(15));var ct=limit.Token;
+        if(!Public(url))throw new InvalidOperationException("Нужна публичная HTTPS-ссылка на файл.");
+        string requestedExtension=Path.GetExtension(new Uri(url).AbsolutePath);
         for(int hops=0;hops<=5;hops++){
             if(!Public(url))throw new InvalidOperationException("Нужна публичная HTTPS-ссылка на файл.");
             var uri=new Uri(url);
             using var request=new HttpRequestMessage(HttpMethod.Get,uri);
-            request.Headers.UserAgent.ParseAdd("SkydiveLocal/3.2");
+            request.Headers.UserAgent.ParseAdd("SkydiveLocal/3.3");
             using var reply=await Client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,ct);
             if((int)reply.StatusCode is 301 or 302 or 303 or 307 or 308 && reply.Headers.Location is {} next){
                 url=new Uri(uri,next).AbsoluteUri;continue;
@@ -34,7 +35,10 @@ internal static class SkyDownload
                 throw new InvalidOperationException("Вместо файла сайт вернул страницу или запросил вход.");
             string name=CleanName(reply.Content.Headers.ContentDisposition?.FileNameStar??
                 reply.Content.Headers.ContentDisposition?.FileName?.Trim('"')??Uri.UnescapeDataString(uri.AbsolutePath));
-            if(Regex.IsMatch(name,@"\.(?:msi|exe)$",Language.I)&&!Regex.IsMatch(uri.AbsolutePath,@"\.(?:exe|msi)$",Language.I))
+            if(!NetworkPolicy.DownloadType(name,reply.Content.Headers.ContentType?.MediaType))
+                throw new InvalidOperationException("Тип файла не соответствует его имени.");
+            if(Regex.IsMatch(name,@"\.(?:msi|exe)$",Language.I)&&(!Regex.IsMatch(uri.AbsolutePath,@"\.(?:exe|msi)$",Language.I)||
+                !Path.GetExtension(name).Equals(requestedExtension,StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("Сайт предложил установщик вместо указанного файла.");
             var total=reply.Content.Headers.ContentLength;
             if(total>Limit)throw new InvalidOperationException("Файл больше 1 ГБ.");
@@ -55,7 +59,15 @@ internal static class SkyDownload
                     }
                 }
                 if(count==0||total.HasValue&&count!=total)throw new IOException("Файл передан не полностью.");
-                await File.WriteAllTextAsync(tmp+":Zone.Identifier","[ZoneTransfer]\r\nZoneId=3\r\n",Encoding.ASCII,ct);
+                using(var check=new FileStream(tmp,FileMode.Open,FileAccess.Read,FileShare.Read))
+            {
+                var prefix=new byte[512];int length=check.Read(prefix);
+                if(Regex.IsMatch(Encoding.UTF8.GetString(prefix,0,length).TrimStart('\ufeff',' ','\r','\n','\t'),@"^<(?:!doctype\s+html|html\b|head\b|script\b)",Language.I)||
+                   name.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase)&&!prefix.AsSpan(0,length).StartsWith("%PDF-"u8)||
+                   name.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)&&!prefix.AsSpan(0,length).StartsWith("MZ"u8))
+                    throw new InvalidOperationException("Содержимое не совпадает с заявленным файлом.");
+            }
+            await File.WriteAllTextAsync(tmp+":Zone.Identifier","[ZoneTransfer]\r\nZoneId=3\r\n",Encoding.ASCII,ct);
                 for(int i=0;i<1000;i++){
                     ct.ThrowIfCancellationRequested();
                     string target=Path.Combine(folder,i==0?name:$"{Path.GetFileNameWithoutExtension(name)} ({i}){Path.GetExtension(name)}");

@@ -5,7 +5,7 @@ namespace Skydive;
 internal static partial class Net
 {
     internal sealed record Result(string Title,string Link,string Text="",DateTimeOffset? Date=null);
-    static readonly HttpClient client=new(new HttpClientHandler{AutomaticDecompression=DecompressionMethods.All,UseCookies=false,MaxAutomaticRedirections=3}){Timeout=TimeSpan.FromSeconds(13)};
+    static readonly HttpClient client=NetworkPolicy.PublicClient(13,true);
     internal static async Task<string> Read(string url,CancellationToken cancel,int max=2_000_000)
     {
         using var c=CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -17,19 +17,22 @@ internal static partial class Net
             query.Headers.AcceptLanguage.ParseAdd("ru-RU,ru;q=0.9,en;q=0.6");
             using var r=await client.SendAsync(query,HttpCompletionOption.ResponseHeadersRead,c.Token);
             r.EnsureSuccessStatusCode();
+        if(!NetworkPolicy.TextType(r.Content.Headers.ContentType?.MediaType))throw new HttpRequestException("Источник не вернул текст.");
+        if(max<=0||max>8_000_000||r.Content.Headers.ContentLength>max)throw new HttpRequestException("Ответ источника слишком большой.");
             await using var stream=await r.Content.ReadAsStreamAsync(c.Token);
             using var memory=new MemoryStream();var buf=new byte[32768];
-            while(memory.Length<max)
+            while(true)
             {
                 int n=await stream.ReadAsync(buf,c.Token);
                 if(n==0)break;
-                memory.Write(buf,0,n);
+                if(memory.Length+n>max)throw new HttpRequestException("Ответ источника слишком большой.");
+            memory.Write(buf,0,n);
             }
             return Encoding.UTF8.GetString(memory.GetBuffer(),0,(int)memory.Length);
         }catch(OperationCanceledException)when(!cancel.IsCancellationRequested){throw new TimeoutException("Источник не ответил.");}
     }
     static string Clean(string s)=>Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(s,"<[^>]*>"," ")),@"\s+"," ").Trim();
-    static bool Web(string url)=>Uri.TryCreate(url,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.UserInfo==""&&!uri.IsLoopback&&uri.Host.Contains('.')&&!IPAddress.TryParse(uri.Host,out _);
+    static bool Web(string url)=>NetworkPolicy.PublicUrl(url);
     static async Task<Result[]> Rss(string url,CancellationToken ct)
     {
         string data=await Read(url,ct,3_000_000);

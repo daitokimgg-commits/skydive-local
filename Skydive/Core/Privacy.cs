@@ -1,0 +1,70 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Skydive;
+
+public partial class Studio
+{
+    void BindPrivacy()
+    {
+        WindowCommands.IsChecked=settings.AllowDesktopCommands;
+        FileCommands.IsChecked=settings.AllowFileSearch;
+        AudioCommands.IsChecked=settings.AllowAudioCommands;
+        VisualSearch.IsChecked=settings.AllowVisualFallback;
+        VisibleChats.IsChecked=settings.IndexVisibleChats;
+        ChatImages.IsChecked=settings.ChatOcr;
+        void Status()
+        {
+            bool desktop=settings.AllowDesktopCommands;
+            ButtonWatch.IsEnabled=VisibleChats.IsEnabled=VisualSearch.IsEnabled=desktop;
+            ChatImages.IsEnabled=desktop&&settings.IndexVisibleChats;
+            int n=(settings.WatchButtons?1:0)+(settings.IndexVisibleChats?1:0)+(settings.ChatOcr?1:0);
+            SourceState.Text=!desktop?"Доступ к окнам приостановлен":n==0?"Фоновое чтение окон выключено":"Источников в фоне · "+n;
+        }
+        foreach(var box in new[]{WindowCommands,FileCommands,AudioCommands,VisualSearch,ButtonWatch,VisibleChats,ChatImages})
+        {
+            box.Click+=(_,_)=>{
+                if(box.IsChecked!=true&&IsBusy)Abort?.Invoke();
+                bool desktop=settings.AllowDesktopCommands=WindowCommands.IsChecked==true;
+                settings.AllowFileSearch=FileCommands.IsChecked==true;
+                settings.AllowAudioCommands=AudioCommands.IsChecked==true;
+                if(!desktop){VisualSearch.IsChecked=ButtonWatch.IsChecked=VisibleChats.IsChecked=false;agent.Selected=null;agent.CloseFeed();}
+                if(VisibleChats.IsChecked!=true)ChatImages.IsChecked=false;
+                settings.AllowVisualFallback=VisualSearch.IsChecked==true;
+                settings.IndexVisibleChats=VisibleChats.IsChecked==true;
+                settings.ChatOcr=ChatImages.IsChecked==true;
+                settings.WatchButtons=ButtonWatch.IsChecked==true;
+                settings.ConsentVersion=1;
+                agent.InvalidateSources();
+                SaveSettings();Status();
+            };
+        }
+        ForgetChats.Click+=(_,_)=>{
+            agent.InvalidateSources();
+            try{agent.Book.Forget();SourceState.Text="Список и сохранённые имена удалены.";}
+            catch{SourceState.Text="Не удалось очистить список чатов.";}
+        };
+        StopStep.Click+=(_,_)=>Abort?.Invoke();
+        ForgetSteps.Click+=(_,_)=>{
+            if(agent.Actions.Clear())RefreshSteps();
+            else StepHistory.Text="Не удалось очистить журнал. Дождись завершения шага.";
+        };
+        agent.Actions.Changed+=()=>{if(!Dispatcher.HasShutdownStarted)Dispatcher.InvokeAsync(RefreshSteps);};
+        Status();RefreshSteps();
+    }
+    void RefreshSteps()
+    {
+        string Format(StepStamp stamp)
+        {
+            string operation=stamp.Operation switch{
+                SkyOperation.OpenApp=>"Запуск",SkyOperation.FindFile=>"Поиск файла",SkyOperation.SwitchWindow=>"Окно",
+                SkyOperation.Volume=>"Громкость",SkyOperation.ShowButton=>"Подсветка",SkyOperation.InvokeButton=>"Кнопка",_=>"Задача"};
+            string status=stamp.Status switch{
+                StepStatus.Running=>"в работе",StepStatus.Completed=>"проверено",StepStatus.Unknown=>"результат неизвестен",
+                StepStatus.Blocked=>"остановлено",StepStatus.Cancelled=>"отменено",_=>"проверка"};
+            return $"{stamp.At.LocalDateTime:HH:mm}   {operation} · {status}   {stamp.Milliseconds} мс";
+        }
+        var rows=agent.Actions.Recent.TakeLast(6).Reverse().ToArray();
+        StepHistory.Text=rows.Length==0?"Журнал пуст":string.Join("\n",rows.Select(Format));
+    }
+}

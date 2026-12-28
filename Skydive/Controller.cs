@@ -12,7 +12,7 @@ namespace Skydive;
 
 internal sealed partial class Controller:IDisposable
 {
-    internal readonly Settings Settings=Paths.Read("sky-settings.json",new Settings());
+    internal readonly Settings Settings=Settings.Load();
     internal readonly Island Island=new();
     internal readonly SkyPointer Pointer=new();
     internal readonly Studio Studio;
@@ -26,6 +26,7 @@ internal sealed partial class Controller:IDisposable
     private readonly Dispatcher ui=Dispatcher.CurrentDispatcher;
     private readonly bool testing;
     private nint hwnd,fore;
+    DesktopEvents? desktopEvents;
     private bool disposed,held,escapeDown;
     private long lastEscape,lastMic,lastScan;
     private CancellationTokenSource? job;
@@ -117,6 +118,7 @@ internal sealed partial class Controller:IDisposable
             talkRegistered=Win.RegisterHotKey(hwnd,52,0x4003,0x20);
             if(!registered||!talkRegistered)Studio.Hotkeys.Text=(registered?"Ctrl + Shift + Пробел — открыть. ":"Открывай через ярлык. ")+(talkRegistered?"Ctrl + Alt + Пробел — говорить.":"Комбинация речи занята. Используй кнопку микрофона.");
             RegisterDictation();
+            desktopEvents=new DesktopEvents();
             tray.Icon=icon;tray.Text="Skydive Local";
             tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();else if(e.Button==Forms.MouseButtons.Right)ShowMenu();};
             tray.Visible=true;
@@ -171,14 +173,21 @@ internal sealed partial class Controller:IDisposable
         if(now-lastMic>100)
         {
             lastMic=now;
-            if(!Busy&&!testing)Agent.IndexActive();
-            nint active=Win.GetForegroundWindow();
-            if(active!=fore)
+            if(!Busy&&desktopEvents!=null&&desktopEvents.Due(now,out bool changed))
             {
-                fore=active;
-                if(Win.Inspect(active) is {Sensitive:false} win){Agent.LastWindow=win;Studio.RefreshTitle();}
+                nint active=Win.GetForegroundWindow();
+                if(active!=fore||changed)
+                {
+                    if(active!=fore||Win.Pid(active)!=Environment.ProcessId)Agent.InvalidateSurface();
+                    fore=active;
+                    if(Win.Inspect(active) is {Sensitive:false,Console:false} win)
+                    {Agent.LastWindow=win;Studio.RefreshTitle();}
+                    else if(Win.Pid(active)!=Environment.ProcessId){Agent.LastWindow=null;Studio.RefreshTitle();}
+                }
+                bool monitor=Settings.AllowDesktopCommands&&(Settings.WatchButtons||Settings.IndexVisibleChats);
+                desktopEvents.Track(active,monitor);
+                if(monitor){Agent.IndexActive();Agent.UpdateSurface(active,now);}
             }
-            if(!testing&&!Busy)Agent.UpdateSurface(active,now);
             if(Studio.IsVisible)
             {
                 Studio.Pet.Level=voice.Level;
@@ -193,6 +202,9 @@ internal sealed partial class Controller:IDisposable
         Island.Compact(Settings.Compact);Island.Optic.ActiveGlass=Settings.Glass;
         Island.Pet.Follow=Settings.Follow;Island.Pet.Reduced=Settings.ReducedMotion;
         if(!Settings.Speak)replies.Cancel();
+        if(!Settings.WatchButtons||!Settings.AllowDesktopCommands)Agent.InvalidateSurface();
+        desktopEvents?.Track(fore,Settings.AllowDesktopCommands&&(Settings.WatchButtons||Settings.IndexVisibleChats));
+        desktopEvents?.Dirty();
         if(Island.IsLoaded)SavePosition();
         if(!testing)Settings.Save();
     }
@@ -362,6 +374,7 @@ internal sealed partial class Controller:IDisposable
                 bool manual=voice.Mode!=ListenMode.Wake;
                 if(manual)Resume();
                 if(Agent.StopWord(e.Text)){Stop();return;}
+                if(PolicyEngine.PaymentData(e.Text)){Island.Toast("Реквизиты вводятся на сайте банка");return;}
                 if(recent==e.Text&&Environment.TickCount64-recentAt<1150)return;
                 recent=e.Text;recentAt=Environment.TickCount64;
                 if(Busy){interruption=e.Text;job?.Cancel();Pointer.Dismiss();return;}
@@ -378,6 +391,7 @@ internal sealed partial class Controller:IDisposable
         replies.Cancel();
         using var c=new CancellationTokenSource(TimeSpan.FromSeconds(Regex.IsMatch(text,@"рис|иллюстрац|детал|наброс|изобраз|эскиз|пейзаж|пэйнт|пейнт|монтаж|обрежь",Language.I)?1500:300));job=c;
         var tm=Stopwatch.StartNew();
+        if(PolicyEngine.PaymentData(text)){Studio.Start("Защищённые реквизиты");Studio.Answer("Введи реквизиты в форме банка или браузера.",true);job=null;return;}
         Studio.Start(text);Island.Busy=true;
         Status(Mood.Work,"Выполняю…");
         string result;Mood mood;
@@ -434,7 +448,7 @@ internal sealed partial class Controller:IDisposable
     internal void Quit(){Studio.ClosingNow=true;Stop();Application.Current.Shutdown();}
     public void Dispose()
     {
-        if(disposed)return;disposed=true;timer.Stop();job?.Cancel();
+        if(disposed)return;disposed=true;desktopEvents?.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
         CloseDesktopDraft(false);
         CloseCapsule();
         if(registered)Win.UnregisterHotKey(hwnd,51);
