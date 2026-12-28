@@ -87,6 +87,7 @@ internal sealed partial class Agent
     internal async Task<string> Request(string raw,CancellationToken cancel)
     {
         taskId=Guid.NewGuid();LastStep=null;
+        if(prefs.SessionPaused)return FinishStep(ActionResult.Block("Сеанс Windows приостановлен."));
         if(PolicyEngine.PaymentData(raw))return FinishStep(ActionResult.Block("Введи реквизиты в форме банка или браузера."));
         if(pendingWrite is {IsCompleted:false}||Actions.Busy)return FinishStep(ActionResult.Block("Предыдущий шаг ещё завершается. Дождись его остановки."));
         if(unknownWrite&&Regex.IsMatch(raw,@"\b(?:повтори|ещ[её] раз|продолжи|заново)\b",RI))return "Результат прошлого действия неизвестен. Проверь его и дай новую команду.";

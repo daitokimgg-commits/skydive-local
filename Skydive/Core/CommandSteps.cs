@@ -10,7 +10,7 @@ internal sealed partial class Agent
     internal ActionResult? LastStep {get;private set;}
     Guid taskId;
     bool unknownWrite;
-    bool CanUse(string provider)=>provider switch{
+    bool CanUse(string provider)=>!prefs.SessionPaused&&provider switch{
         "project"=>prefs.AllowFileSearch&&Project.Connected&&Project.Ready,
         "audio"=>prefs.AllowAudioCommands,"files"=>prefs.AllowFileSearch,
         "windows" or "apps"=>prefs.AllowDesktopCommands,_=>false

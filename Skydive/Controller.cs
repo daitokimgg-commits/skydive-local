@@ -118,7 +118,7 @@ internal sealed partial class Controller:IDisposable
             talkRegistered=Win.RegisterHotKey(hwnd,52,0x4003,0x20);
             if(!registered||!talkRegistered)Studio.Hotkeys.Text=(registered?"Ctrl + Shift + Пробел — открыть. ":"Открывай через ярлык. ")+(talkRegistered?"Ctrl + Alt + Пробел — говорить.":"Комбинация речи занята. Используй кнопку микрофона.");
             RegisterDictation();
-            desktopEvents=new DesktopEvents();
+            desktopEvents=new DesktopEvents();BeginSessionEvents();
             if(Settings.ProjectConnected&&Settings.AllowFileSearch)Agent.Project.Resume();
             tray.Icon=icon;tray.Text="Skydive Local";
             tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();else if(e.Button==Forms.MouseButtons.Right)ShowMenu();};
@@ -141,7 +141,8 @@ internal sealed partial class Controller:IDisposable
     }
     nint Hotkey(nint h,int msg,nint w,nint lp,ref bool handled)
     {
-        if(msg!=0x0312)return 0;
+        if(msg is 0x2b1 or 0x218)UpdateSession(msg,(int)w);
+        if(msg!=0x0312||Settings.SessionPaused)return 0;
         handled=true;
         if(w==53){DesktopHotkey();return 0;}
         if(w==51){if(Busy)Stop();else Toggle();}
@@ -156,6 +157,7 @@ internal sealed partial class Controller:IDisposable
     }
     void Tick()
     {
+        if(Settings.SessionPaused)return;
         long now=Environment.TickCount64;
         CapsuleTick(now);
         DesktopDraftTick(now);
@@ -186,7 +188,7 @@ internal sealed partial class Controller:IDisposable
                     else if(Win.Pid(active)!=Environment.ProcessId){Agent.LastWindow=null;Studio.RefreshTitle();}
                 }
                 bool monitor=Settings.AllowDesktopCommands&&(Settings.WatchButtons||Settings.IndexVisibleChats);
-                desktopEvents.Track(active,monitor);
+                desktopEvents.Track(active,monitor&&Settings.WatchButtons);
                 if(monitor){Agent.IndexActive();Agent.UpdateSurface(active,now);}
             }
             if(Studio.IsVisible)
@@ -205,7 +207,7 @@ internal sealed partial class Controller:IDisposable
         if(!Settings.Speak)replies.Cancel();
         if(!Settings.AllowDesktopCommands&&(dictationWorker!=null||desktopDraft!=null||desktopCapture!=null))Stop();
         if(!Settings.WatchButtons||!Settings.AllowDesktopCommands)Agent.InvalidateSurface();
-        desktopEvents?.Track(fore,Settings.AllowDesktopCommands&&(Settings.WatchButtons||Settings.IndexVisibleChats));
+        desktopEvents?.Track(fore,!Settings.SessionPaused&&Settings.AllowDesktopCommands&&(Settings.WatchButtons||Settings.IndexVisibleChats));
         desktopEvents?.Dirty();
         if(Island.IsLoaded)SavePosition();
         if(!testing)Settings.Save();
@@ -295,7 +297,7 @@ internal sealed partial class Controller:IDisposable
         desktopCapture=null;holdKey=0;
         mixDown.Dispose();restoreBy=0;held=false;Island.Recording(false);
         if(Island.InDictation)Island.EndDictation("","Диктовка прервана.",false);
-        voice.Change(Settings.Listen&&desktopDraft==null?ListenMode.Wake:ListenMode.Off,Settings.Microphone);
+        voice.Change(!Settings.SessionPaused&&Settings.Listen&&desktopDraft==null?ListenMode.Wake:ListenMode.Off,Settings.Microphone);
         if(!Settings.Listen){MoodOf(Mood.Idle);AudioStatus("Микрофон выключен",false);}
         else AudioStatus("Подключаю…",false);
     }
@@ -324,7 +326,7 @@ internal sealed partial class Controller:IDisposable
     }
     void Hear(SpeechEvent e)
     {
-        if(disposed)return;
+        if(disposed||Settings.SessionPaused)return;
         if(e.Revision>=0&&e.Revision!=voice.Revision)return;
         if(HearDesktop(e))return;
         if(e.Kind=="hearing"&&voice.Mode!=ListenMode.Enroll)StartMix();
@@ -387,7 +389,7 @@ internal sealed partial class Controller:IDisposable
     internal async Task Run(string text,bool spoken,AppEntry? app=null)
     {
         if(Agent.StopWord(text)){Stop();return;}
-        if(job!=null||disposed)return;
+        if(job!=null||disposed||Settings.SessionPaused)return;
         if(desktopDraft!=null||desktopCapture!=null){Studio.Foot.Text="Сначала заверши диктовку.";return;}
         if(voice.Mode==ListenMode.Enroll){Studio.Foot.Text="Заверши запись голоса.";return;}
         replies.Cancel();
@@ -450,7 +452,7 @@ internal sealed partial class Controller:IDisposable
     internal void Quit(){Studio.ClosingNow=true;Stop();Application.Current.Shutdown();}
     public void Dispose()
     {
-        if(disposed)return;disposed=true;desktopEvents?.Dispose();Agent.Project.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
+        if(disposed)return;disposed=true;EndSessionEvents();desktopEvents?.Dispose();Agent.Project.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
         CloseDesktopDraft(false);
         CloseCapsule();
         if(registered)Win.UnregisterHotKey(hwnd,51);

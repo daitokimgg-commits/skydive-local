@@ -75,11 +75,8 @@ internal static partial class Diagnostics
             using var hooks=new DesktopEvents();
             Require(hooks.Native,"WinEvent registration");
             hooks.Track(0,true);
-            for(int i=0;i<80&&!hooks.Uia;i++)await Task.Delay(30);
-            Require(hooks.Uia,"UIA registration on MTA");
-            hooks.Track(0,false);
-            for(int i=0;i<80&&hooks.Uia;i++)await Task.Delay(30);
-            Require(!hooks.Uia,"UIA unsubscribed after revoke");
+            Require(!hooks.Uia,"no global UIA subscription without a window");
+            await CheckWindowSubscriptions();
             hooks.Dirty();hooks.Dirty();
             long now=Environment.TickCount64+400;
             Require(hooks.Due(now,out var changed)&&changed&&!hooks.Due(now+100,out _)&&hooks.Due(now+3700,out _),"event coalescing and slow fallback");

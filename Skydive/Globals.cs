@@ -58,6 +58,7 @@ public enum WorkMode { Background, Drive, Guide, Preview, Shared }
 internal sealed class Settings
 {
     public bool ProjectConnected {get;set;}
+    internal volatile bool SessionPaused;
     public int ConsentVersion {get;set;}
     internal static Settings Load()
     {
