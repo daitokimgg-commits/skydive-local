@@ -107,7 +107,8 @@ public partial class Studio
         {
             string operation=stamp.Operation switch{
                 SkyOperation.OpenApp=>"Запуск",SkyOperation.FindFile=>"Поиск файла",SkyOperation.SwitchWindow=>"Окно",
-                SkyOperation.ReadProject=>"Проект",SkyOperation.Volume=>"Громкость",SkyOperation.ShowButton=>"Подсветка",SkyOperation.InvokeButton=>"Кнопка",_=>"Задача"};
+                SkyOperation.CopyProject=>"Копия",SkyOperation.UndoProjectCopy=>"Отмена копии",SkyOperation.OpenProject=>"Открытие проекта",
+                SkyOperation.ReadProject=>"Проект",SkyOperation.AppVolume=>"Звук приложения",SkyOperation.Volume=>"Громкость",SkyOperation.ShowButton=>"Подсветка",SkyOperation.InvokeButton=>"Кнопка",_=>"Задача"};
             string status=stamp.Status switch{
                 StepStatus.Running=>"в работе",StepStatus.Completed=>"проверено",StepStatus.Unknown=>"результат неизвестен",
                 StepStatus.Blocked=>"остановлено",StepStatus.Cancelled=>"отменено",_=>"проверка"};

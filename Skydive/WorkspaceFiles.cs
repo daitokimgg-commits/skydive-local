@@ -160,7 +160,7 @@ internal static class WorkspaceFiles
     }
     [DllImport("shell32.dll",CharSet=CharSet.Unicode,PreserveSig=false)]
     static extern void SHCreateItemFromParsingName(string path,nint bind,in Guid id,out nint item);
-    internal static bool Change(string source,string action,string destination,CancellationToken ct)
+    internal static bool Change(string source,string action,string destination,CancellationToken ct,Action? commit=null)
     {
         CanChange(source);if(action!="delete")EnsurePlain(destination);ct.ThrowIfCancellationRequested();
         if(action!="delete"&&Exists(destination))throw new InvalidOperationException("Целевое имя уже занято. Ничего не перезаписывал.");
@@ -179,7 +179,7 @@ internal static class WorkspaceFiles
                 else throw new InvalidOperationException("Неизвестная операция с файлом.");
             }
             ct.ThrowIfCancellationRequested();
-            op.PerformOperations();op.GetAnyOperationsAborted(out var aborted);
+            commit?.Invoke();op.PerformOperations();op.GetAnyOperationsAborted(out var aborted);
             return !aborted&&(action=="copy"||!Exists(source))&&(action=="delete"||Exists(destination));
         }
         finally{if(item!=0)Marshal.Release(item);if(folder!=0)Marshal.Release(folder);Marshal.FinalReleaseComObject(op);}

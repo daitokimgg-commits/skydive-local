@@ -118,7 +118,9 @@ internal sealed partial class Agent
         if(await DownloadRequest(line,cancel) is {} downloaded)return downloaded;
             if(LearnCorrection(line) is {} correction)return correction;
             if(await PreviewButton(Wake.Split(raw)??raw,cancel) is {} showFirst)return showFirst;
-            if(await WorkspaceCommand(line,cancel) is {} layoutResult)return layoutResult;
+            if(await AppSound(line,cancel) is {} level)return FinishStep(level);
+        if(await ProjectCommand(line,cancel) is {} projectAnswer)return FinishStep(projectAnswer);
+        if(await WorkspaceCommand(line,cancel) is {} layoutResult)return layoutResult;
             if(!preview&&!guide&&CapsuleTool(line) is {} capsuleAnswer)return capsuleAnswer;
             if(WaitingMovie&&await CinemaRequest(line,cancel) is {} selectedMovie)return selectedMovie;
             if(await NumberButtons(line,cancel) is string numberAction)return numberAction;

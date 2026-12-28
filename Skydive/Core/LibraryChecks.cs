@@ -41,6 +41,16 @@ internal static partial class Diagnostics
             Require(reply.Contains(recent)&&reply.Contains("Копия.pdf")&&!reply.Contains(".private"),"format, explicit scope, hidden files omitted");
             reply=await a.Request("найди в проекте файл contents",default);
             Require(!reply.Contains(recent),"no document text indexed");
+            settings.Mode=WorkMode.Preview;
+            reply=await a.Request("продолжи мой проект",default);
+            Require(reply.Contains("Какой проект"),"multiple project prompt, no accidental open");
+            reply=await a.Request("открой проект номер 1",default);
+            Require(reply.Contains(Path.GetFileName(one))&&library.Selected==second,"preview cannot change project");
+            settings.Mode=WorkMode.Background;
+            await a.Request("выбери проект 1",default);
+            Require(library.Selected==first,"select numbered project");
+            await a.Request("выбери проект 2",default);
+            Require(library.Selected==second,"switch back to second project");
             var query=ProjectQuery.Parse("отчёт","file");
             Require(WindowsMetadata.FilterFor(query)=="System.FileName:~\"отчет\""&&!WindowsMetadata.FilterFor(query).Contains(two),"scoped Windows Search word tokens only");
             bool connected=false;
@@ -63,7 +73,35 @@ internal static partial class Diagnostics
             Require(!Encoding.UTF8.GetString(binary).Contains(one)&&!Encoding.UTF8.GetString(binary).Contains("Копия.pdf"),"no plaintext project metadata on disk");
             library.Select(first);
             Require(library.Root==one,"switch without duplicating connection");
+            string scratch=Path.Combine(one,"Проба.txt");
+            string copy=Path.Combine(one,"Проба — копия.txt");
+            File.WriteAllText(scratch,"Local test text");
+            File.WriteAllText(scratch+":Zone.Identifier","[ZoneTransfer]\\r\\nZoneId=3\\r\\n");
+            async Task Refresh(){library.Refresh();await Task.Delay(750);await Ready(library);}
+            await Refresh();
+            int undos=0;
+            a.TestRecycle=(path,token,commit)=>{
+                token.ThrowIfCancellationRequested();commit();undos++;
+                File.Move(path,Path.Combine(Paths.Home,"recycled-by-test.txt"));
+                return true;
+            };
+            await a.Request("сделай копию в проекте файла Проба.txt",default);
+            Require(a.LastStep?.Success==true&&File.ReadAllText(copy)=="Local test text"&&a.CopyUndoAvailable,"verified project copy");
+            Require(File.ReadAllText(copy+":Zone.Identifier").Contains("ZoneId=3"),"copy retains internet zone");
+            await Refresh();
+            await a.Request("сделай копию в проекте файла Проба.txt",default);
+            Require(a.LastStep?.Success==false&&File.ReadAllText(copy)=="Local test text","no overwrite");
+            await a.Request("отмени копирование в проекте",default);
+            Require(a.LastStep?.Success==true&&!File.Exists(copy)&&File.Exists(scratch)&&undos==1,"undo only current copy via isolated sink");
+            await a.Request("отмени копирование в проекте",default);
+            Require(undos==1&&a.LastStep?.Success==false,"undo cannot replay");
+            await Refresh();
+            await a.Request("сделай копию в проекте файла Проба.txt",default);
+            File.AppendAllText(copy," edits");
+            await a.Request("отмени копирование в проекте",default);
+            Require(undos==1&&File.ReadAllText(copy).EndsWith(" edits")&&a.LastStep?.Success==false,"modified copy cannot be undone");
             library.Pause(true,true);
+            Require(!a.CopyUndoAvailable,"grant change invalidates undo receipt");
             using var reset=new ProjectLibrary();reset.Restore();
             Require(!reset.Remembered&&!reset.AnyConnected,"forget all durable grants");
         }

@@ -14,7 +14,8 @@ internal sealed class ProjectLibrary:IDisposable
     readonly Dictionary<Guid,ProjectIndex> active=new();
     List<Bookmark> bookmarks=[];
     Guid selected;
-    long revision;
+    long revision,grant=1;
+    internal long Grant=>Interlocked.Read(ref grant);
     bool disposed,loaded,broken;
     internal event Action? Changed;
     internal ProjectLibrary()
@@ -86,7 +87,7 @@ internal sealed class ProjectLibrary:IDisposable
                 if(prior==null)bookmarks.Remove(next);else bookmarks[bookmarks.IndexOf(next)]=prior;
                 throw;
             }
-            Start(next);
+            Interlocked.Increment(ref grant);Start(next);
         }
         Updated();
     }
@@ -95,7 +96,7 @@ internal sealed class ProjectLibrary:IDisposable
         lock(gate)
         {
             if(disposed||id==selected||!bookmarks.Any(x=>x.Id==id))return;
-            var old=selected;selected=id;
+            Interlocked.Increment(ref grant);var old=selected;selected=id;
             try{Save();}catch{selected=old;throw;}
         }
         Updated();
@@ -105,6 +106,7 @@ internal sealed class ProjectLibrary:IDisposable
         lock(gate)
         {
             if(disposed||loaded||broken)return;
+            Interlocked.Increment(ref grant);
             loaded=true;
             foreach(var item in bookmarks.Where(x=>x.Enabled).ToArray())
             {
@@ -124,6 +126,7 @@ internal sealed class ProjectLibrary:IDisposable
         lock(gate)
         {
             if(disposed)return;
+            Interlocked.Increment(ref grant);
             foreach(var item in bookmarks.Where(x=>all||x.Id==selected).ToArray())
             {
                 if(active.Remove(item.Id,out var prior)){prior.Changed-=Updated;prior.Dispose();}
@@ -157,7 +160,7 @@ internal sealed class ProjectLibrary:IDisposable
         lock(gate)
         {
             if(disposed)return;
-            disposed=true;
+            disposed=true;Interlocked.Increment(ref grant);
             foreach(var item in active.Values){item.Changed-=Updated;item.Dispose();}
             active.Clear();bookmarks.Clear();Interlocked.Increment(ref revision);
         }

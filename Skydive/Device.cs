@@ -14,7 +14,18 @@ internal static partial class Device
         ["семнадцать"]=17,["восемнадцать"]=18,["девятнадцать"]=19,["двадцать"]=20,["тридцать"]=30,["сорок"]=40,["пятьдесят"]=50,
         ["шестьдесят"]=60,["семьдесят"]=70,["восемьдесят"]=80,["девяносто"]=90,["сто"]=100
     };
-    static int? Number(string s)
+    internal static string SpokenLevels=>string.Join("|",spoken.Keys);
+internal static bool TryLevel(string s,out int result)
+{
+if(int.TryParse(s,out result))return true;
+string[] words=s.ToLowerInvariant().Split(' ');
+if(!spoken.TryGetValue(words[0],out result))return false;
+if(words.Length==1)return true;
+if(words.Length!=2||result is <20 or >90||result%10!=0||!spoken.TryGetValue(words[1],out int one)||one is <1 or >9)return false;
+result+=one;
+return true;
+}
+static int? Number(string s)
     {
         if(Regex.IsMatch(s,@"\b(?:наполовину|половин\w*|половину)\b"))return 50;
         if(Regex.IsMatch(s,@"\b(?:макс\w*|полную|всю|все сто)\b"))return 100;
