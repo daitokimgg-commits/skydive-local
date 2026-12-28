@@ -388,7 +388,7 @@ internal sealed partial class Controller:IDisposable
             if(app==null)result=await Agent.Request(text,c.Token);
             else result=await Agent.RunApp(app,c.Token);
             c.Token.ThrowIfCancellationRequested();
-            mood=Regex.IsMatch(result,@"^(?:Не (?:в[иы]жу|наш[её]л|смог|получилось|удалось|вижу|получил|открыл|распознал)|Ошибка|Остановился|Изменил(?:ась|ся)|Нет доступа|Кнопка .*исчезла|Сайт долго)",Language.I)?Mood.Sad:Agent.Waiting?Mood.Listen:Mood.Joy;
+            mood=(app==null&&Agent.LastStep is {Success:false})||Regex.IsMatch(result,@"^(?:Не (?:в[иы]жу|наш[её]л|смог|получилось|удалось|вижу|получил|открыл|распознал)|Ошибка|Остановился|Изменил(?:ась|ся)|Нет доступа|Кнопка .*исчезла|Сайт долго)",Language.I)?Mood.Sad:Agent.Waiting?Mood.Listen:Mood.Joy;
         }
         catch(OperationCanceledException){Pointer.Dismiss();result="Остановлено.";mood=Mood.Stop;}
         catch(Exception ex)

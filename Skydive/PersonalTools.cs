@@ -31,14 +31,14 @@ internal sealed partial class Agent
             if(failure==""||Environment.TickCount64-failedAt>300000)return "За последние пять минут нет сохранённой ошибки.";
             if(!Regex.IsMatch(clean,"^(?:повтори|попробуй)",RI))
                 return $"Остановился на шаге «{failedStage}». {failure} "+(retryAllowed?"Скажи «повтори шаг».":"Не буду дублировать действие. Проверь результат и скажи, что делать дальше.");
-            if(!retryAllowed)return "Для этого шага нужен новый запрос, чтобы не повторить уже выполненное действие.";
+            if(unknownWrite||!retryAllowed)return "Для этого шага нужен новый запрос, чтобы не повторить уже выполненное действие.";
             if(failedWindow!=null&&Regex.IsMatch(retryRequest,"кнопк|экран|выдел|подсвет|покажи где",RI)&&(!failedWindow.Alive||failedWindow.Hwnd!=(Selected??LastWindow)?.Hwnd))return "Активное окно изменилось. Покажи нужное окно и повтори просьбу.";
             raw=retryRequest;clean=raw;retryAllowed=false;continuation=null;waitingApp=null;
         }
         attempt=clean;stage="разбор запроса";
         try{
             string result=await RequestCore(raw,ct);
-            if(Regex.IsMatch(result,@"^(?:Не (?:вижу|наш[её]л|смог|получилось|удалось|получил|открыл|распознал)|Ошибка|Остановился|Нет доступа|Кнопка .*исчезла|Сайт долго)",RI))Failed(result);
+            if(LastStep==null&&Regex.IsMatch(result,@"^(?:Не (?:вижу|наш[её]л|смог|получилось|удалось|получил|открыл|распознал)|Ошибка|Остановился|Нет доступа|Кнопка .*исчезла|Сайт долго)",RI))Failed(result);
             else if(retryRequest==raw){failure="";retryRequest="";}
             return result;
         }catch(Exception e)when(!ct.IsCancellationRequested){
@@ -93,7 +93,7 @@ internal sealed partial class Agent
         if(label=="")return "Какую кнопку подсветить?";
         if(preview)return "Подсветить «"+label+"» без нажатия.";
         stage="поиск кнопки";BeforeDesktop();var w=Window();
-        await Observe(w,ct);
+        
         Hit? hit=await SpatialHit(w,label,ct)??await CachedButton(w,label,ct);
         if(hit==null)try{hit=await Ui(()=>Controls.Find(w,label),ct);}catch(InvalidOperationException){}
         hit??=await Locate(w,label,ct);

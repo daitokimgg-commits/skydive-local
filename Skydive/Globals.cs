@@ -56,6 +56,12 @@ public enum WorkMode { Background, Drive, Guide, Preview, Shared }
 
 internal sealed class Settings
 {
+    public bool AllowDesktopCommands {get;set;}=true;
+    public bool AllowFileSearch {get;set;}=true;
+    public bool AllowAudioCommands {get;set;}=true;
+    public bool AllowVisualFallback {get;set;}
+    public bool IndexVisibleChats {get;set;}
+    public bool ChatOcr {get;set;}
     public double PointerSpeed {get;set;}=1;
     public bool Listen { get; set; } = true;
     public string Microphone { get; set; } = "fifine";
@@ -64,7 +70,7 @@ internal sealed class Settings
     public bool Follow { get; set; } = true;
     public bool Warm { get; set; } = true;
     public bool DeskEnabled {get;set;}=true;
-    public bool WatchButtons { get; set; } = true;
+    public bool WatchButtons { get; set; }
     public double Transparency { get; set; } = .72;
     public bool Compact { get; set; }
     public OfficeLook? SampleLook {get;set;}
@@ -80,7 +86,7 @@ internal sealed class Settings
     public bool TwelveHour { get; set; }
     public bool ShowWeekday { get; set; }
     internal bool UsesLocation => TravelWeather && (ShowWeather || ShowClock);
-    public bool ChatAlerts { get; set; } = true;
+    public bool ChatAlerts { get; set; }
     public bool PrivateAlerts { get; set; }
     public bool ReducedMotion { get; set; }
     public int? Left { get; set; }

@@ -11,6 +11,7 @@ internal static class Program
         {
             Paths.Models = Path.GetFullPath(args[1]);
             Paths.Home = Path.GetFullPath(args[2]);
+            Environment.CurrentDirectory=AppContext.BaseDirectory;
             Directory.CreateDirectory(Paths.Home);
             return Diagnostics.Run(args.Skip(3).ToArray());
         }

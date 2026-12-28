@@ -64,6 +64,23 @@ internal sealed partial class Agent
         {
             cancel.ThrowIfCancellationRequested();
             stage=parts.Length>1?$"шаг {i+1} из {parts.Length}":"действие в окне";attempt=parts[i];
+            if(!preview&&!guide&&parts.Length>1)
+            {
+                var verified=await TryCore(parts[i],cancel);
+                if(verified!=null)
+                {
+                    done.Add(FinishStep(verified));
+                    if(!verified.Success)return string.Join("\n",done);
+                    if(i<parts.Length-1&&working is {Alive:true} w&&verified.Evidence.Check=="app-window")
+                        await Task.Delay(w.Exe=="CalculatorApp"?460:160,cancel);
+                    continue;
+                }
+                if(i<parts.Length-1)
+                {
+                    done.Add(FinishStep(ActionResult.Block("Шаг нельзя надёжно проверить. Назови его отдельно.")));
+                    return string.Join("\n",done);
+                }
+            }
             string res=await One(parts[i],parts.Length>1,i<parts.Length-1,cancel);
             if(!string.IsNullOrWhiteSpace(res))done.Add(res);
         }
@@ -93,6 +110,7 @@ internal sealed partial class Agent
 
     private Target Window()
     {
+        if(!prefs.AllowDesktopCommands)throw new InvalidOperationException("Команды для окон отключены.");
         if(working is not {Alive:true})throw new InvalidOperationException("Выбери программу в разделе «Программы» или сначала открой нужное окно.");
         Controls.Check(working);
         return working;
@@ -105,6 +123,7 @@ internal sealed partial class Agent
     internal async Task<(string,Target?)> Open(AppEntry a,bool needWindow,CancellationToken ct)
     {
         if(preview || guide)return ($"Открыть «{a.Name}» через {a.Detail}.",null);
+        if(!prefs.AllowDesktopCommands)throw new InvalidOperationException("Запуск приложений отключён.");
         State(Mood.Work,"Открываю "+a.Name);
         var w=await Task.Run(()=>Catalog.Start(a,ct,needWindow),ct).WaitAsync(TimeSpan.FromSeconds(11),ct);
         ct.ThrowIfCancellationRequested();
@@ -213,7 +232,8 @@ internal sealed partial class Agent
             var name=Arg(m,3);
             bool show=guide||m.Groups[1].Success;
             if(preview)return (show?"Показать ":"Нажать ")+name;
-            var w=Window();await Observe(w,ct);Hit hit;
+            if(!show&&!PolicyEngine.CanInvoke(raw,name,insidePlan))return "Уточни действие. Защищённые кнопки оставляю тебе.";
+            var w=Window();Hit hit;
             if(Regex.Match(name,@"^(?:в точке\s+)?(\d{1,5})[,;: ]+(\d{1,5})$") is {Success:true} xy)
                 hit=await Ui(()=>Controls.PointAt(w,new Point(int.Parse(xy.Groups[1].Value),int.Parse(xy.Groups[2].Value))),ct);
             else if(Catalog.Key(name) is "сюда" or "здесь" or "тут" or "подкурсором")
@@ -320,7 +340,7 @@ internal sealed partial class Agent
     {
         if(!show&&Checkout.MayCharge(hit,request))throw new InvalidOperationException("Это действие может списать деньги. Остановился до оплаты.");
         if(!show&&hit.Custom&&Controls.Risky(hit.Label)&&!explicitRisk)throw new InvalidOperationException("Не могу надёжно определить нужную кнопку. Назови её точнее.");
-        await Observe(hit.Window,ct);
+        if(hit.Custom&&prefs.AllowVisualFallback)await Observe(hit.Window,ct);
         if(!show&&hit.Custom&&!drive&&Win.GetForegroundWindow()==hit.Window.Hwnd){
             if(Checkout.MayCharge(hit,request)||Controls.Secure(hit.Label))throw new InvalidOperationException("Защищённое действие.");
             await Ui(()=>{Controls.Validate(hit);return true;},ct);
@@ -333,7 +353,7 @@ internal sealed partial class Agent
         if(show)return;
         var revision=Eyes?.Revision??0;
         await RecheckPicture(hit,ct);
-        await Ui(()=>{ct.ThrowIfCancellationRequested();Controls.Invoke(hit,drive);return true;},ct);
+        await Ui(()=>{ct.ThrowIfCancellationRequested();Controls.Invoke(hit,drive,ct);return true;},ct);
         if(Eyes!=null)await Eyes.After(revision,ct,200);
         await pointer.Pulse(PointerState.Press,"Скай",135,ct);
     }
@@ -341,7 +361,6 @@ internal sealed partial class Agent
     {
         var w=Window();
         if(w.Console || Controls.Secure(payload))throw new InvalidOperationException("Защищённое поле или консоль. Введи текст вручную.");
-        await Observe(w,ct);
         var h=await Ui(()=>Controls.Find(w,field,true),ct);
         await Travel(w,h.Spot,guide,ct);
         if(guide)return "Поле ввода здесь.";

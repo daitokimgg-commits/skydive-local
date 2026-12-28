@@ -9,6 +9,8 @@ namespace Skydive;
 internal sealed record Hit(Target Window, A Element,string Name,string Id,ControlType Type,Rect Area,int Handle,bool Custom=false)
 {
     internal Point Spot=>Win.Center(Area);
+    internal int[]? Runtime {get;init;}
+    internal string FullName {get;init;}="";
     internal string Hint {get;init;}="";
     internal string IconClass {get;init;}="";
     internal string VisualIcon {get;init;}="";
@@ -39,7 +41,7 @@ internal static class Controls
         var root=A.FromHandle(w.Hwnd);
         var output=new List<Hit>();
         var cache=new CacheRequest {TreeScope=TreeScope.Element};
-        foreach(var prop in new[]{A.ControlTypeProperty,A.IsOffscreenProperty,A.IsEnabledProperty,A.NameProperty,A.AutomationIdProperty,A.BoundingRectangleProperty,A.NativeWindowHandleProperty,A.IsPasswordProperty,A.HelpTextProperty,A.ClassNameProperty})cache.Add(prop);
+        foreach(var prop in new[]{A.RuntimeIdProperty,A.ControlTypeProperty,A.IsOffscreenProperty,A.IsEnabledProperty,A.NameProperty,A.AutomationIdProperty,A.BoundingRectangleProperty,A.NativeWindowHandleProperty,A.IsPasswordProperty,A.HelpTextProperty,A.ClassNameProperty})cache.Add(prop);
         using var active=cache.Activate();
         var items=root.FindAll(TreeScope.Descendants,buttonsOnly?new OrCondition(Types.Where(t=>t!=ControlType.Edit&&t!=ControlType.Document&&t!=ControlType.ListItem&&t!=ControlType.TreeItem&&t!=ControlType.Menu&&t!=ControlType.Slider&&t!=ControlType.Spinner).Select(t=>(Condition)new PropertyCondition(A.ControlTypeProperty,t)).ToArray()):includeNames?new OrCondition(Targets,new PropertyCondition(A.ControlTypeProperty,ControlType.Text)):Targets);
         foreach(A item in items)
@@ -57,7 +59,7 @@ internal static class Controls
             if(help.Length>159)help="";
             if(button&&Secure(help))continue;
             output.Add(new Hit(w,item,name[..Math.Min(name.Length,110)],info.AutomationId,info.ControlType,r,info.NativeWindowHandle){
-                Hint=help,IconClass=button?info.ClassName??"":""
+                Runtime=item.GetCachedPropertyValue(A.RuntimeIdProperty) as int[],FullName=name,Hint=help,IconClass=button?info.ClassName??"":""
             });
                 if(output.Count>=750)break;
             }
@@ -93,6 +95,8 @@ internal static class Controls
         string calc=calculator?CalcButton(text):"";
         var exact=choices.FirstOrDefault(e=>calc.Length>0 && e.Id.Equals(calc,StringComparison.OrdinalIgnoreCase));
         if(exact!=null)return exact;
+        if(!edit&&k.Length>0&&choices.Count(h=>Catalog.Key(h.Name)==k)>1)
+            throw new InvalidOperationException("В окне несколько одинаковых элементов. Уточни расположение.");
         var semantic=edit?null:Agent.MatchButton(choices,text);if(semantic!=null)return semantic;
         var aliases=k switch
         {
@@ -137,34 +141,37 @@ internal static class Controls
     {
         Check(h.Window);
         var c=h.Element.Current;
+        if(h.Runtime is {Length:>0} identity&&!identity.SequenceEqual(h.Element.GetRuntimeId())||c.ControlType!=h.Type)
+            throw new InvalidOperationException("Элемент заменён. Повтори команду.");
         if(!c.IsEnabled||c.IsOffscreen||c.IsPassword||Secure(c.AutomationId)||Secure(c.Name))
             throw new InvalidOperationException("Элемент больше недоступен.");
         if(!h.Custom&&!h.IsEdit&&h.Name.Length==0&&(h.Hint!=""||h.IconClass!=""||!string.IsNullOrEmpty(h.VisualIcon))&&
             (c.Name.Trim()!=""||h.IconClass!=""&&c.ClassName!=h.IconClass||h.Hint!=(c.HelpText??"").Trim()&&(h.Hint!=""||!string.IsNullOrWhiteSpace(c.HelpText))))
             throw new InvalidOperationException("Назначение кнопки изменилось. Ничего не нажал.");
         if(!c.BoundingRectangle.Contains(h.Spot) || !h.Window.Bounds.Contains(h.Spot) ||
-           (!h.Custom && h.Type!=ControlType.Document && (c.AutomationId!=h.Id||!c.Name.Trim().StartsWith(h.Name,StringComparison.Ordinal))))
+           (!h.Custom && h.Type!=ControlType.Document && (c.AutomationId!=h.Id||c.Name.Trim()!=(h.FullName!=""?h.FullName:h.Name.Trim()))))
             throw new InvalidOperationException("Интерфейс изменился. Повтори команду.");
     }
-    internal static void Invoke(Hit h, bool drive)
+    internal static void Invoke(Hit h, bool drive,CancellationToken cancel=default,Action? commit=null)
     {
         Validate(h);
+        void Dispatch(){cancel.ThrowIfCancellationRequested();commit?.Invoke();}
         if(drive)
         {
             if(Win.GetForegroundWindow()!=h.Window.Hwnd || !Win.Exposed(h.Window,h.Spot) || (Win.Mouse-h.Spot).Length>3)
                 throw new InvalidOperationException("Фокус или мышь изменились. Остановился.");
-            Win.Send(new Win.Input{MouseFlags=2},new Win.Input{MouseFlags=4});
+            Dispatch();Win.Send(new Win.Input{MouseFlags=2},new Win.Input{MouseFlags=4});
             return;
         }
         if(!h.Custom)
         {
-            if(h.Element.TryGetCurrentPattern(InvokePattern.Pattern,out var inv)){((InvokePattern)inv).Invoke();return;}
-            if(h.Element.TryGetCurrentPattern(TogglePattern.Pattern,out var tog)){((TogglePattern)tog).Toggle();return;}
-            if(h.Element.TryGetCurrentPattern(SelectionItemPattern.Pattern,out var sel)){((SelectionItemPattern)sel).Select();return;}
+            if(h.Element.TryGetCurrentPattern(InvokePattern.Pattern,out var inv)){Dispatch();((InvokePattern)inv).Invoke();return;}
+            if(h.Element.TryGetCurrentPattern(TogglePattern.Pattern,out var tog)){Dispatch();((TogglePattern)tog).Toggle();return;}
+            if(h.Element.TryGetCurrentPattern(SelectionItemPattern.Pattern,out var sel)){Dispatch();((SelectionItemPattern)sel).Select();return;}
             if(h.Element.TryGetCurrentPattern(ExpandCollapsePattern.Pattern,out var xp))
             {
                 var item=(ExpandCollapsePattern)xp;
-                if(item.Current.ExpandCollapseState==ExpandCollapseState.Expanded)item.Collapse();else item.Expand();
+                var expanded=item.Current.ExpandCollapseState==ExpandCollapseState.Expanded;Dispatch();if(expanded)item.Collapse();else item.Expand();
                 return;
             }
         }
@@ -174,7 +181,7 @@ internal static class Controls
         var hwnd=Win.WindowFromPoint(pt);
         if(Win.GetAncestor(hwnd,2)!=h.Window.Hwnd || !Win.ScreenToClient(hwnd,ref pt))throw new InvalidOperationException("Окно изменилось.");
         nint coord=(pt.X&0xffff)|(pt.Y<<16);
-        if(!Win.PostMessageW(hwnd,0x201,1,coord)||!Win.PostMessageW(hwnd,0x202,0,coord))throw new InvalidOperationException("Приложение отклонило щелчок.");
+        Dispatch();if(!Win.PostMessageW(hwnd,0x201,1,coord)||!Win.PostMessageW(hwnd,0x202,0,coord))throw new InvalidOperationException("Приложение отклонило щелчок.");
     }
     static void CheckField(Hit h)
     {

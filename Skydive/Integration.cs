@@ -45,7 +45,7 @@ internal static partial class Diagnostics
             w.Clarity.Value=1;await Task.Delay(500);Snapshot(w,"clear");
             w.Optic.TestSource=(_,_,width,height)=>Enumerable.Repeat(0xFFFFFF,width*height).ToArray();
             w.Optic.Schedule();await Task.Delay(480);Snapshot(w,"white");
-            Require(w.Clarity.Value==1&&w.ButtonWatch.IsChecked==true,"surface settings");
+            Require(w.Clarity.Value==1&&w.ButtonWatch.IsChecked==false,"background surface disabled until opted in");
             LiquidGlass.Clarity=.74;
             var desk=new SkyDesk(a){ShowActivated=false};
             desk.Optic.TestSource=(x,y,b,h)=>desk.Dispatcher.Invoke(()=>Demo(x,y,b,h));desk.Show();await Task.Delay(760);Snapshot(desk,"Desk");

@@ -5,7 +5,7 @@ using System.Windows.Interop;
 using Forms=System.Windows.Forms;
 namespace Skydive;
 
-internal static class Device
+internal static partial class Device
 {
     internal sealed record Command(string Kind,int Number=0,bool Relative=false,bool Query=false);
     static readonly Dictionary<string,int> spoken=new(){
@@ -206,6 +206,7 @@ internal sealed partial class Agent
     async Task<string> DeviceTask(Device.Command c,CancellationToken ct)
     {
         if(preview||guide)return c.Kind switch{"off"=>"Выключить экран.","on"=>"Включить экран.","sleep"=>"Перевести ПК в спящий режим.","shutdown"=>"Завершить работу ПК.","restart"=>"Перезагрузить ПК.","mute"=>"Выключить звук.","unmute"=>"Включить звук.",_=>(c.Kind=="volume"?"Громкость":"Яркость")+(c.Query?" · узнать уровень":$" {(c.Relative?"изменить на":"установить")} {c.Number}%.")};
+        if(!prefs.AllowAudioCommands&&c.Kind is "volume" or "mute" or "unmute")return "Управление звуком отключено.";
         if(c.Kind is "shutdown" or "restart" or "sleep")
         {
             string operation=c.Kind switch{"sleep"=>"Сон","restart"=>"Перезагрузка ПК",_=>"Выключение ПК"};

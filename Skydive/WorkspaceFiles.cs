@@ -174,6 +174,7 @@ internal sealed partial class Agent
     string? lastFile;
     async Task<string> FileJob(WorkspaceFiles.TaskSpec t,CancellationToken ct)
     {
+        if(!prefs.AllowFileSearch&&!preview)return "Файловые команды отключены.";
         string action=t.Action,kind=t.Kind;
         string what=kind=="folder"?"папку":kind=="file"?"файл":"объект";
         if(string.IsNullOrWhiteSpace(t.Name))return AskNext(action=="create"?"Как назвать "+what+"?":"Уточни имя или путь.",(n,c)=>FileJob(t with{Name=WorkspaceFiles.Name(n)},c));

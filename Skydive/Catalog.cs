@@ -311,17 +311,19 @@ internal sealed class Catalog
         var found=entries.Where(a=>a.CanRun&&matches.ContainsKey(a.Key)).OrderBy(a=>matches[a.Key]).Take(4).ToArray();
         return found.Where(a=>matches[a.Key]==matches[found[0].Key]).ToArray();
     }
-    internal static async Task<Target?> Start(AppEntry a, CancellationToken token,bool needWindow)
+    internal static async Task<Target?> Start(AppEntry a, CancellationToken token,bool needWindow,Action? commit=null,Target? expected=null)
     {
         token.ThrowIfCancellationRequested();
         if(PlayerClient.IsPlayer(a.Key))a=PlayerClient.ActivePlayer()??a;
         var before=Win.Windows();
         var current=before.FirstOrDefault(w=>Matches(a,w));
-        if(current!=null && a.Key!="youtube"){Win.Activate(current);return current;}
+        if(commit!=null&&(current!=expected||before.Count(w=>Matches(a,w))>1))throw new InvalidOperationException("Список окон изменился.");
+        if(current!=null && a.Key!="youtube"){token.ThrowIfCancellationRequested();commit?.Invoke();Win.Activate(current);return current;}
         if(!a.CanRun||a.Launch.Length==0)throw new InvalidOperationException($"У «{a.Name}» нет найденной точки запуска.");
         var start=a.Launch.StartsWith(@"shell:AppsFolder\",StringComparison.OrdinalIgnoreCase)?
             new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe")){UseShellExecute=false,ArgumentList={a.Launch}}:
             new ProcessStartInfo(a.Launch){UseShellExecute=true};
+        token.ThrowIfCancellationRequested();commit?.Invoke();
         using var p=Process.Start(start);
         bool web=a.Launch.StartsWith("https://",StringComparison.OrdinalIgnoreCase);
         long until=Environment.TickCount64+(needWindow?8500:1750);

@@ -23,7 +23,7 @@ internal sealed partial class Agent
     private async Task<ScreenFeed?> Observe(Target? w,CancellationToken cancel)
     {
         cancel.ThrowIfCancellationRequested();
-        if(preview || w is {Sensitive:true})return null;
+        if(preview || !prefs.AllowDesktopCommands || w is {Sensitive:true} or {Console:true})return null;
         if(w!=null)Controls.Check(w);
         var point=w==null?Win.Mouse:Win.Center(w.Bounds);
         if(Eyes!=null && Eyes.Desktop.Contains(point))return Eyes;
@@ -40,6 +40,7 @@ internal sealed partial class Agent
     }
     private async Task<Hit?> Locate(Target w,string description,CancellationToken ct,bool semantic=true)
     {
+        if(!prefs.AllowVisualFallback)return null;
         var camera=await Observe(w,ct);
         if(camera==null||Win.GetForegroundWindow()!=w.Hwnd)return null;
         var crop=Rect.Intersect(w.Bounds,camera.Desktop);
@@ -85,8 +86,11 @@ internal sealed partial class Agent
     }
     internal async Task<string> Request(string raw,CancellationToken cancel)
     {
+        taskId=Guid.NewGuid();LastStep=null;
+        if(Actions.Busy)return FinishStep(ActionResult.Block("Предыдущий шаг ещё завершается. Дождись его остановки."));
+        if(unknownWrite&&Regex.IsMatch(raw,@"\b(?:повтори|ещ[её] раз|продолжи|заново)\b",RI))return "Результат прошлого действия неизвестен. Проверь его и дай новую команду.";
         var answer=await TraceRequest(raw,cancel);
-        if(!StopWord(raw)){
+        if(!StopWord(raw)&&!Controls.Secure(raw)&&!Regex.IsMatch(raw,@"https?://|\b(?:почта|пароль|код|номер карты|отправь|напиши)\b",RI)){
             context=raw[..Math.Min(360,raw.Length)];
             contextUntil=Environment.TickCount64+100000;
         }
@@ -103,7 +107,9 @@ internal sealed partial class Agent
             if(working!=null&&(!working.Alive||working.Sensitive))working=null;
             string folded=Catalog.Key(line);
             if(StopWord(line)||folded is "ненадо" or "забудь" or "отмениэто"){ForgetRequest();return "Отменил.";}
-            if(await DownloadRequest(line,cancel) is {} downloaded)return downloaded;
+            if(!preview&&!prefs.AllowDesktopCommands&&Regex.IsMatch(line,@"^(?:нажми|кликни|подсвети|переключись|запусти|открой|введи|покажи кнопку|покажи где|опиши (?:экран|окно))\b",RI))
+            return FinishStep(ActionResult.Block("Команды для окон отключены в настройках."));
+        if(await DownloadRequest(line,cancel) is {} downloaded)return downloaded;
             if(LearnCorrection(line) is {} correction)return correction;
             if(await PreviewButton(Wake.Split(raw)??raw,cancel) is {} showFirst)return showFirst;
             if(await WorkspaceCommand(line,cancel) is {} layoutResult)return layoutResult;
@@ -116,7 +122,14 @@ internal sealed partial class Agent
                 if(Environment.TickCount64<followExpiry&&!Regex.IsMatch(line,@"^(?:открой|закрой|создай|выключи|перейди|включи|погугли|запусти|нарисуй|забудь|поставь громкость|удали|отмени|напиши сообщение)\b",RI))
                     return await next(line,cancel);
             }
-            if(await WritingDesk(line,cancel) is {} written)return written;
+            if(!preview&&!guide&&Steps(line).Length>1&&Regex.IsMatch(line,@"^(?:открой|запусти|найди (?:файл|папку)|переключись|покажи кнопку|поставь громкость)\b",RI))
+            return await Run(line,cancel);
+        if(Steps(line).Length==1&&await TryCore(line,cancel) is {} core)
+        {
+            if(!preview&&pointer.IsVisible)pointer.Finish(core.Success,core.Success?"Готово":"Проверь");
+            return FinishStep(core);
+        }
+        if(await WritingDesk(line,cancel) is {} written)return written;
             if(await CinemaRequest(line,cancel) is {} movie)return movie;
             if(await WebPriority(line,cancel) is {} online)return online;
             if(LanguageNet.IsQuestion(line)&&!Regex.IsMatch(line,@"^(?:как (?:там|сейчас|дела|выглядит)|скажи как(?:ая|ой|ие))",RI))
@@ -147,7 +160,7 @@ internal sealed partial class Agent
             if(Regex.IsMatch(line,@"^(?:напиши|придумай|сочини|объясни|составь|расскажи)\s+(?:мне |короткий |небольшой )*(?:стих|код\b|рассказ|сказк|эссе|программ[ук]|истори|сочинени|анекдот|инструкци|пример|поэм|реферат|план\b|пост\b|шутк)",Language.I))
                 return preview?"Ответить в диалоге.":await Converse(line,cancel);
             if(await TryDraft(line,cancel) is string draftReply)return draftReply;
-            if(recent && folded is "повтори" or "ещераз" or "давайещераз" && lastRequest.Length>0)line=lastRequest;
+            if(recent && folded is "повтори" or "ещераз" or "давайещераз" && lastRequest.Length>0){if(!Replayable(lastRequest))return "Назови команду заново, чтобы не повторить изменение.";line=lastRequest;}
             bool adjust=recent&&previousDrawing!=null && Regex.IsMatch(line,@"^(?:а |лучше |хотя |ну |нет[, ]+)*(?:сделай|добавь|нарисуй (?:его|е[её])|измени|поменяй|перерисуй|дорисуй|перекрась|убери|пусть |хочу |давай )",Language.I);
             string? art=Language.Drawing(line);
             if(adjust&&art==null&&!Regex.IsMatch(line,@"\b(заметк|настро|откро|программ|громкост|сообщени|письм|окно|вкладк)",Language.I))
@@ -283,6 +296,16 @@ Examples: "че там за фигня вылезла" -> describe. "есть ж
             catch(Exception e)when(e is JsonException or InvalidOperationException or System.Net.Http.HttpRequestException or TimeoutException){Paths.Log("intent",e);}
         }
         ct.ThrowIfCancellationRequested();
+        if(!preview&&!guide)
+        {
+            // Inference can suggest, never confer authority to mutate an app.
+            if(plan.Length>1)return "Выполним по шагам. Назови первое действие отдельно.";
+            if(plan.Any(s=>s.Action is "desktop" or "open" or "click" or "type" or "scroll" or "draw"))
+                return "Назови действие и цель прямо, например «открой Блокнот».";
+            if(plan.Any(s=>s.Action is "search" or "point" or "describe" or "draft")&&
+                (!PolicyEngine.Direct(request)||!Regex.IsMatch(request,@"^(?:найди|поищи|покажи|опиши|составь|подготовь)\b",RI)))
+                return "Уточни, что нужно найти или показать.";
+        }
         insidePlan=true;
         try
         {
@@ -326,7 +349,7 @@ Examples: "че там за фигня вылезла" -> describe. "есть ж
                     case "type":
                         if(!spoken)return "Какой именно текст ввести?";
                         results.Add(preview?"Ввести «"+subject+"»":await WriteText(subject,"",ct));break;
-                    case "search" when subject.Length>0:return await One("загугли "+subject,false,false,ct);
+                    case "search" when subject.Length>0&&spoken:return await One("загугли "+subject,false,false,ct);
                     case "scroll":results.Add(await One(subject.Contains("верх")?"прокрути вверх":"прокрути вниз",false,false,ct));break;
                     case "calculate" when subject.Length>0:return await Arithmetic(subject,ct);
                 }
