@@ -115,9 +115,11 @@ public partial class Studio:Window
         Listening.IsChecked=prefs.Listen;TalkBack.IsChecked=prefs.Speak;
         Track.IsChecked=prefs.Follow;Glass.IsChecked=prefs.Glass;Calm.IsChecked=prefs.ReducedMotion;
         Preload.IsChecked=prefs.Warm;Compact.IsChecked=prefs.Compact;
-        using(var run=Registry.CurrentUser.OpenSubKey(RunKey))Startup.IsChecked=run?.GetValue("Skydive Local")!=null;
+        if(Paths.Trial){Title="Skydive 3.3 · отдельный профиль";Startup.IsChecked=false;Startup.IsEnabled=false;Startup.Content="Пробная версия · без автозапуска";}
+        else using(var run=Registry.CurrentUser.OpenSubKey(RunKey))Startup.IsChecked=run?.GetValue("Skydive Local")!=null;
         Listening.Click+=(_,_)=>WakeChanged?.Invoke(Listening.IsChecked==true);
         Startup.Click+=(_,_)=>{
+            if(Paths.Trial)return;
             try
             {
                 using var key=Registry.CurrentUser.CreateSubKey(RunKey);

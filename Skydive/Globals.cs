@@ -14,6 +14,7 @@ namespace Skydive;
 
 internal static class Paths
 {
+    internal static bool Trial;
     internal static string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SkydiveLocal");
     internal static string Models = Path.Combine(AppContext.BaseDirectory, "Models");
     internal static string Data(string name) => Path.Combine(Home, name);
@@ -59,7 +60,7 @@ internal sealed class Settings
     public int ConsentVersion {get;set;}
     internal static Settings Load()
     {
-        var settings=Paths.Read("sky-settings.json",new Settings());
+        var settings=Paths.Read("sky-settings.json",Paths.Trial?new Settings{Listen=false,Warm=false,ShowWeather=false}:new Settings());
         // Prior versions enabled monitoring by default. A stored true flag is not an opt-in.
         if(settings.ConsentVersion<1)
         {

@@ -23,6 +23,23 @@ internal static partial class Diagnostics
             Note("Skydive " + DateTimeOffset.Now);
             if(args.Contains("transfer32"))RunUI(TransferChecks);
             if(args.Contains("live32"))RunUI(LiveNavigation);
+            if(args.FirstOrDefault(x=>x.StartsWith("perf33-")) is {} perf)RunUI(()=>Performance(perf[7..]));
+            if(args.Contains("smoke33"))
+            {
+                Require(Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory)==Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory),"working directory");
+                Require(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)=="3.3.0","version 3.3.0");
+                Require(LanguageNet.Read("открой блокнот").Score>0&&LanguageNet.Error==null,"local intent assets");
+                using(var speech=new SpeechModels())
+                    Require(speech.Decode(VoiceOut.TestAudio("Скай, нажми плюс")).Contains("плюс",StringComparison.OrdinalIgnoreCase),"local speech models");
+                Paths.Trial=true;
+                RunUI(async ()=>{
+                    using var c=new Controller(true);
+                    try{
+                        Require(!c.Settings.Listen&&!c.Settings.Warm&&!c.Studio.Startup.IsEnabled,"trial isolated defaults");
+                        Require((await c.Agent.Request("Сделай доклад про Байкал",default)).Contains("Сколько страниц"),"Office follow-up");
+                    }finally{c.Studio.ClosingNow=true;c.Studio.Close();c.Island.Close();}
+                });
+            }
             if(args.Contains("sources33"))RunUI(CheckSources);
             if(args.Contains("core33"))RunUI(CheckCore);
             if(args.Contains("update32"))RunUI(UpdateChecks);
