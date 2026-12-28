@@ -191,7 +191,8 @@ internal sealed partial class Agent
             {
                 if(preview||guide)return "Открыть "+name;
                 var url=new Uri(name.StartsWith("http",StringComparison.OrdinalIgnoreCase)?name:"https://"+name);
-                if(url.Scheme is not ("http" or "https"))throw new InvalidOperationException("Нужен веб-адрес.");
+                if(!NetworkPolicy.PublicUrl(url.AbsoluteUri))throw new InvalidOperationException("Нужен публичный HTTPS-адрес.");
+                await NetworkPolicy.Resolve(url.IdnHost,ct);ct.ThrowIfCancellationRequested();
                 Process.Start(new ProcessStartInfo(url.AbsoluteUri){UseShellExecute=true});return "Открываю "+url.Host;
             }
             var app=Apps.Resolve(name);
@@ -312,6 +313,23 @@ internal sealed partial class Agent
         string old=Paths.Read("note.json","");
         Paths.Save("note.json",(old+"\n"+text).Trim());return "Добавил в заметку.";
     }
+    Task? pendingWrite;
+    private async Task WriteUi(Action<CancellationToken> action,CancellationToken cancel)
+    {
+        using var limit=CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(TimeSpan.FromSeconds(5));
+        var token=limit.Token;
+        var worker=Task.Run(()=>action(token),token);
+        _=worker.ContinueWith(t=>{_=t.Exception;},TaskContinuationOptions.OnlyOnFaulted);
+        try{await worker.WaitAsync(token);}
+        catch(OperationCanceledException)
+        {
+            unknownWrite=true;lastRequest="";retryAllowed=false;retryRequest="";
+            if(!worker.IsCompleted)pendingWrite=worker;
+            if(cancel.IsCancellationRequested)throw;
+            throw new TimeoutException("Приложение не подтвердило результат. Проверь его вручную.");
+        }
+    }
     private static Task<T> Ui<T>(Func<T> query,CancellationToken ct)=>Task.Run(query,ct).WaitAsync(TimeSpan.FromSeconds(5),ct);
     private async Task Travel(Target w,Point p,bool show,CancellationToken ct)
     {
@@ -353,7 +371,7 @@ internal sealed partial class Agent
         if(show)return;
         var revision=Eyes?.Revision??0;
         await RecheckPicture(hit,ct);
-        await Ui(()=>{ct.ThrowIfCancellationRequested();Controls.Invoke(hit,drive,ct);return true;},ct);
+        await WriteUi(token=>Controls.Invoke(hit,drive,token),ct);
         if(Eyes!=null)await Eyes.After(revision,ct,200);
         await pointer.Pulse(PointerState.Press,"Скай",135,ct);
     }
@@ -364,7 +382,7 @@ internal sealed partial class Agent
         var h=await Ui(()=>Controls.Find(w,field,true),ct);
         await Travel(w,h.Spot,guide,ct);
         if(guide)return "Поле ввода здесь.";
-        await Ui(()=>{ct.ThrowIfCancellationRequested();Controls.Type(h,payload,drive,ct);return true;},ct);
+        await WriteUi(token=>Controls.Type(h,payload,drive,token),ct);
         await pointer.Pulse(PointerState.Press,"Ввод",145,ct);
         return "Ввёл текст в "+w.Exe+".";
     }

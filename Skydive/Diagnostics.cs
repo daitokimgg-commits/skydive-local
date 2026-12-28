@@ -40,6 +40,8 @@ internal static partial class Diagnostics
                     }finally{c.Studio.ClosingNow=true;c.Studio.Close();c.Island.Close();}
                 });
             }
+            if(args.Contains("focus33"))RunUI(CheckFields);
+            if(args.Contains("project33"))RunUI(CheckProject);
             if(args.Contains("sources33"))RunUI(CheckSources);
             if(args.Contains("core33"))RunUI(CheckCore);
             if(args.Contains("update32"))RunUI(UpdateChecks);

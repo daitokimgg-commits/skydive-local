@@ -13,6 +13,37 @@ public partial class Studio
         VisualSearch.IsChecked=settings.AllowVisualFallback;
         VisibleChats.IsChecked=settings.IndexVisibleChats;
         ChatImages.IsChecked=settings.ChatOcr;
+        var project=agent.Project;
+        void RenderProject()
+        {
+            ProjectStatus.Text=project.Status;
+            PickProject.IsEnabled=settings.AllowFileSearch;
+            ScanProject.IsEnabled=project.Connected;
+            PauseProject.IsEnabled=settings.AllowFileSearch&&(project.Connected||project.Remembered);
+            PauseProject.Content=project.Connected?"Отключить":"Подключить";
+            ForgetProject.IsEnabled=project.Remembered;
+        }
+        void Disconnect(bool forget)
+        {
+            if(IsBusy)Abort?.Invoke();
+            settings.ProjectConnected=false;settings.Save();
+            try{project.Pause(forget);RenderProject();}
+            catch{ProjectStatus.Text="Не удалось удалить путь. Папка отключена.";}
+        }
+        project.Changed+=()=>{if(!Dispatcher.HasShutdownStarted)Dispatcher.InvokeAsync(RenderProject);};
+        PickProject.Click+=(_,_)=>{
+            var dialog=new Microsoft.Win32.OpenFolderDialog{Title="Рабочая папка для поиска",Multiselect=false};
+            if(dialog.ShowDialog(this)!=true)return;
+            try{project.Connect(dialog.FolderName);settings.ProjectConnected=true;settings.Save();RenderProject();}
+            catch(Exception e){ProjectStatus.Text=e is InvalidOperationException?e.Message:"Не удалось подключить папку.";}
+        };
+        PauseProject.Click+=(_,_)=>{
+            if(project.Connected)Disconnect(false);
+            else{project.Resume();settings.ProjectConnected=project.Connected;settings.Save();RenderProject();}
+        };
+        ScanProject.Click+=(_,_)=>project.Refresh();
+        ForgetProject.Click+=(_,_)=>Disconnect(true);
+        RenderProject();
         void Status()
         {
             bool desktop=settings.AllowDesktopCommands;
@@ -28,6 +59,8 @@ public partial class Studio
                 bool desktop=settings.AllowDesktopCommands=WindowCommands.IsChecked==true;
                 settings.AllowFileSearch=FileCommands.IsChecked==true;
                 settings.AllowAudioCommands=AudioCommands.IsChecked==true;
+                if(!settings.AllowFileSearch&&project.Connected)Disconnect(false);
+                RenderProject();
                 if(!desktop){VisualSearch.IsChecked=ButtonWatch.IsChecked=VisibleChats.IsChecked=false;agent.Selected=null;agent.CloseFeed();}
                 if(VisibleChats.IsChecked!=true)ChatImages.IsChecked=false;
                 settings.AllowVisualFallback=VisualSearch.IsChecked==true;
@@ -58,7 +91,7 @@ public partial class Studio
         {
             string operation=stamp.Operation switch{
                 SkyOperation.OpenApp=>"Запуск",SkyOperation.FindFile=>"Поиск файла",SkyOperation.SwitchWindow=>"Окно",
-                SkyOperation.Volume=>"Громкость",SkyOperation.ShowButton=>"Подсветка",SkyOperation.InvokeButton=>"Кнопка",_=>"Задача"};
+                SkyOperation.ReadProject=>"Проект",SkyOperation.Volume=>"Громкость",SkyOperation.ShowButton=>"Подсветка",SkyOperation.InvokeButton=>"Кнопка",_=>"Задача"};
             string status=stamp.Status switch{
                 StepStatus.Running=>"в работе",StepStatus.Completed=>"проверено",StepStatus.Unknown=>"результат неизвестен",
                 StepStatus.Blocked=>"остановлено",StepStatus.Cancelled=>"отменено",_=>"проверка"};

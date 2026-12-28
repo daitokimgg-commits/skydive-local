@@ -82,6 +82,7 @@ internal sealed partial class Agent
         var s=Language.Strip(raw).Trim(' ','?','!','.');
         if(Regex.IsMatch(s,@"^(?:не |напиши|пришли|передай|отправь|погугли|загугли|объясни|нарисуй|запиши|как )",RI))return null;
         var k=Catalog.Key(s);bool dry=preview||guide;
+        if(!prefs.AllowFileSearch&&!dry&&Regex.IsMatch(s,@"\b(?:папк\w*|файл\w*|ярлык\w*|документ\w*|архив\w*)\b",RI))return null;
         bool explorer=working is {Alive:true} box&&box.Exe.Equals("explorer",StringComparison.OrdinalIgnoreCase);
         bool showDesktop=k is "свернивсе" or "свернивсеокна" or "покажирабочийстол" or "надесктоп" or "вернисьнарабочийстол" or "скройвсеокна";
         if(showDesktop||k is "вернивсеокна" or "развернивсеокна" or "верниокнаобратно"){

@@ -190,19 +190,24 @@ internal static class Controls
             throw new InvalidOperationException("Ввод доступен в обычном текстовом поле.");
         if(h.Element.Current.IsPassword||Secure(h.Name+" "+h.Id))throw new InvalidOperationException("Защищённое поле.");
     }
-    internal static void Type(Hit h,string text,bool drive,CancellationToken cancel)
+    internal static void Type(Hit h,string text,bool drive,CancellationToken cancel,bool focusedOnly=false)
     {
+        cancel.ThrowIfCancellationRequested();
         CheckField(h);
         if(text.Length==0||text.Length>2500||text.Any(char.IsControl))throw new InvalidOperationException("Для диктовки нужна одна строка до 2500 символов.");
         if(drive)
         {
             if(Win.GetForegroundWindow()!=h.Window.Hwnd)throw new InvalidOperationException("Окно больше не активно.");
-            h.Element.SetFocus();
+            cancel.ThrowIfCancellationRequested();
+            if(!focusedOnly)h.Element.SetFocus();
             if(!h.Element.Current.HasKeyboardFocus || A.FocusedElement.Current.IsPassword)throw new InvalidOperationException("Не получил фокус ввода.");
             foreach(var part in text.Chunk(20))
             {
                 cancel.ThrowIfCancellationRequested();
-                if(Win.GetForegroundWindow()!=h.Window.Hwnd||!h.Element.Current.HasKeyboardFocus)throw new InvalidOperationException("Фокус изменился.");
+                if(Win.GetForegroundWindow()!=h.Window.Hwnd||!h.Element.Current.HasKeyboardFocus||h.Element.Current.IsPassword||
+                    focusedOnly&&h.Runtime!=null&&!A.FocusedElement.GetRuntimeId().SequenceEqual(h.Runtime))
+                    throw new InvalidOperationException("Фокус изменился.");
+                cancel.ThrowIfCancellationRequested();
                 Win.Send(part.SelectMany(c=>new[]{new Win.Input{Type=1,Scan=c,KeyFlags=4},new Win.Input{Type=1,Scan=c,KeyFlags=6}}).ToArray());
             }
             return;
@@ -210,6 +215,7 @@ internal static class Controls
         var hwnd=(nint)h.Handle;
         if(hwnd!=0 && Win.GetAncestor(hwnd,2)==h.Window.Hwnd && Regex.IsMatch(Win.Class(hwnd),@"(?i)^(?:edit$|richedit)"))
         {
+            cancel.ThrowIfCancellationRequested();
             if(Win.SendMessageTimeoutW(hwnd,0xc2,1,text,2,1400,out _)==0)throw new InvalidOperationException("Окно не приняло текст.");
             return;
         }
@@ -220,6 +226,7 @@ internal static class Controls
             {
                 var old=value.Current.Value;
                 if(old.Length>12000)throw new InvalidOperationException("Большой документ. Используй режим «Мышь».");
+                cancel.ThrowIfCancellationRequested();
                 value.SetValue(old+text);
                 if(!value.Current.Value.EndsWith(text,StringComparison.Ordinal))throw new InvalidOperationException("Поле не подтвердило ввод.");
                 return;

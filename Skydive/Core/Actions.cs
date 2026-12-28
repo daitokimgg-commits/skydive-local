@@ -47,6 +47,8 @@ internal static class PolicyEngine
             SkyOperation.SwitchWindow=>now.Provider=="windows"&&now.Pid>0&&now.Window!=0&&r.Risk==RiskClass.LocalWrite&&Named(@"(?:переключись на(?: окно)?|перейди в окно)"),
             SkyOperation.Volume=>now.Provider=="audio"&&Device.Parse(original) is {Kind:"volume"} cmd&&r.Argument==original&&
                 (cmd.Query?r.Risk==RiskClass.Read:r.Risk==RiskClass.LocalWrite&&Regex.IsMatch(original,@"^(?:громкость|звук|сделай|поставь|установи|прибавь|убавь|уменьши|увеличь|подними|понизь|тише|громче|потише|погромче|настрой|снизь|выстави|добавь)\b",Language.I)),
+            SkyOperation.ReadProject=>now.Provider=="project"&&now.Revision>0&&now.Key==r.Argument&&r.Risk==RiskClass.Read&&
+                Named(@"найди в проекте(?: файл| папку| документ)?"),
             SkyOperation.FindFile=>r.Target.Key==r.Argument&&WorkspaceFiles.Parse(original) is {Action:"open"} f&&f.Name==r.Argument&&f.Place==now.Element&&now.Provider=="files"&&r.Risk==RiskClass.Read&&Regex.IsMatch(original,@"^найди (?:файл|документ|папку)\b",Language.I),
             SkyOperation.ShowButton=>now.Provider=="windows"&&now.Pid>0&&now.Window!=0&&r.Risk==RiskClass.Read&&!Controls.Secure(r.Argument)&&Named(@"(?:покажи(?: где)?|подсвети|найди) (?:кнопку|значок|иконку)"),
             SkyOperation.InvokeButton=>now.Provider=="windows"&&now.Pid>0&&now.Window!=0&&now.Element!=""&&r.Risk==RiskClass.LocalWrite&&CanInvoke(original,r.Argument,false),

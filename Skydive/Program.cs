@@ -4,6 +4,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if(args.Length==1&&args[0]=="--test-fields")return Diagnostics.TestFields();
         if (args.Length==1 && args[0]=="--test-icons")return Diagnostics.IconWindow();
         if (args.Length==1 && args[0]=="--test-chat")return Diagnostics.ChatWindow();
         if (args.Length==1 && args[0]=="--test-window")return Diagnostics.TestWindow();

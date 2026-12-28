@@ -88,7 +88,7 @@ internal sealed partial class Agent
     {
         taskId=Guid.NewGuid();LastStep=null;
         if(PolicyEngine.PaymentData(raw))return FinishStep(ActionResult.Block("Введи реквизиты в форме банка или браузера."));
-        if(Actions.Busy)return FinishStep(ActionResult.Block("Предыдущий шаг ещё завершается. Дождись его остановки."));
+        if(pendingWrite is {IsCompleted:false}||Actions.Busy)return FinishStep(ActionResult.Block("Предыдущий шаг ещё завершается. Дождись его остановки."));
         if(unknownWrite&&Regex.IsMatch(raw,@"\b(?:повтори|ещ[её] раз|продолжи|заново)\b",RI))return "Результат прошлого действия неизвестен. Проверь его и дай новую команду.";
         var answer=await TraceRequest(raw,cancel);
         if(!StopWord(raw)&&!Controls.Secure(raw)&&!Regex.IsMatch(raw,@"https?://|\b(?:почта|пароль|код|номер карты|отправь|напиши)\b",RI)){
@@ -111,6 +111,9 @@ internal sealed partial class Agent
             if(!Waiting&&Instant(line,DeviceTime?.Invoke()) is {} immediate)return immediate;
         if(!preview&&!prefs.AllowDesktopCommands&&Regex.IsMatch(line,@"^(?:нажми|кликни|подсвети|переключись|запусти|открой|введи|покажи кнопку|покажи где|опиши (?:экран|окно))\b",RI))
             return FinishStep(ActionResult.Block("Команды для окон отключены в настройках."));
+        if(!preview&&!guide&&Regex.IsMatch(line,@"^(?:нажми|жми|кликни|запусти|переключись|выключи|перезагрузи|установи громкость|поставь громкость)\b",RI)
+            &&!PolicyEngine.Direct(Wake.Split(raw)??raw)&&Steps(line).Length==1)
+            return FinishStep(ActionResult.Block("Для действия нужна прямая команда без отрицаний и цитат."));
         if(await DownloadRequest(line,cancel) is {} downloaded)return downloaded;
             if(LearnCorrection(line) is {} correction)return correction;
             if(await PreviewButton(Wake.Split(raw)??raw,cancel) is {} showFirst)return showFirst;

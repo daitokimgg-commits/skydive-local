@@ -88,7 +88,7 @@ internal static class WorkspaceFiles
     static string MatchKey(string s)=>Regex.Replace(s.Trim().ToLowerInvariant().Replace('ё','е'),@"\s+"," ");
     internal static string[] Find(string name,string kind,string? within,string? fixture,string? here,CancellationToken ct)
     {
-        if(IsLocal(name)){var path=Full(name);return Exists(path,kind)?[path]:[];}
+        if(IsLocal(name)){var path=Full(name);EnsurePlain(path);return Exists(path,kind)?[path]:[];}
         if(name.Length==0||name.IndexOfAny(Path.GetInvalidFileNameChars())>=0)return [];
         var places=new[]{here,Desktop,Docs,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"),Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),Environment.GetEnvironmentVariable("OneDrive"),Paths.Data("Creations")};
         var roots=(within!=null?new[]{within}:fixture!=null?new[]{fixture}:places).Where(p=>!string.IsNullOrEmpty(p)&&Directory.Exists(p)).Select(p=>p!).Distinct(StringComparer.OrdinalIgnoreCase);
@@ -102,6 +102,7 @@ internal static class WorkspaceFiles
         {
             ct.ThrowIfCancellationRequested();var (folder,depth)=todo.Dequeue();
             if(depth>best+1||!visited.Add(folder))continue;
+            if(depth==0){try{EnsurePlain(folder);}catch(Exception e)when(e is InvalidOperationException or UnauthorizedAccessException or IOException){continue;}}
             try{
                 foreach(string file in Directory.EnumerateFileSystemEntries(folder,"*",options))
                 {
@@ -117,9 +118,25 @@ internal static class WorkspaceFiles
         }
         return matches.Take(24).ToArray();
     }
+    internal static void EnsurePlain(string candidate)
+    {
+        string? part=Full(candidate);
+        while(part!=null&&part.Length>3)
+        {
+            if(part.EndsWith(' ')||part.EndsWith('.')||Regex.IsMatch(Path.GetFileName(part),@"^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)",I))
+                throw new InvalidOperationException("Неоднозначное имя Windows.");
+            try{
+                if((File.GetAttributes(part)&FileAttributes.ReparsePoint)!=0)
+                    throw new InvalidOperationException("В пути есть перенаправление. Выбери обычную локальную папку.");
+            }
+            catch(FileNotFoundException){}
+            catch(DirectoryNotFoundException){}
+            part=Path.GetDirectoryName(part);
+        }
+    }
     internal static void CanChange(string source)
     {
-        string path=Full(source);
+        string path=Full(source);EnsurePlain(path);
         string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         string[] protectedRoots=[home,Desktop,Docs,Path.Combine(home,"Downloads"),Path.Combine(home,"Pictures"),Path.Combine(home,"Music"),Path.Combine(home,"Videos"),Paths.Home,AppContext.BaseDirectory];
         if(path.Length<=3||protectedRoots.Any(x=>Path.TrimEndingDirectorySeparator(x).Equals(path,StringComparison.OrdinalIgnoreCase))||
@@ -145,7 +162,7 @@ internal static class WorkspaceFiles
     static extern void SHCreateItemFromParsingName(string path,nint bind,in Guid id,out nint item);
     internal static bool Change(string source,string action,string destination,CancellationToken ct)
     {
-        CanChange(source);ct.ThrowIfCancellationRequested();
+        CanChange(source);if(action!="delete")EnsurePlain(destination);ct.ThrowIfCancellationRequested();
         if(action!="delete"&&Exists(destination))throw new InvalidOperationException("Целевое имя уже занято. Ничего не перезаписывал.");
         if(action=="delete"&&new DriveInfo(Path.GetPathRoot(source)!).DriveType!=DriveType.Fixed)throw new InvalidOperationException("На этом диске нельзя гарантировать перенос в Корзину.");
         var op=(IFiles)Activator.CreateInstance(Type.GetTypeFromCLSID(new("3AD05575-8857-4850-9277-11B85BDB8E09"))!)!;
@@ -271,6 +288,7 @@ internal sealed partial class Agent
     }
     void CheckSandbox(string path)
     {
+        WorkspaceFiles.EnsurePlain(path);
         if(FileSandbox!=null&&!Path.GetFullPath(path).StartsWith(FileSandbox+"\\",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("test path outside fixture");
     }
 }

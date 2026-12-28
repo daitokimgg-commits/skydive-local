@@ -77,6 +77,7 @@ internal sealed partial class Controller
     DesktopTextTarget? desktopCapture,desktopDraftTarget;
     DictationDraft? desktopDraft;
     bool insertQueued;
+    CancellationTokenSource? dictationWorker;
     long insertBy;
     string dictationShortcut="Win + Alt + F";
 
@@ -86,18 +87,26 @@ internal sealed partial class Controller
         if(!replyRegistered){dictationShortcut="Ctrl + Alt + F";replyRegistered=Win.RegisterHotKey(hwnd,53,0x4003,0x46);}
         Studio.Hotkeys.Text+="\n"+(replyRegistered?dictationShortcut+" — удерживай для диктовки в активное поле. Второе нажатие — вставить предпросмотр.":"Горячая клавиша диктовки занята.");
     }
-    void DesktopHotkey()
+    async void DesktopHotkey()
     {
+        if(dictationWorker!=null)return;
         if(!Settings.AllowDesktopCommands){Island.Toast("Доступ к окнам выключен");return;}
         if(desktopDraft!=null)
         {
-            if(desktopDraftTarget?.StillFocused()!=true)
+            if(desktopDraftTarget==null)
             {desktopDraft.StatusText.Text="Вернись в исходное поле и нажми "+dictationShortcut+" или скопируй текст.";return;}
             insertQueued=true;insertBy=Environment.TickCount64+2500;return;
         }
         if(Island.ReplyPossible){holdKey=0x46;Island.BeginDictation(true);return;}
         if(desktopCapture!=null||Busy||voice.Mode==ListenMode.Enroll||Island.InDictation||Island.IsEditing)return;
-        var target=DesktopTextTarget.Capture();
+        var expected=Win.GetForegroundWindow();
+        using var cts=new CancellationTokenSource(2500);dictationWorker=cts;
+        DesktopTextTarget? target;
+        try{target=await Task.Run(DesktopTextTarget.Capture,cts.Token).WaitAsync(cts.Token);}
+        catch(OperationCanceledException){return;}
+        finally{if(dictationWorker==cts)dictationWorker=null;}
+        if(disposed||cts.IsCancellationRequested||Busy||!Settings.AllowDesktopCommands||
+            expected!=Win.GetForegroundWindow()||!Win.Down(0x46))return;
         if(target==null){Island.Toast("Выбери обычное текстовое поле");Studio.Live.Text="Для диктовки выбери текстовое поле.";return;}
         Resume();desktopCapture=target;
         if(!Island.IsVisible)Collapse();
@@ -120,7 +129,7 @@ internal sealed partial class Controller
             voice.Change(ListenMode.Off,Settings.Microphone); // do not treat preview speech as commands
             var draft=new DictationDraft(target.Hit.Window.Exe+" · "+target.Hit.Window.Title,words,dictationShortcut);
             desktopDraft=draft;
-            draft.Closed+=(_,_)=>{if(desktopDraft==draft){desktopDraft=null;desktopDraftTarget=null;insertQueued=false;if(!disposed)Resume();}};
+            draft.Closed+=(_,_)=>{if(desktopDraft==draft){dictationWorker?.Cancel();desktopDraft=null;desktopDraftTarget=null;insertQueued=false;if(!disposed)Resume();}};
             draft.CopyText=()=>{try{Clipboard.SetText(draft.Entry.Text);CloseDesktopDraft();Island.Toast("Текст скопирован");}catch{draft.StatusText.Text="Буфер обмена занят. Повтори копирование.";}};
             draft.DiscardText=()=>CloseDesktopDraft();
             draft.PreviewKeyDown+=(_,key)=>{if(key.Key==System.Windows.Input.Key.Escape){key.Handled=true;CloseDesktopDraft();}};
@@ -134,31 +143,50 @@ internal sealed partial class Controller
         else if(e.Kind=="partial")Studio.Live.Text=e.Text;
         return true;
     }
-    void DesktopDraftTick(long now)
+    async void DesktopDraftTick(long now)
     {
-        if(!insertQueued)return;
+        if(!insertQueued||dictationWorker!=null)return;
         if(desktopDraft==null||desktopDraftTarget==null){insertQueued=false;return;}
         if(now>insertBy){insertQueued=false;return;}
         if(Win.Down(0x46)||Win.Down(0x12)||Win.Down(0x11)||Win.Down(0x5B)||Win.Down(0x5C))return;
         insertQueued=false;
         var draft=desktopDraft;var target=desktopDraftTarget;
-        if(!Settings.AllowDesktopCommands||!target.StillFocused()){draft.StatusText.Text="Фокус изменился. Текст сохранён в предпросмотре.";return;}
+        if(!Settings.AllowDesktopCommands||Win.GetForegroundWindow()!=target.Hit.Window.Hwnd){draft.StatusText.Text="Фокус изменился. Текст сохранён в предпросмотре.";return;}
         string text=DesktopTextTarget.Clean(draft.Entry.Text);
         if(!DesktopTextTarget.Valid(text)){draft.StatusText.Text="Нужен непустой текст до 2500 символов.";return;}
+        using var cts=new CancellationTokenSource(7000);
+        dictationWorker=cts;draft.Entry.IsReadOnly=true;
+        var token=cts.Token;
         try
         {
-            Controls.Type(target.Hit,text,true,CancellationToken.None);
-            CloseDesktopDraft();Island.Toast("Текст вставлен · не отправлен");
+            var pending=Task.Run(()=>{
+                if(!target.StillFocused()||!Settings.AllowDesktopCommands)return false;
+                token.ThrowIfCancellationRequested();
+                Controls.Type(target.Hit,text,true,token,focusedOnly:true);
+                return true;
+            },token);
+            _=pending.ContinueWith(t=>{_=t.Exception;},TaskContinuationOptions.OnlyOnFaulted);
+            bool inserted=await pending.WaitAsync(token);
+            if(desktopDraft!=draft||disposed)return;
+            if(!inserted){draft.StatusText.Text="Фокус изменился. Текст остался в предпросмотре.";return;}
+            CloseDesktopDraft();Island.Toast("Передал текст · без отправки");
         }
         catch(Exception ex)
         {
             // Some characters may have reached the original field. No retry.
+            if(desktopDraft!=draft||disposed)return;
             Paths.Log("desktop-dictate",ex);desktopDraftTarget=null;
             draft.StatusText.Text="Ввод прерван. Проверь исходное поле; остаток можно скопировать.";
+        }
+        finally
+        {
+            if(desktopDraft==draft)draft.Entry.IsReadOnly=false;
+            if(dictationWorker==cts)dictationWorker=null;
         }
     }
     void CloseDesktopDraft(bool resume=true)
     {
+        dictationWorker?.Cancel();
         var draft=desktopDraft;
         desktopDraft=null;desktopDraftTarget=null;insertQueued=false;
         if(draft!=null){draft.Entry.Clear();draft.Close();if(resume&&!disposed)Resume();}

@@ -119,6 +119,7 @@ internal sealed partial class Controller:IDisposable
             if(!registered||!talkRegistered)Studio.Hotkeys.Text=(registered?"Ctrl + Shift + Пробел — открыть. ":"Открывай через ярлык. ")+(talkRegistered?"Ctrl + Alt + Пробел — говорить.":"Комбинация речи занята. Используй кнопку микрофона.");
             RegisterDictation();
             desktopEvents=new DesktopEvents();
+            if(Settings.ProjectConnected&&Settings.AllowFileSearch)Agent.Project.Resume();
             tray.Icon=icon;tray.Text="Skydive Local";
             tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();else if(e.Button==Forms.MouseButtons.Right)ShowMenu();};
             tray.Visible=true;
@@ -162,7 +163,7 @@ internal sealed partial class Controller:IDisposable
         bool esc=Win.Down(0x1B);
         if(esc&&!escapeDown)
         {
-            if(desktopCapture!=null||desktopDraft!=null)Stop();
+            if(desktopCapture!=null||desktopDraft!=null||dictationWorker!=null)Stop();
             if(Island.VisibleNotice!=null&&!Busy)Island.HideNotice();
             replies.Cancel();
             if(Agent.Badges)Agent.HideNumbers();
@@ -202,6 +203,7 @@ internal sealed partial class Controller:IDisposable
         Island.Compact(Settings.Compact);Island.Optic.ActiveGlass=Settings.Glass;
         Island.Pet.Follow=Settings.Follow;Island.Pet.Reduced=Settings.ReducedMotion;
         if(!Settings.Speak)replies.Cancel();
+        if(!Settings.AllowDesktopCommands&&(dictationWorker!=null||desktopDraft!=null||desktopCapture!=null))Stop();
         if(!Settings.WatchButtons||!Settings.AllowDesktopCommands)Agent.InvalidateSurface();
         desktopEvents?.Track(fore,Settings.AllowDesktopCommands&&(Settings.WatchButtons||Settings.IndexVisibleChats));
         desktopEvents?.Dirty();
@@ -448,7 +450,7 @@ internal sealed partial class Controller:IDisposable
     internal void Quit(){Studio.ClosingNow=true;Stop();Application.Current.Shutdown();}
     public void Dispose()
     {
-        if(disposed)return;disposed=true;desktopEvents?.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
+        if(disposed)return;disposed=true;desktopEvents?.Dispose();Agent.Project.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
         CloseDesktopDraft(false);
         CloseCapsule();
         if(registered)Win.UnregisterHotKey(hwnd,51);

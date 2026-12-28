@@ -279,6 +279,13 @@
               <Button x:Name="ForgetChats" Margin="0,9,0,0" Content="Очистить список чатов и имена"/>
             </StackPanel></Border>
             <Border Style="{StaticResource card}"><StackPanel>
+              <TextBlock Style="{StaticResource title}" Text="Рабочая папка"/>
+              <TextBlock Style="{StaticResource small}" Text="Скажи «Найди в проекте файл Отчёт.docx». В памяти хранятся только пути и имена. Отключение очищает индекс."/>
+              <TextBlock x:Name="ProjectStatus" Style="{StaticResource small}" Foreground="#A1E6FF" Margin="0,6"/>
+              <UniformGrid Rows="1"><Button x:Name="PickProject" Content="Выбрать папку" Margin="0,0,4,0"/><Button x:Name="ScanProject" Content="Обновить" Margin="4,0,0,0"/></UniformGrid>
+              <UniformGrid Rows="1" Margin="0,6,0,0"><Button x:Name="PauseProject" Content="Отключить" Margin="0,0,4,0"/><Button x:Name="ForgetProject" Content="Забыть" Margin="4,0,0,0"/></UniformGrid>
+            </StackPanel></Border>
+            <Border Style="{StaticResource card}"><StackPanel>
               <TextBlock Style="{StaticResource title}" Text="Последние действия"/>
               <TextBlock Style="{StaticResource small}" Text="До 60 шагов. Сохраняются тип команды, статус и время без текста и имён файлов."/>
               <TextBlock x:Name="StepHistory" Margin="0,8" Style="{StaticResource small}" Foreground="#D7F3FF"/>
