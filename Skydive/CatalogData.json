@@ -1,0 +1,621 @@
+{
+ "Weights": {
+  "accessory": {
+   "002632": -99,
+   "1000dpi": -99,
+   "128gb": -100,
+   "13мм": 100,
+   "35w": 99,
+   "78119": -100,
+   "910": -99,
+   "^78119": -100,
+   "^apple": -5,
+   "^iphon": -1,
+   "^logit": 1,
+   "^redmi": 0,
+   "^redra": -100,
+   "^xiaom": 84,
+   "^амбуш": 83,
+   "^белые": 83,
+   "^внутр": -97,
+   "^глайд": 100,
+   "^заряд": 99,
+   "^защит": 95,
+   "^клави": -100,
+   "^оптич": -99,
+   "^смарт": -100,
+   "^стекл": 95,
+   "^устро": 99,
+   "^харак": -100,
+   "airpods": 99,
+   "apple": -5,
+   "bhr7799gl": -97,
+   "biboo": 83,
+   "black": -100,
+   "buds": 0,
+   "buds5": 83,
+   "buds6": 83,
+   "dualsim": -100,
+   "g102": 100,
+   "g203": 100,
+   "gpro": 100,
+   "ipad": 99,
+   "iphone": 95,
+   "logitech": 1,
+   "m185": -99,
+   "pro": -16,
+   "redmi": 84,
+   "redragon": -100,
+   "supglass": 95,
+   "titanium": -100,
+   "usb": -99,
+   "xiaomi": 84,
+   "амбушюры": 83,
+   "белые": 83,
+   "беспров": -99,
+   "беспроводное": -97,
+   "быстрая": 99,
+   "внутриканальные": -97,
+   "глайды": 100,
+   "для": 280,
+   "запасной": 98,
+   "зарядка": 99,
+   "зарядное": 99,
+   "защитное": 95,
+   "клавиатура": -100,
+   "маркете": -100,
+   "механическая": -100,
+   "мыши": 100,
+   "мышь": -99,
+   "наушников": 98,
+   "оптическая": -99,
+   "проводная": -100,
+   "синий": -99,
+   "смартфон": -100,
+   "стекло": 95,
+   "устройство": 99,
+   "характеристики": -100,
+   "черный": -199,
+   "чехол": 98,
+   "яндекс": -100
+  },
+  "audio": {
+   "2026": -96,
+   "^redmi": 98,
+   "^xiaom": 2,
+   "^внутр": 196,
+   "^телев": -96,
+   "bhr7662gl": 98,
+   "bhr7799gl": 97,
+   "buds": 98,
+   "pro": 98,
+   "redmi": 98,
+   "uhd": -96,
+   "xiaomi": 2,
+   "беспроводное": 196,
+   "внутриканальные": 196,
+   "для": -98,
+   "запасной": -98,
+   "наушников": -98,
+   "телевизор": -96,
+   "черный": -96,
+   "чехол": -98
+  },
+  "keyboard": {
+   "13мм": -100,
+   "144гц": -98,
+   "2560x1080": -98,
+   "78119": 100,
+   "^78119": 100,
+   "^logit": -100,
+   "^nitro": -98,
+   "^redra": 100,
+   "^глайд": -100,
+   "^игров": -98,
+   "^клави": 100,
+   "^монит": -98,
+   "^харак": 100,
+   "acer": -98,
+   "g102": -100,
+   "g203": -100,
+   "gpro": -100,
+   "hdr": -98,
+   "ips": -98,
+   "logitech": -100,
+   "nitro": -98,
+   "redragon": 100,
+   "vg270up6bmiipx": -98,
+   "глайды": -100,
+   "для": 0,
+   "игровой": -98,
+   "клавиатура": 100,
+   "маркете": 100,
+   "механическая": 100,
+   "монитор": -98,
+   "мыши": -100,
+   "проводная": 100,
+   "характеристики": 100,
+   "черный": 2,
+   "яндекс": 100
+  },
+  "laptop": {
+   "13700h": 96,
+   "144": -92,
+   "16гб": 96,
+   "27дюймовый": -92,
+   "^27дюй": -92,
+   "^игров": 4,
+   "^монит": -92,
+   "^ноутб": 96,
+   "^харак": -92,
+   "asus": 96,
+   "core": 96,
+   "gaming": 96,
+   "intel": 96,
+   "ssd": 96,
+   "tuf": 96,
+   "белый": -92,
+   "игровой": 4,
+   "маркете": -92,
+   "монитор": -92,
+   "ноутбук": 96,
+   "характеристики": -92,
+   "яндекс": -92
+  },
+  "monitor": {
+   "128": -93,
+   "13700h": -96,
+   "144": 92,
+   "144гц": 98,
+   "16гб": -96,
+   "2560x1080": 98,
+   "27дюймовый": 92,
+   "^27дюй": 92,
+   "^apple": -93,
+   "^iphon": -93,
+   "^nitro": 98,
+   "^игров": 94,
+   "^монит": 190,
+   "^ноутб": -96,
+   "^смарт": -93,
+   "^харак": 92,
+   "acer": 98,
+   "apple": -93,
+   "asus": -96,
+   "core": -96,
+   "gaming": -96,
+   "hdr": 98,
+   "intel": -96,
+   "iphone": -93,
+   "ips": 98,
+   "nitro": 98,
+   "series": -93,
+   "ssd": -96,
+   "tuf": -96,
+   "vg270up6bmiipx": 98,
+   "белый": 92,
+   "игровой": 94,
+   "маркете": 92,
+   "монитор": 190,
+   "ноутбук": -96,
+   "смартфон": -93,
+   "характеристики": 92,
+   "черный": 5,
+   "яндекс": 92
+  },
+  "mouse": {
+   "002632": 99,
+   "1000dpi": 99,
+   "910": 99,
+   "^logit": 99,
+   "^оптич": 99,
+   "logitech": 99,
+   "m185": 99,
+   "usb": 99,
+   "беспров": 99,
+   "мышь": 99,
+   "оптическая": 99,
+   "синий": 99,
+   "черный": 99
+  },
+  "phone": {
+   "128": 93,
+   "128gb": 100,
+   "35w": -99,
+   "^apple": 98,
+   "^iphon": 94,
+   "^redmi": -98,
+   "^xiaom": -98,
+   "^внутр": -98,
+   "^заряд": -99,
+   "^защит": -95,
+   "^смарт": 193,
+   "^стекл": -95,
+   "^устро": -99,
+   "airpods": -99,
+   "apple": 98,
+   "bhr7662gl": -98,
+   "black": 100,
+   "buds": -98,
+   "dualsim": 100,
+   "ipad": -99,
+   "iphone": -2,
+   "pro": 1,
+   "redmi": -98,
+   "series": 93,
+   "supglass": -95,
+   "titanium": 100,
+   "xiaomi": -98,
+   "беспроводное": -98,
+   "быстрая": -99,
+   "внутриканальные": -98,
+   "для": -99,
+   "зарядка": -99,
+   "зарядное": -99,
+   "защитное": -95,
+   "смартфон": 193,
+   "стекло": -95,
+   "устройство": -99,
+   "черный": 93
+  },
+  "tv": {
+   "2026": 96,
+   "^xiaom": 13,
+   "^амбуш": -83,
+   "^белые": -83,
+   "^телев": 96,
+   "biboo": -83,
+   "buds5": -83,
+   "buds6": -83,
+   "pro": -83,
+   "redmi": -83,
+   "uhd": 96,
+   "xiaomi": 13,
+   "амбушюры": -83,
+   "белые": -83,
+   "для": -83,
+   "телевизор": 96,
+   "черный": 96
+  }
+ },
+ "Cards": [
+  {
+   "Name": "Дюна",
+   "Year": 1984,
+   "Url": "https://wink.ru/movies/dyuna-year-1984",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Дюна",
+    "Dune"
+   ]
+  },
+  {
+   "Name": "Дюна",
+   "Year": 2021,
+   "Url": "https://wink.ru/movies/dyuna-year-2021",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Дюна",
+    "Dune"
+   ]
+  },
+  {
+   "Name": "Наруто",
+   "Year": 2002,
+   "Url": "https://wink.ru/series/naruto-year-2002",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Наруто",
+    "Naruto"
+   ]
+  },
+  {
+   "Name": "Атака титанов",
+   "Year": 2013,
+   "Url": "https://wink.ru/series/ataka-titanov-year-2013",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Атака титанов",
+    "Attack on Titan",
+    "Shingeki no Kyojin",
+    "атака титана",
+    "атака на титанов"
+   ]
+  },
+  {
+   "Name": "Клинок, рассекающий демонов",
+   "Year": 2019,
+   "Url": "https://wink.ru/series/klinok-rassekayushchiy-demonov-year-2019",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Клинок, рассекающий демонов",
+    "Demon Slayer",
+    "Kimetsu no Yaiba",
+    "клинок рассекающий демонов"
+   ]
+  },
+  {
+   "Name": "Ванпанчмен",
+   "Year": 2015,
+   "Url": "https://wink.ru/series/vanpanchmen-year-2015",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Ванпанчмен",
+    "One Punch Man",
+    "ван панч мен",
+    "ванпанчмэн"
+   ]
+  },
+  {
+   "Name": "Блич",
+   "Year": 2004,
+   "Url": "https://wink.ru/series/blich-year-2004",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Блич",
+    "Bleach"
+   ]
+  },
+  {
+   "Name": "Черный клевер",
+   "Year": 2017,
+   "Url": "https://wink.ru/series/chernyy-klever-year-2017",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Черный клевер",
+    "Black Clover"
+   ]
+  },
+  {
+   "Name": "Ван-Пис",
+   "Year": 1999,
+   "Url": "https://wink.ru/series/van-pis-year-1999",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Ван-Пис",
+    "One Piece",
+    "ван пис",
+    "уан пис"
+   ]
+  },
+  {
+   "Name": "Магическая битва",
+   "Year": 2020,
+   "Url": "https://wink.ru/series/magicheskaya-bitva-year-2020",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Магическая битва",
+    "Jujutsu Kaisen",
+    "дзюдзюцу кайсен"
+   ]
+  },
+  {
+   "Name": "Человек-бензопила",
+   "Year": 2022,
+   "Url": "https://wink.ru/series/chelovek-benzopila-year-2022",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Человек-бензопила",
+    "Chainsaw Man",
+    "человек бензопила"
+   ]
+  },
+  {
+   "Name": "Унесённые призраками",
+   "Year": 2001,
+   "Url": "https://wink.ru/movies/unesennye-prizrakami-year-2001",
+   "Anime": true,
+   "Series": false,
+   "Aliases": [
+    "Унесённые призраками",
+    "Spirited Away"
+   ]
+  },
+  {
+   "Name": "Твое имя",
+   "Year": 2016,
+   "Url": "https://wink.ru/movies/tvoe-imya-year-2016",
+   "Anime": true,
+   "Series": false,
+   "Aliases": [
+    "Твое имя",
+    "Your Name",
+    "Kimi no Na wa"
+   ]
+  },
+  {
+   "Name": "Мой сосед Тоторо",
+   "Year": 1988,
+   "Url": "https://wink.ru/movies/moy-sosed-totoro-year-1988",
+   "Anime": true,
+   "Series": false,
+   "Aliases": [
+    "Мой сосед Тоторо",
+    "My Neighbor Totoro"
+   ]
+  },
+  {
+   "Name": "Интерстеллар",
+   "Year": 2014,
+   "Url": "https://wink.ru/movies/interstellar-year-2014",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Интерстеллар",
+    "Interstellar",
+    "интерстелар"
+   ]
+  },
+  {
+   "Name": "Матрица",
+   "Year": 1999,
+   "Url": "https://wink.ru/movies/matritsa-year-1999",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Матрица",
+    "The Matrix"
+   ]
+  },
+  {
+   "Name": "Матрица: Воскрешение",
+   "Year": 2021,
+   "Url": "https://wink.ru/movies/matritsa-voskreshenie-year-2021",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Матрица: Воскрешение"
+   ]
+  },
+  {
+   "Name": "Матрица: Революция",
+   "Year": 2003,
+   "Url": "https://wink.ru/movies/matritsa-revolyutsiya-year-2003",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Матрица: Революция"
+   ]
+  },
+  {
+   "Name": "Матрица: Перезагрузка",
+   "Year": 2003,
+   "Url": "https://wink.ru/movies/matritsa-perezagruzka-year-2003",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Матрица: Перезагрузка"
+   ]
+  },
+  {
+   "Name": "Стальной алхимик",
+   "Year": 2003,
+   "Url": "https://wink.ru/series/stalnoy-alkhimik-year-2003",
+   "Anime": true,
+   "Series": true,
+   "Aliases": [
+    "Стальной алхимик",
+    "Fullmetal Alchemist"
+   ]
+  },
+  {
+   "Name": "Солярис",
+   "Year": 1972,
+   "Url": "https://wink.ru/movies/solyaris-year-1972",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Солярис",
+    "Solaris"
+   ]
+  },
+  {
+   "Name": "Оно",
+   "Year": 2017,
+   "Url": "https://wink.ru/movies/ono-year-2017-87191294",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Оно"
+   ]
+  },
+  {
+   "Name": "Оно",
+   "Year": 2017,
+   "Url": "https://wink.ru/movies/ono-year-2017",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Оно"
+   ]
+  },
+  {
+   "Name": "Солярис",
+   "Year": 2002,
+   "Url": "https://wink.ru/movies/solyaris-year-2002",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Солярис",
+    "Solaris"
+   ]
+  },
+  {
+   "Name": "Оно",
+   "Year": 2014,
+   "Url": "https://wink.ru/movies/ono-year-2014",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Оно"
+   ]
+  },
+  {
+   "Name": "Оно",
+   "Year": 1989,
+   "Url": "https://wink.ru/movies/ono-year-1989",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Оно"
+   ]
+  },
+  {
+   "Name": "Особое мнение",
+   "Year": 2002,
+   "Url": "https://wink.ru/movies/osoboe-mnenie-year-2002",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Особое мнение",
+    "Minority Report"
+   ]
+  },
+  {
+   "Name": "Дюна: Часть вторая",
+   "Year": 2024,
+   "Url": "https://wink.ru/movies/dyuna-chast-vtoraya-year-2024",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Дюна: Часть вторая",
+    "Дюна 2",
+    "Дюна часть 2",
+    "Dune Part Two"
+   ]
+  },
+  {
+   "Name": "Бегущий по лезвию 2049",
+   "Year": 2017,
+   "Url": "https://wink.ru/movies/begushchiy-po-lezviyu-2049-year-2017",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Бегущий по лезвию 2049",
+    "Blade Runner 2049"
+   ]
+  },
+  {
+   "Name": "Бегущий по лезвию",
+   "Year": 1982,
+   "Url": "https://wink.ru/movies/begushchiy-po-lezviyu-year-1982",
+   "Anime": false,
+   "Series": false,
+   "Aliases": [
+    "Бегущий по лезвию",
+    "Blade Runner"
+   ]
+  }
+ ]
+}

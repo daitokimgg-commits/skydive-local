@@ -1,0 +1,90 @@
+{
+  "блог": [
+    "blog",
+    "hacks blog",
+    "блог",
+    "pypi blog",
+    "read our blog"
+  ],
+  "главная": [
+    "home",
+    "php home"
+  ],
+  "документация": [
+    "docs",
+    "pypi documentation",
+    "documentation",
+    "документация",
+    "django documentation",
+    "official documentation",
+    "python documentation"
+  ],
+  "меню": [
+    "toggle navigation",
+    "menu",
+    "toggle menu",
+    "toggle navigation menu",
+    "view menu",
+    "главное меню"
+  ],
+  "новости": [
+    "more news",
+    "news"
+  ],
+  "о сайте": [
+    "about",
+    "about mdn",
+    "about django",
+    "about gnu",
+    "about us",
+    "about mozilla",
+    "about this site",
+    "about postgresql"
+  ],
+  "обучение": [
+    "learn",
+    "tutorial",
+    "a simple tutorial"
+  ],
+  "поддержка": [
+    "support"
+  ],
+  "поиск": [
+    "search page",
+    "поиск",
+    "search",
+    "найти",
+    "search docs",
+    "submit this search"
+  ],
+  "помощь": [
+    "product help",
+    "getting help",
+    "getting help faq",
+    "get help",
+    "help"
+  ],
+  "события": [
+    "events",
+    "browse events",
+    "python events"
+  ],
+  "сообщество": [
+    "community",
+    "mdn community",
+    "сообщество",
+    "inside the django community",
+    "global postgresql community"
+  ],
+  "статьи": [
+    "статьи"
+  ],
+  "язык": [
+    "choose language",
+    "change language",
+    "all languages",
+    "select language",
+    "other languages",
+    "read wikipedia in your language"
+  ]
+}

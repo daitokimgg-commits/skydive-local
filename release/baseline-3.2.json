@@ -1,0 +1,60 @@
+{
+  "version": "3.2.0",
+  "sdk": "8.0.426",
+  "rid": "win-x64",
+  "files": {
+    "Models/model.int8.onnx": {
+      "bytes": 224893661,
+      "sha256": "d5fea8df94263c285e54b21e5774b707c707192d3bdbeffd7b1eb07fb6743b35"
+    },
+    "Models/silero.onnx": {
+      "bytes": 2313101,
+      "sha256": "6b99cbfd39246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396"
+    },
+    "Models/speaker.onnx": {
+      "bytes": 26530589,
+      "sha256": "ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b"
+    },
+    "Models/tokens.txt": {
+      "bytes": 2007,
+      "sha256": "142de7570b3de5b3035ce111a89c228e80e6085273731d944093ddf24fa539cd"
+    },
+    "Skydive/Assets/intent.labels": {
+      "bytes": 200,
+      "sha256": "6223294aab406c70baa7d06a310ddc44e067a826b41fe29bbd2509609ef83084"
+    },
+    "Skydive/Assets/intent.onnx": {
+      "bytes": 29277174,
+      "sha256": "da356d4d4faad2516b46ae8c1a6f6b205d009b4cd90b8f15b1fdfb8a0f9d3294"
+    },
+    "Skydive/Assets/intent.vocab": {
+      "bytes": 1080667,
+      "sha256": "f056a69b097422652053bf87565c35543e5d81540ca4b7dddd28de4157a969e0"
+    },
+    "dist/app/Skydive.dll": {
+      "bytes": 2093568,
+      "sha256": "0601e6d74238cc84c15bdf42c82ce12ec1992404fa7a10ff5eb4cce8deedade7"
+    },
+    "dist/app/Skydive.exe": {
+      "bytes": 209920,
+      "sha256": "22c0963dc31bfdc2d49cd41a5e4afd19cdc887fdd220e122e6ca0a157f0cc4dd"
+    },
+    "dist/Skydive Setup.exe": {
+      "bytes": 97898900,
+      "sha256": "6cf55b78891f8b58f48df54ac94ed3ed95bf8bbaade92fb5360e6b39c5cba7a9"
+    }
+  },
+  "archivedPasses": {
+    "qa32-catalogues": 1,
+    "qa32-compare": 6,
+    "qa32-deskpage": 14,
+    "qa32-films": 6,
+    "qa32-finalstyle": 3,
+    "qa32-iconsweb": 6,
+    "qa32-live32": 1,
+    "qa32-office": 15,
+    "qa32-routes31": 1,
+    "qa32-transfer32": 7,
+    "qa32-update32": 60
+  }
+}

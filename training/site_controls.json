@@ -1,0 +1,336 @@
+[
+  {
+    "host": "www.python.org",
+    "path": "/",
+    "labels": [
+      "about",
+      "community",
+      "community awards",
+      "docs",
+      "documentation",
+      "events",
+      "help",
+      "learn more",
+      "more about defining functions",
+      "more about lists",
+      "more about simple math functions",
+      "more events",
+      "more news",
+      "news and updates from the python core team",
+      "news from around the python world",
+      "non-english docs",
+      "psf blog",
+      "pycon blog",
+      "python documentation",
+      "python events",
+      "python events archive",
+      "python insider blog posts",
+      "scikit-learn",
+      "submit this search",
+      "the python programming language",
+      "user group events",
+      "user group events archive"
+    ]
+  },
+  {
+    "host": "docs.python.org",
+    "path": "/3/",
+    "labels": [
+      "about the documentation",
+      "contributing to docs",
+      "language reference",
+      "menu",
+      "search page",
+      "tutorial"
+    ]
+  },
+  {
+    "host": "pypi.org",
+    "path": "/",
+    "labels": [
+      "blog",
+      "change language",
+      "docs",
+      "getting help",
+      "pypi blog",
+      "pypi documentation",
+      "search",
+      "view menu"
+    ]
+  },
+  {
+    "host": "developer.mozilla.org",
+    "path": "/en-US/",
+    "labels": [
+      "about",
+      "about mdn",
+      "blog",
+      "community",
+      "community participation guidelines",
+      "community resources",
+      "fix isbn link in django models tutorial",
+      "hacks blog",
+      "learn",
+      "learn web development",
+      "mdn blog rss feed",
+      "mdn community",
+      "navigation api",
+      "product help",
+      "skip to search",
+      "telemetry settings",
+      "toggle navigation"
+    ]
+  },
+  {
+    "host": "developer.mozilla.org",
+    "path": "/ru/",
+    "labels": [
+      "about",
+      "about mdn",
+      "blog",
+      "community",
+      "community participation guidelines",
+      "community resources",
+      "fix isbn link in django models tutorial",
+      "hacks blog",
+      "learn",
+      "learn web development",
+      "mdn blog rss feed",
+      "mdn community",
+      "navigation api",
+      "product help",
+      "skip to search",
+      "telemetry settings",
+      "toggle navigation"
+    ]
+  },
+  {
+    "host": "www.wikipedia.org",
+    "path": "/",
+    "labels": [
+      "learn more",
+      "other languages",
+      "read wikipedia in your language",
+      "search"
+    ]
+  },
+  {
+    "host": "ru.wikipedia.org",
+    "path": "/wiki/%D0%97%D0%B0%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F_%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0",
+    "labels": [
+      "hide главное меню",
+      "move главное меню to sidebar",
+      "главное меню",
+      "испанский язык",
+      "как править статьи",
+      "найти",
+      "поиск",
+      "русский язык",
+      "статьи о текущих событиях в мире"
+    ]
+  },
+  {
+    "host": "rust-lang.org",
+    "path": "/",
+    "labels": [
+      "blog",
+      "community",
+      "documentation",
+      "learn"
+    ]
+  },
+  {
+    "host": "rust-lang.org",
+    "path": "/ru/",
+    "labels": [
+      "блог",
+      "документация",
+      "сообщество"
+    ]
+  },
+  {
+    "host": "www.djangoproject.com",
+    "path": "/",
+    "labels": [
+      "about django",
+      "about the foundation",
+      "community",
+      "django documentation",
+      "docs",
+      "getting help faq",
+      "inside the django community",
+      "learn more about django",
+      "menu",
+      "more about the dsf",
+      "more news",
+      "news",
+      "news rss",
+      "search",
+      "support django"
+    ]
+  },
+  {
+    "host": "www.w3.org",
+    "path": "/",
+    "labels": [
+      "about",
+      "blog",
+      "events",
+      "find out more about us",
+      "help",
+      "home",
+      "learn more about web standards",
+      "news",
+      "search",
+      "support us",
+      "ways you can support us"
+    ]
+  },
+  {
+    "host": "www.mozilla.org",
+    "path": "/en-US/",
+    "labels": [
+      "about mozilla",
+      "about this site",
+      "about us",
+      "all languages",
+      "blog",
+      "close about us menu",
+      "close products menu",
+      "community participation guidelines",
+      "learn about us",
+      "menu",
+      "product help"
+    ]
+  },
+  {
+    "host": "nodejs.org",
+    "path": "/en",
+    "labels": [
+      "about",
+      "blog",
+      "choose language",
+      "docs",
+      "home",
+      "learn",
+      "toggle navigation menu"
+    ]
+  },
+  {
+    "host": "www.php.net",
+    "path": "/",
+    "labels": [
+      "a simple tutorial",
+      "about the foundation",
+      "blog post",
+      "community",
+      "documentation",
+      "human language and character encoding support",
+      "language reference",
+      "menu",
+      "news",
+      "older news entries",
+      "php home",
+      "search docs",
+      "user group events"
+    ]
+  },
+  {
+    "host": "habr.com",
+    "path": "/ru/articles/",
+    "labels": [
+      "toggle menu",
+      "блог компании data sapience",
+      "блог компании postgres professional",
+      "блог компании selectel",
+      "блог компании yadro",
+      "блог компании yougile",
+      "блог компании нанософт разработка",
+      "корпоративный блог",
+      "настройки",
+      "поиск",
+      "статьи"
+    ]
+  },
+  {
+    "host": "www.openstreetmap.org",
+    "path": "/",
+    "labels": [
+      "about",
+      "help",
+      "learn more",
+      "select language"
+    ]
+  },
+  {
+    "host": "learn.microsoft.com",
+    "path": "/ru-ru/",
+    "labels": [
+      "блог"
+    ]
+  },
+  {
+    "host": "www.gnu.org",
+    "path": "/",
+    "labels": [
+      "about gnu",
+      "docs",
+      "help gnu",
+      "more about gnu below",
+      "set language",
+      "support current fsf campaigns",
+      "ways you can help"
+    ]
+  },
+  {
+    "host": "www.libreoffice.org",
+    "path": "/",
+    "labels": [
+      "about us",
+      "blog",
+      "community",
+      "community assistance",
+      "documentation",
+      "events",
+      "get help",
+      "join our community",
+      "professional support",
+      "read our blog",
+      "search"
+    ]
+  },
+  {
+    "host": "www.postgresql.org",
+    "path": "/",
+    "labels": [
+      "about",
+      "about postgresql",
+      "browse events",
+      "community",
+      "community event guidelines",
+      "documentation",
+      "engage with the community",
+      "global postgresql community",
+      "home",
+      "learn more",
+      "official documentation",
+      "open source community",
+      "submit news",
+      "support"
+    ]
+  },
+  {
+    "host": "www.sqlite.org",
+    "path": "/",
+    "labels": [
+      "about",
+      "documentation",
+      "home",
+      "list of c-language apis",
+      "menu",
+      "news",
+      "search",
+      "support"
+    ]
+  }
+]

@@ -1,0 +1,178 @@
+<Window x:Class="Skydive.Island" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sky="clr-namespace:Skydive"
+        Title="Skydive Local" ShowInTaskbar="False" WindowStyle="None" ResizeMode="NoResize" Background="Transparent"
+        Width="266" Height="82" AllowsTransparency="True" Topmost="True" ShowActivated="False"
+        FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#22FFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="26" BorderThickness="1" BorderBrush="#5EFFFFFF" x:Name="Bubble">
+                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bubble" Property="Background" Value="#4CFFFFFF"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bubble" Property="Background" Value="#66FFFFFF"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+    
+     <DataTemplate x:Key="SkyDial">
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+         <StackPanel VerticalAlignment="Center"><TextBlock Visibility="{Binding ClockVisible}" Text="{Binding Clock}" ToolTip="{Binding Date}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="{Binding ClockSize}" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="#FFF9FCFF" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="{Binding Counter}" Visibility="{Binding CounterVisible}" HorizontalAlignment="Center" Foreground="#FFFFD394" FontSize="11" FontWeight="SemiBold" ToolTip="Осталось на таймере"/></StackPanel>
+         <Border Background="#42C5DDF4" Width="1" Height="15" Margin="6,1,4,0" Visibility="{Binding Separator}"/>
+         <Button Visibility="{Binding WeatherVisible}" Background="Transparent" ToolTip="{Binding Hint}" Height="27" Padding="0" Click="OnWeather" AutomationProperties.Name="Настроить погоду">
+           <Button.Template><ControlTemplate TargetType="Button"><Border x:Name="t" CornerRadius="15" Background="Transparent" Padding="4,0"><ContentPresenter VerticalAlignment="Center"/></Border>
+             <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="#2CDBF4FF"/></Trigger></ControlTemplate.Triggers>
+           </ControlTemplate></Button.Template>
+           <StackPanel Orientation="Horizontal">
+             <Path Data="{Binding Sky}" Width="18" Height="17" Stretch="Uniform" Stroke="{Binding Tone}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" VerticalAlignment="Center"/>
+             <TextBlock Text="{Binding Degrees}" FontWeight="SemiBold" Margin="4,0,0,0" FontSize="14" Foreground="White" VerticalAlignment="Center"/>
+           </StackPanel>
+         </Button>
+         <StackPanel Orientation="Horizontal" Visibility="{Binding Power}" VerticalAlignment="Center">
+           <Border Background="#42C5DDF4" Width="1" Height="15" Margin="5,0,9,0"/>
+           <Grid Width="23" Height="13">
+             <Border BorderBrush="#E0FAFFFF" BorderThickness="1.2" CornerRadius="3.5" Width="20" HorizontalAlignment="Left">
+               <Border Background="{Binding ChargeColor}" Width="{Binding ChargeWidth}" Height="7" HorizontalAlignment="Left" Margin="2,0,0,0" CornerRadius="1.5"/>
+             </Border>
+             <Border Background="#DDF0FFFF" Width="2" Height="5" CornerRadius="1" HorizontalAlignment="Right"/>
+           </Grid>
+           <TextBlock Text="{Binding ChargeText}" Foreground="#F6FAFF" FontSize="13" FontWeight="SemiBold" Margin="4,0,0,0"/>
+         </StackPanel>
+       </StackPanel>
+     </DataTemplate>
+     <Style x:Key="NoteKey" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+       <Setter Property="Width" Value="37"/><Setter Property="Height" Value="37"/>
+       <Setter Property="Margin" Value="3,0"/><Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+       <Setter Property="FontSize" Value="16"/>
+     </Style>
+    </Window.Resources>
+    <Grid x:Name="Root">
+        <sky:LiquidGlass x:Name="Optic" Midnight="True" Margin="12,11,12,13" Corner="38">
+            <Grid>
+            <Grid x:Name="Body" Margin="4,0,7,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="68"/><ColumnDefinition/><ColumnDefinition Width="47"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="1,0,2,0" x:Name="Caption" Background="Transparent">
+                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="33">
+                         <ContentControl x:Name="InlineDial" ContentTemplate="{StaticResource SkyDial}" Focusable="False"/>
+                     </Viewbox>
+        <TextBlock Visibility="Collapsed" Text="Sky" x:Name="Heading" FontWeight="SemiBold" Foreground="White" FontSize="19" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,0" x:Name="Bottom">
+                        <Ellipse Width="6" Height="6" Fill="#7AFCDA" x:Name="Led" Margin="1,1,6,0"/>
+                        <TextBlock x:Name="Sub" Text="Слушаю «Скай»" Foreground="#F6FAFFFF" FontSize="11.5" TextTrimming="CharacterEllipsis" MaxWidth="114"/>
+                    </StackPanel>
+                </StackPanel>
+                <ScrollViewer x:Name="ReplyScroll" Grid.Column="1" VerticalScrollBarVisibility="Hidden" Visibility="Collapsed"><TextBlock x:Name="Reply" Foreground="White" TextWrapping="Wrap" FontSize="14" LineHeight="19" Margin="5,0,8,0" VerticalAlignment="Center"/></ScrollViewer>
+                <Button Grid.Column="2" x:Name="MicButton" Width="45" Height="45" VerticalAlignment="Center" ToolTip="Сказать команду без слова «Скай»" AutomationProperties.Name="Говорить">
+                    <Grid Width="30" Height="30">
+                        <Canvas x:Name="Bars" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Path x:Name="Muted" Stroke="White" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" Data="M6,6 L24,24 M10,15 Q10,21 16,21 M19,14 V8 A4,4 0 0 0 11,8 M22,12 V15 M7,14 Q7,23 16,23 M15,23 V26 M11,26 H19"/>
+                    </Grid>
+                </Button>
+            </Grid>
+            
+    <Grid x:Name="Movies" Margin="15,8,15,12" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="47"/><RowDefinition/></Grid.RowDefinitions>
+        <DockPanel Margin="49,0,1,7">
+          <Button DockPanel.Dock="Right" x:Name="MovieClose" Width="33" Height="33" Margin="4,0,1,0" ToolTip="Скрыть подборку" AutomationProperties.Name="Скрыть подборку">
+            <Path Stroke="#E6F3FF" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M3,3 L13,13 M3,13 L13,3" Width="16" Height="16"/>
+          </Button>
+          <Button DockPanel.Dock="Right" x:Name="MovieMore" Height="33" Width="33" Margin="0,0,4,0" ToolTip="Ещё варианты" AutomationProperties.Name="Ещё варианты">
+            <Button.Background><LinearGradientBrush StartPoint=".1,0" EndPoint=".8,1"><GradientStop Color="#675BF1FF" Offset="0"/><GradientStop Color="#535A77ED" Offset="1"/></LinearGradientBrush></Button.Background>
+            <Path x:Name="Renew" RenderTransformOrigin=".5,.5" Width="20" Height="20" Data="M3,8 A7.2,7.2 0 0 1 16.4,6.6 L16.4,3 M16.4,6.6 L12.7,6.6 M17,12 A7.2,7.2 0 0 1 3.6,13.4 L3.6,17 M3.6,13.4 L7.3,13.4" Stroke="#DBF8FF" StrokeThickness="1.85" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+          </Button>
+          <TextBlock x:Name="MovieHeading" Foreground="White" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="18" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <UniformGrid x:Name="MovieRows" Columns="1" Grid.Row="1" Rows="3"/>
+    </Grid>
+    <Grid x:Name="NoticePane" Visibility="Collapsed" Margin="13,4,12,4">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="53"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Grid HorizontalAlignment="Left" Width="46" Height="46" VerticalAlignment="Center">
+        <Ellipse x:Name="AvatarFill" StrokeThickness="1" Stroke="#63FFFFFF"/>
+        <TextBlock x:Name="Monogram" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="White" FontWeight="SemiBold" FontSize="21"/>
+        <Border x:Name="ServiceMark" Background="#20AAEC" BorderBrush="#202A42" BorderThickness="1.5" Width="20" Height="20" CornerRadius="10" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,-1,-1">
+           <Path x:Name="ServiceLogo" Fill="White" Width="11" Height="10" Stretch="Uniform"/>
+        </Border>
+      </Grid>
+      <Grid Grid.Column="1" VerticalAlignment="Center" Margin="4,0,5,0">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel>
+          <TextBlock x:Name="ServiceLabel" DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,4,0"/>
+          <TextBlock x:Name="ContactName" Foreground="White" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="15.5"/>
+        </DockPanel>
+        <TextBlock Grid.Row="1" x:Name="Snippet" Foreground="#DDECFAFF" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" Margin="0,1,0,0"/>
+        <Border Grid.Row="2" x:Name="ComposeBox" Visibility="Collapsed" CornerRadius="20" Background="#77061326" BorderBrush="#5283C7FA" BorderThickness="1" Margin="-3,6,0,0" Height="40">
+          <Grid Margin="12,0,3,0">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="34"/></Grid.ColumnDefinitions>
+            <TextBlock IsHitTestVisible="False" x:Name="ComposeHint" Text="Ответить…" Foreground="#A5CFD8EB" VerticalAlignment="Center" FontSize="14"/>
+            <TextBox x:Name="ReplyEntry" Background="Transparent" Foreground="#FFF6FCFF" BorderThickness="0" Padding="0" VerticalContentAlignment="Center" VerticalAlignment="Center" MaxLength="2000" FontSize="14" CaretBrush="#99E2FF" SelectionBrush="#3DBEFE" AutomationProperties.Name="Ответить в этот чат" IsUndoEnabled="False">
+              <TextBox.Template><ControlTemplate TargetType="TextBox"><ScrollViewer x:Name="PART_ContentHost" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden" Background="Transparent"/></ControlTemplate></TextBox.Template>
+            </TextBox>
+            <StackPanel x:Name="VoiceStripe" Orientation="Horizontal" Height="30" Visibility="Collapsed" VerticalAlignment="Center" ClipToBounds="True"/>
+            <Button x:Name="ReplyMic" Grid.Column="1" Style="{StaticResource NoteKey}" Width="32" Height="32" Margin="0" Background="#224A8DEF" Content="&#xE720;" ToolTip="Надиктовать ответ · Win + Alt + F" AutomationProperties.Name="Надиктовать ответ"/>
+          </Grid>
+        </Border>
+      </Grid>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="DismissButton" Style="{StaticResource NoteKey}" Content="&#xE73E;" ToolTip="Скрыть в капсуле" AutomationProperties.Name="Скрыть уведомление"/>
+        <Button x:Name="AnswerButton" Style="{StaticResource NoteKey}" Background="#FC327EF2" ToolTip="Ответить · Win + Alt + F" AutomationProperties.Name="Ответить">
+          <Path x:Name="AnswerIcon" Data="M 19,16 Q 18,9 8,9 L 8,14 L 1,7 L 8,0 L 8,5 Q 20,5 19,16 Z" Fill="White" Width="18" Height="17" Stretch="Uniform"/>
+        </Button>
+      </StackPanel>
+    </Grid>
+    <Grid x:Name="RecordingPane" Visibility="Collapsed" Margin="14,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition/><ColumnDefinition Width="51"/></Grid.ColumnDefinitions>
+      <Button x:Name="EndCapture" Content="&#xE720;" Style="{StaticResource NoteKey}" Width="32" Height="32" Margin="0" Background="#30569AFF" ToolTip="Остановить запись"/>
+      <StackPanel Grid.Column="1" x:Name="VoiceLine" Orientation="Horizontal" HorizontalAlignment="Center" Height="34" ClipToBounds="True"/>
+      <TextBlock Grid.Column="2" x:Name="TimeSpoken" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" FontWeight="SemiBold" FontSize="15"/>
+    </Grid>
+    <Grid x:Name="Player" Visibility="Collapsed">
+                <Border CornerRadius="35" Margin="2">
+                    <Border.Background><RadialGradientBrush Center="0.27,0.12" GradientOrigin="0.25,0.22" RadiusX="0.85" RadiusY="1.6">
+                        <GradientStop x:Name="PlayerGlow" Color="#886B89EF" Offset="0"/>
+                        <GradientStop Color="#46212F53" Offset="0.72"/><GradientStop Color="#3020294C" Offset="1"/>
+                    </RadialGradientBrush></Border.Background>
+                </Border>
+                <Grid Margin="88,12,16,10">
+                    <Grid.RowDefinitions><RowDefinition Height="61"/><RowDefinition Height="28"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition/><ColumnDefinition Width="113"/></Grid.ColumnDefinitions>
+                    <Grid x:Name="PlayerCover" Height="56" Width="56" Cursor="Hand">
+                        <Border CornerRadius="15" Background="#38071028"/>
+                        <Border CornerRadius="15" BorderThickness="1" BorderBrush="#55FFFFFF"><Border.Background><ImageBrush x:Name="PlayerArt" Stretch="UniformToFill"/></Border.Background></Border>
+                        <TextBlock Name="CoverGlyph" Text="&#xE8D6;" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="26"/>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="9,0,4,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="PlayerTitle" Foreground="White" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        <TextBlock x:Name="PlayerArtist" Foreground="#DAF3F8FF" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="PlayerPrevious" Content="&#xE892;" ToolTip="Предыдущий" Background="Transparent" Width="29" Height="29" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
+                        <Button x:Name="PlayerToggle" Content="&#xE769;" Background="#EAF8FFFF" Foreground="#FF172442" Width="40" Margin="5,0" Height="40" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17"/>
+                        <Button x:Name="PlayerNext" Content="&#xE893;" ToolTip="Следующий" Background="Transparent" Width="29" Height="29" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
+                    </StackPanel>
+                    <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="5,3,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="27"/></Grid.ColumnDefinitions>
+                        <TextBlock x:Name="PlayerSeconds" Text="0:00" FontSize="11" Foreground="#EEF5FDFF" VerticalAlignment="Center"/>
+                        <Grid Grid.Column="1" Margin="10,0" Background="Transparent" x:Name="PlayerSeek" Cursor="Hand" ToolTip="Перемотать">
+                            <Border CornerRadius="3" Height="4" Background="#3AFFFFFF"/>
+                            <Border CornerRadius="3" Height="4" Background="#FFF9FFFF" Width="30" HorizontalAlignment="Left" x:Name="PlayerProgress"/>
+                        </Grid>
+                        <TextBlock Grid.Column="2" x:Name="PlayerTotal" Text="0:00" FontSize="11" Foreground="#DDF5FDFF" VerticalAlignment="Center"/>
+                        <Button Grid.Column="3" x:Name="PlayerClose" Content="&#xE70D;" FontSize="9" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" ToolTip="Скрыть плеер" Width="20" Height="20" Background="Transparent" HorizontalAlignment="Right"/>
+                    </Grid>
+                </Grid>
+            </Grid>
+            </Grid>
+        </sky:LiquidGlass>
+    <sky:LiquidGlass x:Name="Satellite" Visibility="Collapsed" Width="158" Height="46" Margin="0,13,12,0" HorizontalAlignment="Right" VerticalAlignment="Top" Corner="23" Midnight="True">
+      <Viewbox StretchDirection="DownOnly" Margin="8,2"><ContentControl x:Name="SideDial" ContentTemplate="{StaticResource SkyDial}" Focusable="False"/></Viewbox>
+    </sky:LiquidGlass>
+    <sky:Companion x:Name="Pet" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,8,0,0"
+                       Width="82" Height="82" Cursor="Hand" ToolTip="Нажми, чтобы открыть. Потяни, чтобы переместить." RenderOptions.BitmapScalingMode="HighQuality"/>
+    </Grid>
+</Window>
