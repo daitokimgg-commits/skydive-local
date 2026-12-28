@@ -1,0 +1,4 @@
+# Model token indexes are versioned byte for byte with their producer.
+Skydive/Assets/intent.onnx -text
+Skydive/Assets/intent.vocab text eol=lf
+Skydive/Assets/intent.labels text eol=crlf

@@ -108,7 +108,8 @@ internal sealed partial class Agent
             if(working!=null&&(!working.Alive||working.Sensitive))working=null;
             string folded=Catalog.Key(line);
             if(StopWord(line)||folded is "ненадо" or "забудь" or "отмениэто"){ForgetRequest();return "Отменил.";}
-            if(!preview&&!prefs.AllowDesktopCommands&&Regex.IsMatch(line,@"^(?:нажми|кликни|подсвети|переключись|запусти|открой|введи|покажи кнопку|покажи где|опиши (?:экран|окно))\b",RI))
+            if(!Waiting&&Instant(line,DeviceTime?.Invoke()) is {} immediate)return immediate;
+        if(!preview&&!prefs.AllowDesktopCommands&&Regex.IsMatch(line,@"^(?:нажми|кликни|подсвети|переключись|запусти|открой|введи|покажи кнопку|покажи где|опиши (?:экран|окно))\b",RI))
             return FinishStep(ActionResult.Block("Команды для окон отключены в настройках."));
         if(await DownloadRequest(line,cancel) is {} downloaded)return downloaded;
             if(LearnCorrection(line) is {} correction)return correction;
