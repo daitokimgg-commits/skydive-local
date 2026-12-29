@@ -14,7 +14,7 @@ internal static class LinkHost
     internal const string Id="ldbmegahnhfaakmloeonleioelbceeke";
     internal const string Name="com.skydive.sky_link";
     internal const string Origin="chrome-extension://"+Id+"/";
-    internal const string Version="3.5.0";
+    internal const string Version="3.5.1";
     internal const int Maximum=256*1024;
     internal static string Extension=>Path.Combine(AppContext.BaseDirectory,"SkyLink");
     static readonly string[] Roots={@"Software\Google\Chrome",@"Software\Microsoft\Edge"};
@@ -35,6 +35,21 @@ internal static class LinkHost
         return key?.GetValue(null) as string;
     }
     static bool Own(string? file)=>string.Equals(file,Manifest,StringComparison.OrdinalIgnoreCase);
+    internal static bool IsManagedSkyRegistration(string? file)
+    {
+        try{
+            if(string.IsNullOrWhiteSpace(file)||!File.Exists(file))return false;
+            using var doc=JsonDocument.Parse(File.ReadAllBytes(file));
+            var m=doc.RootElement;
+            if(m.GetProperty("name").GetString()!=Name||m.GetProperty("type").GetString()!="stdio"||
+                !m.GetProperty("allowed_origins").EnumerateArray().Select(e=>e.GetString()).SequenceEqual(new[]{Origin}))return false;
+            var host=m.GetProperty("path").GetString();
+            if(string.IsNullOrWhiteSpace(host)||!Path.IsPathFullyQualified(host)||!File.Exists(host)||
+                !string.Equals(Path.GetFileName(host),"Skydive.exe",StringComparison.OrdinalIgnoreCase))return false;
+            var managed=Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkydiveLocal"))+Path.DirectorySeparatorChar;
+            return Path.GetFullPath(host).StartsWith(managed,StringComparison.OrdinalIgnoreCase);
+        }catch{return false;}
+    }
     static bool PointsHere()
     {
         if(!File.Exists(Manifest))return false;
@@ -55,13 +70,17 @@ internal static class LinkHost
         var pub=Convert.FromBase64String(manifest.RootElement.GetProperty("key").GetString()??"");
         var id=string.Concat(SHA256.HashData(pub).Take(16).Select(x=>""+(char)('a'+(x>>4))+(char)('a'+(x&15))));
         if(id!=Id||manifest.RootElement.GetProperty("version").GetString()!=Version)throw new InvalidDataException("Проверь файлы расширения.");
-        if(Roots.Any(r=>Registration(r) is {} f&&!Own(f))||File.Exists(Manifest)&&!PointsHere())
+        var previous=Roots.ToDictionary(r=>r,Registration);
+        var foreign=previous.Where(x=>x.Value!=null&&!Own(x.Value)).Select(x=>x.Key).ToArray();
+        if(foreign.Any(r=>!IsManagedSkyRegistration(previous[r]))||File.Exists(Manifest)&&!PointsHere())
             throw new InvalidOperationException("Сначала отключи Sky Link в другой копии Sky.");
         if(Registered)return;
         var added=new List<string>();
+        var replaced=new List<string>();
         var existed=File.Exists(Manifest);
         try{
             Paths.Save("sky-link-host.json",new{name=Name,description="Sky Link · Skydive",path=Exe,type="stdio",allowed_origins=new[]{Origin}});
+            foreach(var root in foreign){Remove(root);replaced.Add(root);}
             foreach(var root in Roots){
                 if(Own(Registration(root)))continue;
                 using var k=Registry.CurrentUser.CreateSubKey(Key(root),true);
@@ -72,6 +91,10 @@ internal static class LinkHost
             if(!Registered)throw new IOException("Не удалось проверить регистрацию.");
         }catch{
             foreach(var r in added)Remove(r);
+            foreach(var r in replaced)try{
+                var path=previous[r];if(path==null||Registration(r)!=null)continue;
+                using var k=Registry.CurrentUser.CreateSubKey(Key(r),true);k.SetValue("",path,RegistryValueKind.String);
+            }catch{}
             if(!existed&&File.Exists(Manifest)&&PointsHere())File.Delete(Manifest);
             throw;
         }

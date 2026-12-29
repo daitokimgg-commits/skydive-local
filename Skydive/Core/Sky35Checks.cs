@@ -7,6 +7,16 @@ internal static partial class Diagnostics
 {
     static async Task Sky35Checks()
     {
+        var managedRoot=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkydiveLocal",".link-check-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(managedRoot);
+        var managedExe=Path.Combine(managedRoot,"Skydive.exe");File.WriteAllBytes(managedExe,[]);
+        var managedManifest=Path.Combine(managedRoot,"host.json");
+        try{
+            File.WriteAllText(managedManifest,JsonSerializer.Serialize(new{name=LinkHost.Name,type="stdio",path=managedExe,allowed_origins=new[]{LinkHost.Origin}}));
+            Require(LinkHost.IsManagedSkyRegistration(managedManifest),"claim stale host registered by a local Sky install");
+            File.WriteAllText(managedManifest,JsonSerializer.Serialize(new{name=LinkHost.Name,type="stdio",path=managedExe,allowed_origins=new[]{"chrome-extension://other/"}}));
+            Require(!LinkHost.IsManagedSkyRegistration(managedManifest),"do not claim a different extension host");
+        }finally{Directory.Delete(managedRoot,true);}
         Require(LinkHost.AcceptArgs([LinkHost.Origin,"--parent-window=0"]),"registered origin");
         foreach(var args in new[]{Array.Empty<string>(),new[]{"chrome-extension://other/"},new[]{LinkHost.Origin+"x"},new[]{LinkHost.Origin,"--prepare-media"}})
             Require(!LinkHost.AcceptArgs(args),"reject unknown origin or arguments");
@@ -44,6 +54,7 @@ internal static partial class Diagnostics
         var a=new Agent(cfg,pointer);
         var studio=new Studio(cfg,a){ShowActivated=false,ShowInTaskbar=false};
         try{
+            Require(studio.LinkQuickToggle.Content?.ToString()=="Sky Link · подключить браузер"&&studio.LinkQuickStatus.Text==studio.LinkStatus.Text,"homepage browser-link toggle and shared status");
             var reply=await a.Request("выведи окно Дискорд на главный экран",default);
             Require(reply.Contains("главный экран")&&a.LastStep?.Evidence.Check=="preview","safe window command preview");
             cfg.Mode=WorkMode.Background;

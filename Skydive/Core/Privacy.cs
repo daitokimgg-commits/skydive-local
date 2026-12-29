@@ -26,20 +26,30 @@ public partial class Studio
     void BindPrivacy()
     {
         void LinkState(){
-            LinkStatus.Text=agent.Link.Status;
-            LinkToggle.Content=agent.Link.Enabled?"Отключить":"Подключить";
-            LinkPing.IsEnabled=agent.Link.Enabled;
+            bool enabled=agent.Link.Enabled;
+            string status=agent.Link.Status;
+            LinkStatus.Text=status;
+            LinkQuickStatus.Text=status;
+            LinkToggle.Content=enabled?"Отключить":"Подключить";
+            LinkQuickToggle.IsChecked=enabled;
+            LinkPing.IsEnabled=enabled;
         }
         agent.Link.Changed+=()=>{if(!Dispatcher.HasShutdownStarted)Dispatcher.InvokeAsync(LinkState);};
-        LinkToggle.Click+=(_,_)=>{
+        void ToggleLink(){
             try{
                 if(agent.Link.Enabled){
                     if(IsBusy)Abort?.Invoke();
                     agent.Link.Stop();LinkHost.Unregister();
                 }else{LinkHost.Register();agent.Link.Start();}
                 LinkState();
-            }catch(Exception ex){LinkStatus.Text=ex is InvalidOperationException?ex.Message:"Не смог обновить доступ. Проверь регистрацию Sky Link.";}
-        };
+            }catch(Exception ex){
+                string message=ex is InvalidOperationException?ex.Message:"Не смог обновить доступ. Проверь регистрацию Sky Link.";
+                LinkStatus.Text=LinkQuickStatus.Text=message;
+                LinkQuickToggle.IsChecked=agent.Link.Enabled;
+            }
+        }
+        LinkToggle.Click+=(_,_)=>ToggleLink();
+        LinkQuickToggle.Click+=(_,_)=>ToggleLink();
         LinkFolder.Click+=(_,_)=>{
             try{Process.Start(new ProcessStartInfo(LinkHost.Extension){UseShellExecute=true});}
             catch{LinkStatus.Text="Папка Sky Link не найдена. Проверь установку.";}

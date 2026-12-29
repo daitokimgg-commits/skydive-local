@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sky Link",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "minimum_chrome_version": "116",
   "description": "Связь разрешённых вкладок со Sky на этом компьютере. Поиск, подсветка элементов и черновики без отправки.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7Y/N5U//x5VHf/z40HraPQsECyezO6w1ttn9RZvxyDeMO0vmVJlGA7nJN/W8V+mzGQ3w81pFYhwgKhgS7ZRYgPiZ3cE+2pCwFswTA5YKdvK/4Zq2RgHXfs5o2xwWs4n3ZQBLiO1XfgwLt6nIgicRgrls3Mb5PtupLSKay0Mj5R1Hh2XxPbCDxU6upg++atrmRUU/DM+wlSMph3m+cYeKJlyZvEyW8eBuANM/7zIUbEz5o63gL5jsLFOPopy5RMiu95ZCtnzisOMbqaDsMIWrjdX3HU8UsJbUGPoQ/FnuAfX1FYaJceFHaXp4AccnvJ+mY2IG8Vth6HdOY6Rmn9LB/wIDAQAB",

@@ -3,7 +3,7 @@
 [Setup]
 AppId=Skydive.Local.Public.2
 AppName=Skydive Local
-AppVersion=3.5.0
+AppVersion=3.5.1
 AppPublisher=Skydive Local
 DefaultDirName={localappdata}\SkydiveLocal\Sky
 DefaultGroupName=Skydive Local
@@ -18,7 +18,7 @@ MinVersion=10.0.19041
 SetupIconFile=..\Skydive\Sky.ico
 UninstallDisplayIcon={app}\Skydive.exe
 WizardStyle=modern
-OutputDir=..\dist\3.5.0
+OutputDir=..\dist\3.5.1
 OutputBaseFilename=Skydive Setup
 Compression=lzma2/fast
 SolidCompression=yes
@@ -43,7 +43,7 @@ Name: "startup"; Description: "Запускать Skydive при входе в W
 Name: "{app}\Models"
 [Files]
 Source: "..\work\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedWebView
-Source: "..\dist\3.5.0\app\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\dist\3.5.1\app\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "guide.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "https://github.com/ollama/ollama/releases/download/v0.40.25/OllamaSetup.exe"; DestDir: "{tmp}"; DestName: "OllamaSetup.exe"; ExternalSize: 2108669680; Hash: "60604424688d1f4faf091db6fc83b7c995124f2f5880ef49385108cd8fad2489"; Flags: external download ignoreversion deleteafterinstall; Tasks: models; Check: NeedOllama
 Source: "{#Base}asr-models/{#Giga}.tar.bz2"; DestDir: "{tmp}"; DestName: "giga.tar.bz2"; ExternalSize: 163282594; Hash: "20e41e160efa6f2460a7ef6554cdbbb9e8fffb2b92e6bc708e9406bd8b9256ea"; Flags: external download ignoreversion deleteafterinstall; Check: NeedGiga; AfterInstall: UnpackGiga

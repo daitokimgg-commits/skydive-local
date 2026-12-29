@@ -134,6 +134,12 @@
       <StackPanel x:Name="ChatLog"/>
                         </StackPanel>
                     </ScrollViewer>
+                    <Border Grid.Row="2" Margin="0,7,0,0" CornerRadius="16" BorderBrush="#32FFFFFF" BorderThickness="1" Padding="12,4" Background="#32101A33">
+                        <StackPanel>
+                            <CheckBox x:Name="LinkQuickToggle" Content="Sky Link · подключить браузер" Margin="0" Height="28" AutomationProperties.Name="Подключить Sky Link для браузера"/>
+                            <TextBlock x:Name="LinkQuickStatus" Style="{StaticResource small}" FontSize="11.5" Margin="2,0,42,3" TextTrimming="CharacterEllipsis" MaxHeight="17"/>
+                        </StackPanel>
+                    </Border>
                     <Border Grid.Row="3" Margin="0,9,0,0" CornerRadius="29" BorderBrush="#67F3FCFF" BorderThickness="1" Padding="7" Background="#78101A36" Height="58">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" x:Name="Send" Height="42" Width="42" Style="{StaticResource round}" FontSize="19" Background="#C5398CDD" ToolTip="Выполнить (Enter)" Content="&#xE74A;" AutomationProperties.Name="Выполнить"/>
