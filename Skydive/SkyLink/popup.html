@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sky Link</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+<header>
+  <img src="icons/sky-48.png" width="36" height="36" alt="">
+  <div class="grow"><h1>Sky Link</h1><span id="connection" role="status">Проверяю связь…</span></div>
+  <button id="connect" class="icon" title="Проверить связь со Sky" aria-label="Проверить связь со Sky">
+    <svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5M19.6 10a8 8 0 0 0-14-3M4.4 14a8 8 0 0 0 14 3"/></svg>
+  </button>
+  <button id="pause" class="secondary">Пауза</button>
+</header>
+<section class="site">
+  <div class="row"><span class="over">ЭТА ВКЛАДКА</span><span id="state" class="chip">Проверка</span></div>
+  <div id="origin">Сайт не выбран</div>
+  <p id="desc"></p>
+  <div id="grants" hidden>
+    <div class="choices">
+      <label><input id="selection" type="checkbox">Выделение</label>
+      <label><input id="actions" type="checkbox">Переходы</label>
+      <label><input id="fields" type="checkbox">Поля</label>
+    </div>
+    <div class="row">
+      <button id="once" class="primary grow">Для вкладки</button>
+      <button id="always" class="secondary grow">Для сайта</button>
+    </div>
+    <button id="revoke" hidden class="link">Отключить сайт</button>
+  </div>
+</section>
+<p id="message" aria-live="polite" hidden></p>
+<section class="quick" id="quick" hidden>
+  <div class="row"><h2>Быстрые действия</h2><button class="link" id="copy">Чистая ссылка</button></div>
+  <div class="grid">
+    <button id="links"><svg viewBox="0 0 24 24"><path d="M10 14 14 10M8 11 5 14a4 4 0 0 0 5 6l4-4M16 13l3-3a4 4 0 0 0-5-6l-4 4"/></svg>Лучшие ссылки</button>
+    <button id="controls"><svg viewBox="0 0 24 24"><path d="M10 4H5v5m9-5h5v5M5 15v5h5m9-5v5h-5"/><circle cx="12" cy="12" r="3"/></svg>Кнопки и поля</button>
+    <button id="mark"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg>Запомнить место</button>
+    <button id="restore"><svg viewBox="0 0 24 24"><path d="M8 6 3 11l5 5m-4-5h11a5 5 0 0 1 5 5v2"/></svg>Вернуться</button>
+  </div>
+  <form id="compareForm" class="row">
+    <input id="model" placeholder="Модель, например G102" maxlength="96" aria-label="Модель товара" required>
+    <button id="compare" class="secondary">Сравнить цены</button>
+  </form>
+  <div id="results" aria-live="polite"></div>
+</section>
+<details id="settings">
+  <summary>Профиль и доступ</summary>
+  <form id="profileForm" class="row">
+    <input id="profile" maxlength="27" required aria-label="Имя профиля">
+    <button class="secondary">Сохранить</button>
+  </form>
+  <p>Профиль отличает этот браузер в Sky. Назови его, например, «Работа».</p>
+  <div id="sites"></div>
+  <p id="version"></p>
+</details>
+<footer id="hint">Доступ можно отозвать в любой момент.</footer>
+</body>
+</html>

@@ -1,0 +1,660 @@
+{
+  "features": [
+    "navigation",
+    "main",
+    "card",
+    "list",
+    "image",
+    "header",
+    "nestedHeading",
+    "mediumLabel",
+    "longLabel",
+    "multiWord",
+    "digits",
+    "cardText",
+    "currency",
+    "year",
+    "title",
+    "aria",
+    "wide",
+    "tall",
+    "cardClass",
+    "menuClass"
+  ],
+  "sha256": "6a02a5ec3933474c274567491fb9655f342dd820bd7998521cf2b353eb4b246e",
+  "requested": 44,
+  "trainingHosts": [
+    "anilist.co",
+    "store.steampowered.com",
+    "www.chitai-gorod.ru",
+    "www.ivi.ru",
+    "www.justwatch.com",
+    "www.litres.ru",
+    "www.metacritic.com",
+    "www.mosfilm.ru",
+    "www.rottentomatoes.com"
+  ],
+  "trainingRows": 647,
+  "heldOut": {
+    "pages": 7,
+    "hosts": 5,
+    "links": 460,
+    "positive": 215,
+    "top3_total": 21,
+    "top3_before": 6,
+    "top3_after": 16,
+    "mean_auc": 0.8272,
+    "per_page": [
+      {
+        "host": "www.kinopoisk.ru",
+        "kind": "film",
+        "address": 2,
+        "links": 93,
+        "positive": 44,
+        "before3": 3,
+        "after3": 3,
+        "beforeFirst": 1,
+        "afterFirst": 1,
+        "auc": 0.60506
+      },
+      {
+        "host": "myanimelist.net",
+        "kind": "anime",
+        "address": 6,
+        "links": 67,
+        "positive": 22,
+        "before3": 0,
+        "after3": 2,
+        "beforeFirst": 13,
+        "afterFirst": 2,
+        "auc": 0.61212
+      },
+      {
+        "host": "www.ikea.com",
+        "kind": "product",
+        "address": 17,
+        "links": 56,
+        "positive": 30,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 10,
+        "afterFirst": 1,
+        "auc": 1.0
+      },
+      {
+        "host": "www.kinopoisk.ru",
+        "kind": "film",
+        "address": 23,
+        "links": 27,
+        "positive": 22,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 6,
+        "afterFirst": 1,
+        "auc": 1.0
+      },
+      {
+        "host": "www.labirint.ru",
+        "kind": "product",
+        "address": 31,
+        "links": 94,
+        "positive": 35,
+        "before3": 0,
+        "after3": 2,
+        "beforeFirst": 7,
+        "afterFirst": 1,
+        "auc": 0.85303
+      },
+      {
+        "host": "www.ikea.com",
+        "kind": "product",
+        "address": 35,
+        "links": 47,
+        "positive": 30,
+        "before3": 0,
+        "after3": 2,
+        "beforeFirst": 6,
+        "afterFirst": 2,
+        "auc": 0.94118
+      },
+      {
+        "host": "www.kinoafisha.info",
+        "kind": "film",
+        "address": 39,
+        "links": 76,
+        "positive": 32,
+        "before3": 3,
+        "after3": 1,
+        "beforeFirst": 1,
+        "afterFirst": 2,
+        "auc": 0.77912
+      }
+    ]
+  },
+  "leaveOneHostOut": {
+    "pages": 17,
+    "hosts": 14,
+    "links": 1107,
+    "positive": 539,
+    "top3_total": 51,
+    "top3_before": 20,
+    "top3_after": 43,
+    "mean_auc": 0.8509,
+    "per_page": [
+      {
+        "host": "anilist.co",
+        "kind": "anime",
+        "address": 9,
+        "links": 42,
+        "positive": 29,
+        "before3": 2,
+        "after3": 3,
+        "beforeFirst": 2,
+        "afterFirst": 1,
+        "auc": 0.83554
+      },
+      {
+        "host": "myanimelist.net",
+        "kind": "anime",
+        "address": 6,
+        "links": 67,
+        "positive": 22,
+        "before3": 0,
+        "after3": 2,
+        "beforeFirst": 13,
+        "afterFirst": 2,
+        "auc": 0.62929
+      },
+      {
+        "host": "store.steampowered.com",
+        "kind": "product",
+        "address": 12,
+        "links": 57,
+        "positive": 47,
+        "before3": 3,
+        "after3": 3,
+        "beforeFirst": 1,
+        "afterFirst": 1,
+        "auc": 1.0
+      },
+      {
+        "host": "www.chitai-gorod.ru",
+        "kind": "product",
+        "address": 32,
+        "links": 72,
+        "positive": 67,
+        "before3": 3,
+        "after3": 3,
+        "beforeFirst": 1,
+        "afterFirst": 1,
+        "auc": 0.86418
+      },
+      {
+        "host": "www.ikea.com",
+        "kind": "product",
+        "address": 17,
+        "links": 56,
+        "positive": 30,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 10,
+        "afterFirst": 1,
+        "auc": 1.0
+      },
+      {
+        "host": "www.ikea.com",
+        "kind": "product",
+        "address": 35,
+        "links": 47,
+        "positive": 30,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 6,
+        "afterFirst": 1,
+        "auc": 0.95294
+      },
+      {
+        "host": "www.ivi.ru",
+        "kind": "film",
+        "address": 4,
+        "links": 118,
+        "positive": 33,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 31,
+        "afterFirst": 1,
+        "auc": 1.0
+      },
+      {
+        "host": "www.ivi.ru",
+        "kind": "anime",
+        "address": 24,
+        "links": 60,
+        "positive": 30,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 13,
+        "afterFirst": 1,
+        "auc": 1.0
+      },
+      {
+        "host": "www.justwatch.com",
+        "kind": "film",
+        "address": 41,
+        "links": 116,
+        "positive": 16,
+        "before3": 0,
+        "after3": 0,
+        "beforeFirst": 18,
+        "afterFirst": 37,
+        "auc": 0.14719
+      },
+      {
+        "host": "www.kinoafisha.info",
+        "kind": "film",
+        "address": 39,
+        "links": 76,
+        "positive": 32,
+        "before3": 3,
+        "after3": 1,
+        "beforeFirst": 1,
+        "afterFirst": 1,
+        "auc": 0.78125
+      },
+      {
+        "host": "www.kinopoisk.ru",
+        "kind": "film",
+        "address": 2,
+        "links": 93,
+        "positive": 44,
+        "before3": 3,
+        "after3": 3,
+        "beforeFirst": 1,
+        "afterFirst": 1,
+        "auc": 0.64402
+      },
+      {
+        "host": "www.kinopoisk.ru",
+        "kind": "film",
+        "address": 23,
+        "links": 27,
+        "positive": 22,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 6,
+        "afterFirst": 1,
+        "auc": 1.0
+      },
+      {
+        "host": "www.labirint.ru",
+        "kind": "product",
+        "address": 31,
+        "links": 94,
+        "positive": 35,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 7,
+        "afterFirst": 1,
+        "auc": 0.89613
+      },
+      {
+        "host": "www.litres.ru",
+        "kind": "product",
+        "address": 33,
+        "links": 67,
+        "positive": 13,
+        "before3": 0,
+        "after3": 1,
+        "beforeFirst": 4,
+        "afterFirst": 3,
+        "auc": 0.78063
+      },
+      {
+        "host": "www.metacritic.com",
+        "kind": "film",
+        "address": 42,
+        "links": 57,
+        "positive": 48,
+        "before3": 0,
+        "after3": 3,
+        "beforeFirst": 4,
+        "afterFirst": 1,
+        "auc": 1.0
+      },
+      {
+        "host": "www.mosfilm.ru",
+        "kind": "film",
+        "address": 11,
+        "links": 26,
+        "positive": 14,
+        "before3": 3,
+        "after3": 3,
+        "beforeFirst": 1,
+        "afterFirst": 1,
+        "auc": 0.93452
+      },
+      {
+        "host": "www.rottentomatoes.com",
+        "kind": "film",
+        "address": 16,
+        "links": 32,
+        "positive": 27,
+        "before3": 3,
+        "after3": 3,
+        "beforeFirst": 1,
+        "afterFirst": 1,
+        "auc": 1.0
+      }
+    ]
+  },
+  "access": [
+    {
+      "i": 0,
+      "kind": "product",
+      "host": "www.ozon.ru",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 1,
+      "kind": "product",
+      "host": "www.wildberries.ru",
+      "status": "http",
+      "http": 498
+    },
+    {
+      "i": 2,
+      "kind": "film",
+      "host": "www.kinopoisk.ru",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 3,
+      "kind": "anime",
+      "host": "shikimori.one",
+      "status": "redirect",
+      "http": 200
+    },
+    {
+      "i": 4,
+      "kind": "film",
+      "host": "www.ivi.ru",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 5,
+      "kind": "product",
+      "host": "www.dns-shop.ru",
+      "status": "http",
+      "http": 401
+    },
+    {
+      "i": 6,
+      "kind": "anime",
+      "host": "myanimelist.net",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 7,
+      "kind": "film",
+      "host": "www.imdb.com",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 8,
+      "kind": "film",
+      "host": "www.themoviedb.org",
+      "status": "consent",
+      "http": 200
+    },
+    {
+      "i": 9,
+      "kind": "anime",
+      "host": "anilist.co",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 10,
+      "kind": "product",
+      "host": "www.lego.com",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 11,
+      "kind": "film",
+      "host": "www.mosfilm.ru",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 12,
+      "kind": "product",
+      "host": "store.steampowered.com",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 13,
+      "kind": "anime",
+      "host": "www.crunchyroll.com",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 14,
+      "kind": "anime",
+      "host": "www.anime-planet.com",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 15,
+      "kind": "film",
+      "host": "letterboxd.com",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 16,
+      "kind": "film",
+      "host": "www.rottentomatoes.com",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 17,
+      "kind": "product",
+      "host": "www.ikea.com",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 18,
+      "kind": "product",
+      "host": "www.ebay.com",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 19,
+      "kind": "product",
+      "host": "www.mvideo.ru",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 20,
+      "kind": "product",
+      "host": "www.citilink.ru",
+      "status": "http",
+      "http": 429
+    },
+    {
+      "i": 21,
+      "kind": "anime",
+      "host": "animego.org",
+      "status": "redirect",
+      "http": 200
+    },
+    {
+      "i": 22,
+      "kind": "film",
+      "host": "www.kino-teatr.ru",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 23,
+      "kind": "film",
+      "host": "www.kinopoisk.ru",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 24,
+      "kind": "anime",
+      "host": "www.ivi.ru",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 25,
+      "kind": "anime",
+      "host": "www.netflix.com",
+      "status": "consent",
+      "http": 200
+    },
+    {
+      "i": 26,
+      "kind": "anime",
+      "host": "anidb.net",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 27,
+      "kind": "anime",
+      "host": "www.animenewsnetwork.com",
+      "status": "insufficient",
+      "http": 200
+    },
+    {
+      "i": 28,
+      "kind": "anime",
+      "host": "www.animecharactersdatabase.com",
+      "status": "insufficient",
+      "http": 200
+    },
+    {
+      "i": 29,
+      "kind": "anime",
+      "host": "kitsu.app",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 30,
+      "kind": "product",
+      "host": "www.apple.com",
+      "status": "insufficient",
+      "http": 200
+    },
+    {
+      "i": 31,
+      "kind": "product",
+      "host": "www.labirint.ru",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 32,
+      "kind": "product",
+      "host": "www.chitai-gorod.ru",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 33,
+      "kind": "product",
+      "host": "www.litres.ru",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 34,
+      "kind": "product",
+      "host": "www.nike.com",
+      "status": "no-matches",
+      "http": 200
+    },
+    {
+      "i": 35,
+      "kind": "product",
+      "host": "www.ikea.com",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 36,
+      "kind": "product",
+      "host": "www.eldorado.ru",
+      "status": "http",
+      "http": 404
+    },
+    {
+      "i": 37,
+      "kind": "product",
+      "host": "www.kniga.ru",
+      "status": "redirect",
+      "http": 200
+    },
+    {
+      "i": 38,
+      "kind": "product",
+      "host": "www.regard.ru",
+      "status": "http",
+      "http": 403
+    },
+    {
+      "i": 39,
+      "kind": "film",
+      "host": "www.kinoafisha.info",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 40,
+      "kind": "film",
+      "host": "www.film.ru",
+      "status": "http",
+      "http": 404
+    },
+    {
+      "i": 41,
+      "kind": "film",
+      "host": "www.justwatch.com",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 42,
+      "kind": "film",
+      "host": "www.metacritic.com",
+      "status": "sample",
+      "http": 200
+    },
+    {
+      "i": 43,
+      "kind": "film",
+      "host": "okko.tv",
+      "status": "http",
+      "http": 403
+    }
+  ]
+}

@@ -30,6 +30,7 @@
     <EmbeddedResource Include="CatalogData.json" />
     <EmbeddedResource Include="CinemaPlayer.js" />
     <EmbeddedResource Include="CinemaAccess.js" />
+    <Content Include="SkyLink\**\*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\*.*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
