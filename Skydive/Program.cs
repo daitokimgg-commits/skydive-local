@@ -19,8 +19,8 @@ internal static class Program
         }
         Environment.CurrentDirectory=AppContext.BaseDirectory;
         Paths.Trial=args.Contains("--trial")||File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"));
-        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.1");
-        string suffix=Paths.Trial?".Trial.351":".v2";
+        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.2");
+        string suffix=Paths.Trial?".Trial.352":".v2";
         Directory.CreateDirectory(Paths.Home);
         if(args.Length==1&&args[0] is "--enable-sky-link" or "--disable-sky-link" or "--check-sky-link"){
             try{

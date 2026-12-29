@@ -14,7 +14,7 @@ internal static class LinkHost
     internal const string Id="ldbmegahnhfaakmloeonleioelbceeke";
     internal const string Name="com.skydive.sky_link";
     internal const string Origin="chrome-extension://"+Id+"/";
-    internal const string Version="3.5.1";
+    internal const string Version="3.5.2";
     internal const int Maximum=256*1024;
     internal static string Extension=>Path.Combine(AppContext.BaseDirectory,"SkyLink");
     static readonly string[] Roots={@"Software\Google\Chrome",@"Software\Microsoft\Edge"};
@@ -80,7 +80,7 @@ internal static class LinkHost
         var existed=File.Exists(Manifest);
         try{
             Paths.Save("sky-link-host.json",new{name=Name,description="Sky Link · Skydive",path=Exe,type="stdio",allowed_origins=new[]{Origin}});
-            foreach(var root in foreign){Remove(root);replaced.Add(root);}
+            foreach(var root in foreign){Remove(root,previous[root]);replaced.Add(root);}
             foreach(var root in Roots){
                 if(Own(Registration(root)))continue;
                 using var k=Registry.CurrentUser.CreateSubKey(Key(root),true);
@@ -99,10 +99,10 @@ internal static class LinkHost
             throw;
         }
     }
-    static void Remove(string root)
+    static void Remove(string root,string? expected=null)
     {
         using(var key=Registry.CurrentUser.OpenSubKey(Key(root),true)){
-            if(key==null||!Own(key.GetValue(null) as string))return;
+            if(key==null||!string.Equals(key.GetValue(null) as string,expected??Manifest,StringComparison.OrdinalIgnoreCase))return;
             key.DeleteValue("",false);
             if(key.SubKeyCount!=0||key.ValueCount!=0)return;
         }
