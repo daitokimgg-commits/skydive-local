@@ -121,7 +121,7 @@ internal sealed class LinkBridge:IDisposable
         handshake.CancelAfter(3500);
         using var hello=JsonDocument.Parse(await LinkHost.Read(pipe,handshake.Token));
         var h=hello.RootElement;
-        if(!Header(h)||Str(h,"type")!="hello"||Str(h,"version")!=LinkHost.Version||Str(h,"client") is not ("Edge" or "Chrome"))return;
+        if(!Header(h)||Str(h,"type")!="hello"||!LinkHost.ProtocolCompatible(Str(h,"version"))||Str(h,"client") is not ("Edge" or "Chrome"))return;
         var name=Str(h,"profile",27);
         if(!Regex.IsMatch(name,@"^[\p{L}0-9 _.-]{1,27}$"))return;
         peer.Label=Str(h,"client")+" · "+name+" · "+LinkHost.Version;

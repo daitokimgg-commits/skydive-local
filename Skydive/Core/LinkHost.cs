@@ -14,9 +14,14 @@ internal static class LinkHost
     internal const string Id="ldbmegahnhfaakmloeonleioelbceeke";
     internal const string Name="com.skydive.sky_link";
     internal const string Origin="chrome-extension://"+Id+"/";
-    internal const string Version="3.5.2";
+    internal const string Version="3.5.3";
     internal const int Maximum=256*1024;
     internal static string Extension=>Path.Combine(AppContext.BaseDirectory,"SkyLink");
+    internal static bool ProtocolCompatible(string? peer)
+    {
+        return System.Version.TryParse(peer,out var client)&&System.Version.TryParse(Version,out var host)&&
+            client.Major==host.Major&&client.Minor==host.Minor&&client.CompareTo(host)<=0;
+    }
     static readonly string[] Roots={@"Software\Google\Chrome",@"Software\Microsoft\Edge"};
     static string Key(string browser)=>browser+@"\NativeMessagingHosts\"+Name;
     static string Manifest=>Paths.Data("sky-link-host.json");

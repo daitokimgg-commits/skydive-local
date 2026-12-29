@@ -17,6 +17,8 @@ internal static partial class Diagnostics
             File.WriteAllText(managedManifest,JsonSerializer.Serialize(new{name=LinkHost.Name,type="stdio",path=managedExe,allowed_origins=new[]{"chrome-extension://other/"}}));
             Require(!LinkHost.IsManagedSkyRegistration(managedManifest),"do not claim a different extension host");
         }finally{Directory.Delete(managedRoot,true);}
+        Require(LinkHost.ProtocolCompatible("3.5.0")&&LinkHost.ProtocolCompatible("3.5.2")&&LinkHost.ProtocolCompatible("3.5.3")&&
+            !LinkHost.ProtocolCompatible("3.4.99")&&!LinkHost.ProtocolCompatible("3.6.0")&&!LinkHost.ProtocolCompatible("3.5.4"),"same-minor browser protocol compatibility");
         Require(LinkHost.AcceptArgs([LinkHost.Origin,"--parent-window=0"]),"registered origin");
         foreach(var args in new[]{Array.Empty<string>(),new[]{"chrome-extension://other/"},new[]{LinkHost.Origin+"x"},new[]{LinkHost.Origin,"--prepare-media"}})
             Require(!LinkHost.AcceptArgs(args),"reject unknown origin or arguments");
