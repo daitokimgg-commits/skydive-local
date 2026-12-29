@@ -27,7 +27,7 @@ internal static partial class Diagnostics
             if(args.Contains("smoke33"))
             {
                 Require(Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory)==Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory),"working directory");
-                Require(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)=="3.4.0","version 3.4.0");
+                Require(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)=="3.5.0","version 3.5.0");
                 Require(LanguageNet.Read("открой блокнот").Score>0&&LanguageNet.Error==null,"local intent assets");
                 using(var speech=new SpeechModels())
                     Require(speech.Decode(VoiceOut.TestAudio("Скай, нажми плюс")).Contains("плюс",StringComparison.OrdinalIgnoreCase),"local speech models");
@@ -43,7 +43,9 @@ internal static partial class Diagnostics
             if(args.Contains("focus33"))RunUI(CheckFields);
             if(args.Contains("project33"))RunUI(CheckProject);
             if(args.Contains("library34"))RunUI(LibraryChecks);
-            if(args.Contains("layout34"))RunUI(ProjectLayout);
+            if(args.Contains("sky35"))RunUI(Sky35Checks);
+        if(args.Contains("link35-pipe"))RunUI(LinkFixture);
+        if(args.Contains("layout34"))RunUI(ProjectLayout);
         if(args.Contains("mixer34"))RunUI(MixerChecks);
 if(args.Contains("session34"))RunUI(SessionChecks);
             if(args.Contains("sources33"))RunUI(CheckSources);

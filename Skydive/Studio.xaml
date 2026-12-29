@@ -106,9 +106,10 @@
             <Border Grid.Row="1" CornerRadius="22" BorderBrush="#32FFFFFF" BorderThickness="1" Background="#36101A33" Padding="3,3">
                 <UniformGrid Rows="1">
                     <Button x:Name="Talk" Content="Диалог" Style="{StaticResource tab}"/>
-                    <Button x:Name="Programs" Content="Программы" Style="{StaticResource tab}"/>
+                    <Button x:Name="Programs" Content="Программы" FontSize="11.7" Padding="1,7" Style="{StaticResource tab}"/>
+            <Button x:Name="LibraryTab" Content="Моё кино" FontSize="12" Padding="2,7" Style="{StaticResource tab}"/>
                     <Button x:Name="Voice" Content="Голос" Style="{StaticResource tab}"/>
-                    <Button x:Name="Personal" Content="Мои данные" FontSize="12.2" Padding="4,7" Style="{StaticResource tab}"/>
+                    <Button x:Name="Personal" Content="Данные" FontSize="12" Padding="2,7" Style="{StaticResource tab}"/>
                 </UniformGrid>
             </Border>
             <Grid Grid.Row="2" Margin="0,12,0,0">
@@ -181,7 +182,33 @@
                         <TextBlock Style="{StaticResource small}" Margin="6,2,6,6" Text="Аудио остаётся в оперативной памяти. Профиль хранит только признаки голоса. Это фильтр, а не способ защиты ПК."/>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PersonalPane" VerticalScrollBarVisibility="Hidden" Visibility="Collapsed">
+                <ScrollViewer x:Name="LibraryPane" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel>
+              <Border Style="{StaticResource card}"><StackPanel>
+                <TextBlock Text="На вечер" Style="{StaticResource title}"/>
+                <TextBlock Style="{StaticResource small}" Text="Три варианта за раз. Sky учитывает недавние подборки."/>
+                <UniformGrid Rows="1" Margin="0,10,0,0">
+                  <Button x:Name="EveningFilm" Content="Подобрать фильм" Margin="0,0,4,0" Background="#584583C8"/>
+                  <Button x:Name="EveningAnime" Content="Подобрать аниме" Margin="4,0,0,0"/>
+                </UniformGrid>
+              </StackPanel></Border>
+              <Border Style="{StaticResource card}" x:Name="LibraryCard"><StackPanel>
+                <DockPanel><TextBlock DockPanel.Dock="Right" x:Name="LibraryCount" Foreground="#A1E6FF" VerticalAlignment="Center"/><TextBlock Text="Сохранённое" Style="{StaticResource title}"/></DockPanel>
+                <Border Background="#35101F39" BorderBrush="#4C9BDCFF" BorderThickness="1" CornerRadius="12" Margin="0,0,0,8">
+                  <DockPanel><TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="10,0,4,0" FontFamily="Segoe MDL2 Assets" Foreground="#A1E6FF" Text="&#xE721;"/>
+                    <Grid><TextBlock Margin="9,0" VerticalAlignment="Center" Foreground="#BCCEE9" IsHitTestVisible="False" x:Name="LibraryHint" Text="Найти фильм или аниме"/>
+                    <TextBox x:Name="LibraryQuery" AutomationProperties.Name="Поиск по названию" ToolTip="Поиск по названию" Padding="9,5" MinHeight="32"/></Grid></DockPanel></Border>
+                <UniformGrid Rows="1" Margin="0,0,0,9">
+                  <Button x:Name="AllFilms" Content="Все" Margin="0,0,3,0"/>
+                  <Button x:Name="JustFilms" Content="Фильмы" Margin="3,0"/>
+                  <Button x:Name="JustAnime" Content="Аниме" Margin="3,0,0,0"/>
+                </UniformGrid>
+                <TextBlock x:Name="LibraryEmpty" Style="{StaticResource small}"/>
+                <StackPanel x:Name="LibraryRows"/>
+              </StackPanel></Border>
+            </StackPanel>
+          </ScrollViewer>
+          <ScrollViewer x:Name="PersonalPane" VerticalScrollBarVisibility="Hidden" Visibility="Collapsed">
                     <StackPanel>
                         <Border Style="{StaticResource card}"><StackPanel>
                             <TextBlock Style="{StaticResource small}" Text="Данные хранятся в твоём профиле Windows." Margin="0,1,0,9"/>
@@ -261,6 +288,22 @@
                     <Button x:Name="ForgetCinema" Content="Забыть контакт" Margin="0,0,4,0"/>
                     <Button x:Name="SaveCinema" Content="Сохранить" Margin="4,0,0,0"/>
                 </UniformGrid>
+            </StackPanel></Border>
+            <Border Style="{StaticResource card}" x:Name="SkyLinkCard"><StackPanel>
+              <DockPanel>
+                <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="11" Background="#2636CAFF" Padding="10,3">
+                  <TextBlock Text="Chrome · Edge" Foreground="#A1E6FF" FontSize="12" FontWeight="SemiBold"/>
+                </Border>
+                <TextBlock Style="{StaticResource title}" Text="Sky Link"/>
+              </DockPanel>
+              <TextBlock x:Name="LinkStatus" Foreground="#A1E6FF" TextWrapping="Wrap" Margin="0,3,0,9"/>
+              <TextBlock Style="{StaticResource small}" Text="Включи связь, загрузи папку Sky Link на странице расширений браузера и нажми значок Sky на нужном сайте."/>
+              <UniformGrid Rows="1" Margin="0,10,0,6">
+                <Button x:Name="LinkToggle" Content="Подключить" Margin="0,0,4,0" Background="#584583C8"/>
+                <Button x:Name="LinkFolder" Content="Папка Sky Link" Margin="4,0,0,0"/>
+              </UniformGrid>
+              <Button x:Name="LinkPing" Content="Проверить связь"/>
+              <TextBlock Style="{StaticResource small}" Margin="0,10,0,0" Text="«В браузере объясни выделенный текст» · «В браузере найди в статье частоту» · «В браузере сравни цены на G102»"/>
             </StackPanel></Border>
             <Border Style="{StaticResource card}"><StackPanel>
                 <TextBlock Style="{StaticResource title}" Text="Карта подключений"/>

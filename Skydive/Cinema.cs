@@ -143,7 +143,7 @@ internal sealed partial class Agent
     string OfferMovies(Screening request,bool more=false){
         if(!preview&&!guide)BeforeDesktop();
         browsingSaved=false;movieOffset=more?movieOffset+3:0;movieRequest=request;
-        moviePicks=Cinema.Suggest(request.Anime,request.Mood,movieOffset);
+        moviePicks=preview||guide?Cinema.Suggest(request.Anime,request.Mood,movieOffset):Evening(request.Anime,request.Mood);
         movieUntil=Environment.TickCount64+180000;
         return recentList=(more?"Ещё три варианта":request.Anime?"Аниме на вечер":"Кино на вечер")+"\n"+
             string.Join("\n",moviePicks.Select((m,i)=>$"{i+1}. «{m.Name}» — {m.Pitch}."))+"\nСкажи «включи второй» или назови фильм.";

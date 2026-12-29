@@ -1,13 +1,13 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.4.0',
+    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.5.0',
     [string]$Models=(Join-Path $PSScriptRoot '..\Models'),
     [string]$WebviewSetup=(Join-Path $PSScriptRoot '..\work\MicrosoftEdgeWebview2Setup.exe'),
     [string]$Compiler=(Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe')
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$version='3.4.0'
+$version='3.5.0'
 function Get-SkyDigest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
@@ -22,7 +22,7 @@ if (Test-Path -LiteralPath $dest) {throw 'Output already exists. Choose a new -O
 $Models=(Resolve-Path -LiteralPath $Models).Path
 $Compiler=(Resolve-Path -LiteralPath $Compiler).Path
 $WebviewSetup=(Resolve-Path -LiteralPath $WebviewSetup).Path
-$stage=Join-Path $root ("work\stage34-"+[Guid]::NewGuid().ToString('N').Substring(0,10))
+$stage=Join-Path $root ("work\stage35-"+[Guid]::NewGuid().ToString('N').Substring(0,10))
 New-Item -ItemType Directory -Path $stage | Out-Null
 Push-Location -LiteralPath $root
 try {
@@ -84,6 +84,10 @@ try {
     Set-Content -LiteralPath (Join-Path $app 'trial.flag') -Value $version -Encoding ASCII
     Set-Content -LiteralPath (Join-Path $output 'Try Sky.cmd') -Encoding ASCII -Value @('@echo off','start "" "%~dp0app\Skydive.exe" --trial')
     Copy-Item -LiteralPath (Join-Path $stage 'installer\guide.txt') -Destination $output
+    $ext=Join-Path $app 'SkyLink'
+    $mv3=Get-Content -LiteralPath (Join-Path $ext 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if($mv3.version -ne $version -or $mv3.manifest_version -ne 3 -or $mv3.host_permissions){throw 'Unexpected Sky Link manifest'}
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($ext,(Join-Path $output 'Sky Link.zip'))
     $tmp=Join-Path $stage 'smoke outside app'
     New-Item -ItemType Directory -Path $tmp | Out-Null
     $qa=Start-Process -FilePath $exe -WorkingDirectory $tmp -ArgumentList @('--test',('"'+$localModels+'"'),('"'+$tmp+'"'),'smoke33') -WindowStyle Hidden -PassThru

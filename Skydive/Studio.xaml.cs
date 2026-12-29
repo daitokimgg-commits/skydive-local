@@ -67,6 +67,8 @@ public partial class Studio:Window
         Pet.Follow=prefs.Follow;Pet.Reduced=prefs.ReducedMotion;
         Talk.Click+=(_,_)=>Go("home");
         Personal.Click+=(_,_)=>Go("personal");
+        LibraryTab.Click+=(_,_)=>Go("library");
+        BindLibrary();
         DeliveryOpen.Click+=(_,_)=>GlassSheet.Address(settings.Glass,this);
         Signins.Click+=(_,_)=>Agent.Passwords();
         BindPrivacy();
@@ -115,7 +117,7 @@ public partial class Studio:Window
         Listening.IsChecked=prefs.Listen;TalkBack.IsChecked=prefs.Speak;
         Track.IsChecked=prefs.Follow;Glass.IsChecked=prefs.Glass;Calm.IsChecked=prefs.ReducedMotion;
         Preload.IsChecked=prefs.Warm;Compact.IsChecked=prefs.Compact;
-        if(Paths.Trial){Title="Skydive 3.4 · отдельный профиль";Startup.IsChecked=false;Startup.IsEnabled=false;Startup.Content="Пробная версия · без автозапуска";}
+        if(Paths.Trial){Title="Skydive 3.5 · отдельный профиль";Startup.IsChecked=false;Startup.IsEnabled=false;Startup.Content="Пробная версия · без автозапуска";}
         else using(var run=Registry.CurrentUser.OpenSubKey(RunKey))Startup.IsChecked=run?.GetValue("Skydive Local")!=null;
         Listening.Click+=(_,_)=>WakeChanged?.Invoke(Listening.IsChecked==true);
         Startup.Click+=(_,_)=>{
@@ -224,7 +226,7 @@ public partial class Studio:Window
     internal void Go(string page)
     {
         Page=page;
-        foreach(var (id,btn,pane) in new (string,Button,FrameworkElement)[]{("home",Talk,HomePane),("apps",Programs,AppPane),("voice",Voice,VoicePane),("personal",Personal,PersonalPane),("settings",Options,SettingsPane)})
+        foreach(var (id,btn,pane) in new (string,Button,FrameworkElement)[]{("home",Talk,HomePane),("apps",Programs,AppPane),("voice",Voice,VoicePane),("library",LibraryTab,LibraryPane),("personal",Personal,PersonalPane),("settings",Options,SettingsPane)})
         {
             bool yes=page==id;
             if(yes&&pane.Visibility!=Visibility.Visible)Motion.Appear(pane);
@@ -232,6 +234,7 @@ public partial class Studio:Window
             btn.BorderBrush=yes?Ink("48FFFFFF"):Ink("00FFFFFF");
             pane.Visibility=yes?Visibility.Visible:Visibility.Collapsed;
         }
+        if(page=="library")RenderLibrary();
         if(page=="apps"){ListApps();Search.Focus();}
         if(page=="home"){RefreshTitle();Entry.Focus();}
         if(page=="settings")ModelStatus.Text=agent.Model.Status;

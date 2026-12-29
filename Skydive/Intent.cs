@@ -14,7 +14,7 @@ internal sealed partial class Agent
     private string? previousDrawing;
     private string lastRequest="";
     private long recentUntil;
-    public void ForgetRequest(){ForgetMovies();continuation=null;waitingApp=null;pending=null;pendingUntil=0;drafted=null;draftedAt=null;previousDrawing=null;recentUntil=0;context="";contextUntil=0;}
+    public void ForgetRequest(){previousLinks=null;ForgetMovies();continuation=null;waitingApp=null;pending=null;pendingUntil=0;drafted=null;draftedAt=null;previousDrawing=null;recentUntil=0;context="";contextUntil=0;}
     internal void CloseFeed()
     {
         var old=Eyes; Eyes=null;
@@ -92,7 +92,7 @@ internal sealed partial class Agent
         if(pendingWrite is {IsCompleted:false}||Actions.Busy)return FinishStep(ActionResult.Block("Предыдущий шаг ещё завершается. Дождись его остановки."));
         if(unknownWrite&&Regex.IsMatch(raw,@"\b(?:повтори|ещ[её] раз|продолжи|заново)\b",RI))return "Результат прошлого действия неизвестен. Проверь его и дай новую команду.";
         var answer=await TraceRequest(raw,cancel);
-        if(!StopWord(raw)&&!Controls.Secure(raw)&&!Regex.IsMatch(raw,@"https?://|\b(?:почта|пароль|код|номер карты|отправь|напиши)\b",RI)){
+        if(!BrowserCall.Explicit(raw)&&!StopWord(raw)&&!Controls.Secure(raw)&&!Regex.IsMatch(raw,@"https?://|\b(?:почта|пароль|код|номер карты|отправь|напиши)\b",RI)){
             context=raw[..Math.Min(360,raw.Length)];
             contextUntil=Environment.TickCount64+100000;
         }
@@ -109,7 +109,10 @@ internal sealed partial class Agent
             if(working!=null&&(!working.Alive||working.Sensitive))working=null;
             string folded=Catalog.Key(line);
             if(StopWord(line)||folded is "ненадо" or "забудь" or "отмениэто"){ForgetRequest();return "Отменил.";}
-            if(!Waiting&&Instant(line,DeviceTime?.Invoke()) is {} immediate)return immediate;
+            if(Link.Online&&!BrowserCall.Explicit(line)&&Regex.IsMatch(line,@"^(?:объясни|обьясни|переведи|прочитай|перескажи) (?:простыми словами )?выделен|^найди в статье ",RI))
+            line="в браузере "+line;
+        if(await BrowserCommand(line,cancel) is {} browserStep)return FinishStep(browserStep);
+        if(!Waiting&&Instant(line,DeviceTime?.Invoke()) is {} immediate)return immediate;
         if(!preview&&!prefs.AllowDesktopCommands&&Regex.IsMatch(line,@"^(?:нажми|кликни|подсвети|переключись|запусти|открой|введи|покажи кнопку|покажи где|опиши (?:экран|окно))\b",RI))
             return FinishStep(ActionResult.Block("Команды для окон отключены в настройках."));
         if(!preview&&!guide&&Regex.IsMatch(line,@"^(?:нажми|жми|кликни|запусти|переключись|выключи|перезагрузи|установи громкость|поставь громкость)\b",RI)
@@ -120,6 +123,7 @@ internal sealed partial class Agent
             if(await PreviewButton(Wake.Split(raw)??raw,cancel) is {} showFirst)return showFirst;
             if(await AppSound(line,cancel) is {} level)return FinishStep(level);
         if(await ProjectCommand(line,cancel) is {} projectAnswer)return FinishStep(projectAnswer);
+        if(await MovePrimary(line,cancel) is {} moved)return FinishStep(moved);
         if(await WorkspaceCommand(line,cancel) is {} layoutResult)return layoutResult;
             if(!preview&&!guide&&CapsuleTool(line) is {} capsuleAnswer)return capsuleAnswer;
             if(WaitingMovie&&await CinemaRequest(line,cancel) is {} selectedMovie)return selectedMovie;

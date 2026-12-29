@@ -25,12 +25,14 @@ function choices(items,request){
 async function inspectPage(tab,g,request,summary=false){
   if(g.error)return fail(g.error);
   if(request.mode==='selection'&&!g.flags.selection)return fail('selection');
-  const result=await execute(tab.id,null,{op:'scan',origin:g.origin,session:g.session,selection:request.mode==='selection',hint:clean(request.hint,120),summary});
+  if(['passages','article','question'].includes(request.mode)&&!g.flags.article)return fail('article');
+  if(request.mode==='video'&&!g.flags.video)return fail('video');
+  const result=await execute(tab.id,null,{op:'scan',origin:g.origin,session:g.session,selection:request.mode==='selection',hint:clean(request.hint,220),mode:request.mode||'context',summary});
   scans++;
   if(!result.ok)return result;
   const record={tab:tab.id,win:tab.windowId,origin:g.origin,doc:result.doc,nonce:result.nonce,rev:result.rev,session:g.session};
   known.set(tab.id,record);
-  return {...record,ok:true,scroll:result.scroll,items:choices(result.items||[],request),title:result.title,selection:result.selection};
+  return {...record,ok:true,scroll:result.scroll,items:choices(result.items||[],request),title:result.title,selection:result.selection,text:result.text,position:result.position,seconds:result.seconds};
 }
 async function tabsInScope(tab,g){
   const result=[];
@@ -69,20 +71,19 @@ async function scan(req){
       const now=await chrome.tabs.get(tab.id).catch(()=>null);
       if(data.ok&&now?.url===tab.url&&(await inspect(now)).session===grant.session)pages.push(data);
     }
-    const best=[],seen=new Set();
+    const best=new Map();
     for(const page of pages){
       for(const row of SkyRules.rank(page.items,'product',req.hint,req.limit)){
         const key=row.url.replace(/[?#].*/,'');
-        if(!row.price||seen.has(key))continue;
-        seen.add(key);
-        best.push({label:clean(row.label,88)+' · '+new URL(page.origin).hostname,price:row.price,role:'offer',ref:crypto.randomUUID()});
+        if(!row.price||best.has(key)&&best.get(key).price<=row.price)continue;
+        best.set(key,{label:clean(row.label,88)+' · '+new URL(page.origin).hostname,price:row.price,role:'offer',ref:crypto.randomUUID()});
       }
     }
-    a.items=best.sort((x,y)=>x.price-y.price).slice(0,8);
+    a.items=[...best.values()].sort((x,y)=>x.price-y.price).slice(0,8);
   }
   if(!await unchanged(t,g,started))return fail('stale');
   active=a;
-  return {ok:true,page:{...stamp(a),title:a.title||'',items:a.items.map(describe),selection:a.selection||'',flags:a.flags}};
+  return {ok:true,page:{...stamp(a),title:a.title||'',items:a.items.map(describe),selection:a.selection||'',flags:a.flags,text:a.text||'',position:a.position||''}};
 }
 async function validate(a,op,extra={}){
   if(!a||suspended||Date.now()>a.until||epoch!==a.epoch||active!==a)return fail('stale');
@@ -90,9 +91,10 @@ async function validate(a,op,extra={}){
   if(g.error)return fail(g.error);
   if(a.tab!==t.id||a.win!==t.windowId||a.origin!==g.origin||a.session!==g.session||a.url!==t.url||
     a!==active||a.epoch!==epoch||suspended)return fail('stale');
+  if(mediaOps.has(op)&&!g.flags.video)return fail('video');
   if(['draft','filter'].includes(op)&&!g.flags.fields)return fail('fields');
-  if(!['show','mark','restore','draft','filter','clean'].includes(op)&&!g.flags.actions)return fail('actions');
-  return execute(a.tab,a.doc,{origin:a.origin,op:op==='open'||op==='new'?'link':
+  if(!mediaOps.has(op)&&!['show','mark','restore','draft','filter','clean'].includes(op)&&!g.flags.actions)return fail('actions');
+  return execute(a.tab,a.doc,{origin:a.origin,op:mediaOps.has(op)&&op!=='videoMark'?'video':op==='open'||op==='new'?'link':
     ['show','draft','filter','expand'].includes(op)||op==='restore'&&extra.y!==undefined?op:'guard',
     session:a.session,nonce:a.nonce,rev:a.rev,...extra});
 }
@@ -125,6 +127,25 @@ async function commit(req){
   if(!dirtyMatch(req,a))return fail('stale');
   const item=a.items.find(x=>x.ref===req.ref);
   if(['open','new','show','draft','filter','switch','expand'].includes(op)&&!item)return fail('stale');
+  if(mediaOps.has(op)){
+    if(!a.position||!a.flags.video)return fail('video');
+    if(op==='videoMark'){
+      const checked=await validate(a,op);
+      if(!checked.ok)return checked;
+      const url=cleanLink(a.url);
+      if(!url)return fail('protected');
+      await chrome.storage.session.set({['video:'+a.tab]:{origin:a.origin,url,seconds:a.seconds}});
+      invalidate();return {ok:true,check:op,text:a.position};
+    }
+    let value=req.value;
+    if(op==='resumePoint'){
+      const mark=await getTemp('video:'+a.tab);
+      if(!mark||mark.origin!==a.origin||mark.url!==cleanLink(a.url))return fail('noMark');
+      value=mark.seconds;
+    }
+    const result=await validate(a,op,{value,action:op});
+    invalidate();return result.ok?{ok:true,check:op,text:result.position}:result;
+  }
   const checked=await validate(a,op,{value:clean(req.value,501),ref:req.ref||''});
   if(!checked.ok)return checked;
   if(['show','draft','filter','expand'].includes(op)){

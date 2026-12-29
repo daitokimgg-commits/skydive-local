@@ -39,6 +39,8 @@ const SkyRules = (() => {
     ['product',['www.ebay.com'],'/sch/i.html','_nkw'],
     ['product',['www.amazon.com'],'/s','k'],
     ['product',['www.bestbuy.com'],'/site/searchpage.jsp','st'],
+    ['product',['www.chitai-gorod.ru'],'/search','phrase'],
+    ['product',['www.ikea.com'],'/us/en/search/','q'],
     ['product',['www.lego.com'],'/en-us/search','q'],
     ['product',['store.steampowered.com'],'/search/','term'],
     ['film',['www.kinopoisk.ru','kinopoisk.ru'],'/index.php','kp_query'],

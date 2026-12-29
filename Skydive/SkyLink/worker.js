@@ -1,8 +1,8 @@
 'use strict';
-importScripts('rules.js','ranker.js','page.js','access.js','commands.js');
+importScripts('rules.js','ranker.js','page.js','access.js','commands.js','reader.js');
 let busyId='',recent=new Set();
-const nativeActions=new Set(['switch','reload','search','open','new','back','draft','filter','expand','show','mark','restore']);
-const modes=new Set(['context','links','selection','results','controls','compare','guard','tabs','mark','restore','find']);
+const nativeActions=new Set([...mediaOps,'switch','reload','search','open','new','back','draft','filter','expand','show','mark','restore']);
+const modes=new Set(['context','article','passages','question','video','links','selection','results','controls','compare','guard','tabs','mark','restore','find']);
 async function routeNative(msg,p){
   const id=msg.id;
   if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id))return;
@@ -16,6 +16,11 @@ async function routeNative(msg,p){
     let result=fail('blocked');
     if(msg.op==='ping')result={ok:true,check:'pong'};
     else if(suspended||paused||await getLocal('paused'))result=fail('paused');
+    else if(msg.op==='verify'){
+      const tab=await currentTab(),permission=await inspect(tab);
+      if(!active||active.token!==msg.token||active.epoch!==epoch||active.tab!==tab?.id||active.url!==tab?.url||permission.error||permission.session!==active.session)result=fail('stale');
+      else result=await execute(active.tab,active.doc,{op:'guard',origin:active.origin,session:active.session,nonce:active.nonce,rev:active.rev});
+    }
     else if(msg.op==='scan'&&modes.has(msg.mode))result=await scan(msg);
     else if(msg.op==='commit'&&nativeActions.has(msg.action)){
       if(active)active.until=Math.min(active.until,msg.until);
@@ -29,7 +34,7 @@ async function ui(msg){
   const tab=await currentTab(), info=await inspect(tab);
   if(msg.type==='view'){
     const sites=await getLocal('sites')||{};
-    return {ok:true,tab:tab?.id,origin:info.origin||'',access:info.error||'ready',
+    return {ok:true,tab:tab?.id,window:tab?.windowId,origin:info.origin||'',access:info.error||'ready',
       allowed:!!info.flags,permanent:!!info.permanent,flags:info.flags||traits(),online,paused,core,
       version:VERSION,profile:await profile(),sites:Object.keys(sites),count:scans,
       link:tab&&!info.error?cleanLink(tab.url):'',hasMark:!!tab&&!!(await getTemp('mark:'+tab.id))};
@@ -65,6 +70,7 @@ async function ui(msg){
     if(result.ok){connect();await refreshState(false);}
     return result;
   }
+  if(msg.type==='read'||msg.type==='tool')return useReader(msg,tab,info);
   if(msg.type!=='quick'||info.error)return fail(info.error||'blocked');
   if(busyId)return fail('busy');
   busyId='popup';
@@ -94,7 +100,7 @@ chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
     if(active?.tab===r.tab&&active.nonce===r.nonce){invalidate();signal('changed');}
     respond({ok:true});return;
   }
-  if(sender.url!==chrome.runtime.getURL('popup.html'))return;
+  if(!['popup.html','panel.html'].some(p=>sender.url===chrome.runtime.getURL(p)))return;
   ui(msg).then(respond,()=>respond(fail('unavailable')));
   return true;
 });

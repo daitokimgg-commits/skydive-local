@@ -10,7 +10,9 @@
     "activeTab",
     "scripting",
     "nativeMessaging",
-    "storage"
+    "storage",
+    "sidePanel",
+    "contextMenus"
   ],
   "optional_host_permissions": [
     "https://*/*"
@@ -33,5 +35,8 @@
     "32": "icons/sky-32.png",
     "48": "icons/sky-48.png",
     "128": "icons/sky-128.png"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
   }
 }

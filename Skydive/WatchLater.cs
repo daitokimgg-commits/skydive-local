@@ -12,7 +12,7 @@ internal sealed partial class Agent
         var next=Saved.Where(f=>Cinema.Key(f.Name)!=Cinema.Key(film.Name)).ToList();
         if(!existed)next.Insert(0,new(film.Name,film.Anime));
         if(next.Count>120)throw new InvalidOperationException("Сначала освободи место в закладках.");
-        Paths.Save("watch-later.json",next);saved=next;return !existed;
+        Paths.Save("watch-later.json",next);saved=next;ShelfChanged?.Invoke();return !existed;
     }
     string ShowSaved(bool more=false){
         if(Saved.Count==0){ForgetMovies();return "Пока нет фильмов на потом. Нажми закладку в подборке или скажи «отложи фильм Начало».";}

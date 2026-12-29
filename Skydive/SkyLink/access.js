@@ -7,7 +7,7 @@ let port,online=false,core='',connecting=false,heartbeat,epoch=0,active,known=ne
 let lastChange=0,focusTimer;
 const onceKey=id=>'once:'+id;
 function traits(flags) {
-  return {selection:flags?.selection===true,actions:flags?.actions===true,fields:flags?.fields===true};
+  return {selection:flags?.selection===true,actions:flags?.actions===true,fields:flags?.fields===true,article:flags?.article===true,video:flags?.video===true};
 }
 const getLocal=async k=>(await chrome.storage.local.get(k))[k];
 const getTemp=async k=>(await chrome.storage.session.get(k))[k];
@@ -65,6 +65,7 @@ async function purge(origin,removeGrant=true){
 }
 function invalidate(){
   epoch++;active=undefined;
+  if(typeof readerJob!=='undefined'&&readerJob){post({type:'cancelRead',id:readerJob.id});finishReader({id:readerJob.id,ok:false,code:'stale'});}
 }
 async function detach(r){
   known.delete(r.tab);
@@ -85,6 +86,7 @@ function signal(code){
 let lastOrigin='';
 function closeBridge(){
   online=false;
+  if(typeof readerJob!=='undefined'&&readerJob)finishReader({id:readerJob.id,ok:false,code:'offline'});
   const old=port;
   port=undefined;
   if(old)try{old.disconnect();}catch{}
@@ -92,7 +94,7 @@ function closeBridge(){
 }
 function connect(){
   if(port||connecting||paused)return;
-  connecting=true;
+  connecting=true;lastAttempt=Date.now();
   try{
     const p=chrome.runtime.connectNative(HOST);
     port=p;
@@ -103,6 +105,7 @@ function connect(){
     });
     p.onMessage.addListener(msg=>{
       if(port!==p||msg?.v!==1)return;
+      if(msg.type==='answer'){finishReader(msg);return;}
       if(msg.type==='welcome'){
         suspended=false;online=true;core=clean(msg.version,18);clearTimeout(heartbeat);
         refreshState(false);
@@ -115,7 +118,8 @@ function connect(){
     profile().then(name=>{if(port===p)post({type:'hello',version:VERSION,profile:name,client:/Edg\//.test(navigator.userAgent)?'Edge':'Chrome'});});
   }catch{closeBridge();}finally{connecting=false;}
 }
-let suspended=false;
+let suspended=false,lastAttempt=0;
+function allowReconnect(){return Date.now()-lastAttempt>60000;}
 function updateBadge(code){
   const good=code==='ready',stop=code==='paused';
   chrome.action.setBadgeBackgroundColor({color:good?'#00786D':stop?'#9A681D':'#464F65'}).catch(()=>{});
@@ -129,7 +133,7 @@ async function refreshState(reconnect){
     if(token!==lastChange)return;
     const code=paused||suspended?'paused':info.error||'ready';
     lastOrigin=info.flags?info.origin:'';
-    if(reconnect&&code==='ready'&&!port)connect();
+    if((reconnect||info.permanent&&allowReconnect())&&code==='ready'&&!port)connect();
     signal(code);updateBadge(online||code!=='ready'?code:'offline');
   }catch{updateBadge('offline');}
 }
@@ -153,11 +157,11 @@ chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{
 chrome.tabs.onRemoved.addListener(id=>{
   if(active?.tab===id)invalidate();
   known.delete(id);
-  chrome.storage.session.remove([onceKey(id),'mark:'+id,'prior:'+id]);
+  chrome.storage.session.remove([onceKey(id),'mark:'+id,'prior:'+id,'video:'+id]);
 });
 chrome.tabs.onReplaced.addListener((added,removed)=>{
   invalidate();known.delete(removed);
-  chrome.storage.session.remove([onceKey(removed),'mark:'+removed,'prior:'+removed]);
+  chrome.storage.session.remove([onceKey(removed),'mark:'+removed,'prior:'+removed,'video:'+removed]);
 });
 chrome.permissions.onRemoved.addListener(async change=>{
   if(!change.origins?.length)return;

@@ -1,6 +1,6 @@
 namespace Skydive;
 
-internal enum SkyOperation { OpenApp, FindFile, SwitchWindow, Volume, ShowButton, InvokeButton, ReadProject, Navigate, CopyProject, UndoProjectCopy, OpenProject, AppVolume }
+internal enum SkyOperation { OpenApp, FindFile, SwitchWindow, Volume, ShowButton, InvokeButton, ReadProject, Navigate, CopyProject, UndoProjectCopy, OpenProject, AppVolume, SkyLink, PrimaryMonitor }
 internal enum RiskClass { Read, LocalWrite, ExternalWrite, Destructive, Paid, Sensitive }
 internal enum ActionSource { User, Model, Web, Document, Notification, Extension }
 internal enum StepStatus { Planning, Running, Verifying, Completed, Blocked, Cancelled, Unknown }
@@ -38,7 +38,7 @@ internal static class PolicyEngine
         if(!connected||r.Deadline<=DateTimeOffset.UtcNow||r.Target!=now||r.Source!=ActionSource.User||
             string.IsNullOrWhiteSpace(now.Key)||string.IsNullOrWhiteSpace(r.Argument)||string.IsNullOrWhiteSpace(r.Original))return false;
         if(r.Risk is not (RiskClass.Read or RiskClass.LocalWrite))return false;
-        if(r.Risk==RiskClass.LocalWrite&&r.Operation!=SkyOperation.UndoProjectCopy&&!Direct(r.Original))return false;
+        if(r.Risk==RiskClass.LocalWrite&&r.Operation!=SkyOperation.UndoProjectCopy&&!Direct(r.Original)&&!(r.Operation==SkyOperation.SkyLink&&BrowserCall.IsBookmark(r.Original)))return false;
         string original=r.Original.Trim().TrimEnd('!','.').Trim();
         if(!original.Contains(r.Argument,StringComparison.OrdinalIgnoreCase))return false;
         bool Named(string verbs)=>Regex.IsMatch(original,@"^(?:"+verbs+@")\s+"+Regex.Escape(r.Argument)+"$",Language.I);
@@ -51,6 +51,9 @@ internal static class PolicyEngine
                 original==r.Argument&&ProjectReference.Permitted(original,now.Element),
             SkyOperation.OpenApp=>now.Provider=="apps"&&r.Risk==RiskClass.LocalWrite&&Named(@"(?:открой|запусти)(?: приложение| программу)?"),
             SkyOperation.SwitchWindow=>now.Provider=="windows"&&now.Pid>0&&now.Window!=0&&r.Risk==RiskClass.LocalWrite&&Named(@"(?:переключись на(?: окно)?|перейди в окно)"),
+            SkyOperation.PrimaryMonitor=>r.Risk==RiskClass.LocalWrite&&now.Provider=="windows"&&now.Pid>0&&now.Window!=0&&
+                now.Element!=""&&r.Argument==r.Original&&Agent.MoveName(r.Original)!=null,
+            SkyOperation.SkyLink=>BrowserCall.Permit(r,now),
             SkyOperation.AppVolume=>now.Provider=="audio-app"&&now.Pid>0&&now.Element.Length>0&&AppLevel.Parse(original) is {} level&&
                 level.App==r.Argument&&level.Percent is not >100&&r.Risk==(level.Percent==null?RiskClass.Read:RiskClass.LocalWrite),
             SkyOperation.Volume=>now.Provider=="audio"&&Device.Parse(original) is {Kind:"volume"} cmd&&r.Argument==original&&

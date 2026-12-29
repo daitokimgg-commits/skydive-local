@@ -87,6 +87,103 @@ async function skyPage(msg) {
     }catch{return '';}
   };
   const stamp=()=>({nonce:store.nonce,rev:store.rev});
+
+  // Articles are read only in response to an explicit request. Do not retain paragraphs in storage.
+  if(msg.op==='scan'&&['article','question','passages'].includes(msg.mode)){
+    const root=document.querySelector('article,main,[role=main],.mw-parser-output')||document.body;
+    const blocks=root.querySelectorAll('p,h1,h2,h3,h4,li,blockquote,dd,pre');
+    const words=s=>(plain(s,1400).toLowerCase().replaceAll('ё','е').match(/[\p{L}\d]{2,}/gu)||[])
+      .filter(x=>!['как','какой','это','что','почему','для','ли','на','об','из','не','или','чем','этой','этот','где','мне','когда','кто','the','is','and','of','to'].includes(x))
+      .map(x=>x.length>=6?x.replace(/(?:иями|ами|ого|ему|ыми|его|ом|ов|ия|ий|ая|ет|ах|ую|ые|ый|ы|а|у|е|и|я|о)$/u,''):x);
+    const needle=plain(msg.hint,220).toLowerCase().replaceAll('ё','е');
+    const terms=[...new Set(words(needle))];
+    const rows=[],seen=new Set();
+    let heading='';
+    for(let i=0;i<Math.min(4500,blocks.length);i++){
+      const e=blocks[i];
+      if(e.closest('nav,aside,footer,form,dialog,script,style,[role=button],[role=navigation],[role=dialog],[contenteditable],[data-sensitive],[data-private],[aria-hidden=true]')||
+         e.matches('li,blockquote')&&e.querySelector('p,li')||!visible(e))continue;
+      const full=text(e.innerText,6000);
+      if(!full||seen.has(full))continue;
+      seen.add(full);
+      const isHead=/^H[1-4]$/.test(e.tagName);
+      if(isHead)heading=full.slice(0,100);
+      if(!isHead&&full.length<8)continue;
+      const normalized=full.toLowerCase().replaceAll('ё','е');
+      const set=new Set(words(full)),ht=new Set(words(heading));
+      let score=terms.reduce((s,t)=>s+(set.has(t)?3:0)+(ht.has(t)?0.4:0),0);
+      const at=needle?normalized.indexOf(needle):-1;
+      if(at>=0)score+=12;
+      if(!isHead&&score>0)score+=.6;
+      const offset=at>58?at-58:0;
+      const excerpt=(offset?'…':'')+full.slice(offset,offset+198)+(full.length>offset+198?'…':'');
+      rows.push({e,full,heading,excerpt,score,i,isHead});
+    }
+    if(!rows.length)return err('empty');
+    const best=rows.filter(x=>x.score>=1).sort((a,b)=>b.score-a.score);
+    if(msg.mode==='passages'){
+      if(!best.length)return err('notFound');
+      store.map.clear();
+      const items=best.slice(0,12).map(row=>{
+        const ref=crypto.randomUUID();
+        store.map.set(ref,{e:row.e,role:'paragraph',full:row.full});
+        return {ref,role:'paragraph',label:row.excerpt};
+      });
+      return {ok:true,...stamp(),items,title:text(document.title,120)};
+    }
+    const selected=new Set();
+    if(msg.mode==='question'&&best.length){
+      for(const row of best.slice(0,5)){
+        const n=rows.indexOf(row);
+        selected.add(row);
+        if(rows[n+1])selected.add(rows[n+1]);
+      }
+    }else{
+      const body=rows.filter(r=>!r.isHead),count=Math.min(16,body.length);
+      for(let i=0;i<count;i++)selected.add(body[Math.round(i*(body.length-1)/Math.max(count-1,1))]);
+    }
+    const ordered=[...selected].sort((a,b)=>a.i-b.i);
+    if(!ordered.length)return err('empty');
+    const cap=Math.floor(5000/ordered.length);
+    const source=ordered.map(r=>(r.heading&&r.heading!==r.full?r.heading+' · ':'')+r.full.slice(0,cap)).map(t=>t.slice(0,cap+15)).join('\n');
+    return {ok:true,...stamp(),text:source.slice(0,5500),title:text(document.title,120)};
+  }
+  if(msg.op==='show'&&store.map.get(msg.ref)?.role==='paragraph'){
+    const {e,full}=store.map.get(msg.ref);
+    if(store.rev!==msg.rev||store.nonce!==msg.nonce||!visible(e)||text(e.innerText,6000)!==full)return err('stale');
+    e.scrollIntoView({block:'center',behavior:'instant'});
+    if(!visible(e,true))return err('covered');
+    e.animate([{backgroundColor:'#08a1ff60',outline:'2px solid #309bec'},{backgroundColor:'#08a1ff20',outline:'2px solid #68d2ff'}],{iterations:5,direction:'alternate',duration:800});
+    return {ok:true,check:'visible'};
+  }
+  if(msg.mode==='video'||msg.op==='video'){
+    const candidates=[...document.querySelectorAll('video')].filter(e=>visible(e)&&e.readyState>=1&&e.clientWidth>=140&&e.clientHeight>=80);
+    if(candidates.length!==1)return err(candidates.length?'ambiguous':'noVideo');
+    const v=candidates[0];
+    if(v.closest('.ad-showing,.ad-interrupting,[data-ad=true]'))return err('restricted');
+    const clock=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(n=>String(n).padStart(2,'0')).join(':');
+    const info=()=>({position:clock(v.currentTime)+' · '+v.playbackRate+'× · '+(v.paused?'пауза':'идёт'),seconds:Math.floor(v.currentTime)});
+    if(msg.op==='scan'){
+      store.media={element:v,src:v.currentSrc};
+      return {ok:true,...stamp(),title:text(document.title,120),...info()};
+    }
+    if(store.rev!==msg.rev||store.nonce!==msg.nonce||store.media?.element!==v||store.media.src!==v.currentSrc)return err('stale');
+    const number=Number(msg.value);
+    const cmd=msg.action;
+    if(cmd==='pauseVideo')v.pause();
+    else if(cmd==='playVideo'){
+      try{await Promise.race([v.play(),new Promise((_,no)=>setTimeout(no,1900))]);}catch{return err('play');}
+    }else if(cmd==='rate'&&[.5,.75,1,1.25,1.5,1.75,2].includes(number))v.playbackRate=number;
+    else if(cmd==='seek'&&Number.isFinite(number)&&Math.abs(number)<=600&&Number.isFinite(v.duration)){
+      store.expect=Math.min(Math.max(0,v.duration-.1),Math.max(0,v.currentTime+number));v.currentTime=store.expect;
+    }else if(cmd==='resumePoint'&&Number.isFinite(number)&&number>=0&&number<v.duration){
+      store.expect=number;v.currentTime=number;
+    }else return err('blocked');
+    await new Promise(resolve=>setTimeout(resolve,200));
+    const gate=walls();if(gate)return err(gate);
+    const confirmed=cmd==='pauseVideo'?v.paused:cmd==='playVideo'?!v.paused:cmd==='rate'?v.playbackRate===number:Math.abs(v.currentTime-store.expect)<2;
+    return confirmed&&visible(v)&&store.media.src===v.currentSrc?{ok:true,check:cmd,...info()}:err('unknown');
+  }
   if(msg.op==='scan'){
     if(msg.selection){
       const s=getSelection(),a=document.activeElement;
@@ -94,7 +191,8 @@ async function skyPage(msg) {
       const r=s.getRangeAt(0),ancestor=r.commonAncestorContainer,el=ancestor.nodeType===1?ancestor:ancestor.parentElement;
       if(!el||el.closest('input,textarea,[contenteditable=true],form,[data-private],[data-sensitive]')||
          [...document.querySelectorAll(excluded+',form,[contenteditable=true]')].some(e=>r.intersectsNode(e)))return err('protected');
-      const selection=text(s.toString(),1200);
+      if(s.toString().length>3200)return err('long');
+      const selection=text(s.toString(),3200);
       if(!selection)return err('protected');
       return {ok:true,...stamp(),selection};
     }
@@ -111,7 +209,17 @@ async function skyPage(msg) {
       const url=r==='link'?link(e):'';
       if(r==='link'&&!url)continue;
       const parent=r==='link'?e.closest('article,li,[data-product-id],[data-sku],[data-item-id],[data-widget="searchResultsV2"] > div > div,[class*=product-card],[class*=productCard],[class*=product-item],[class*=result-item],[class*=search-result],[class*=movie-card]'):null;
-      const detail=parent&&parent.innerText?.length<600?text(parent.innerText,280):'';
+      let detail='';
+      if(parent&&parent.innerText?.length<600){
+        const walk=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT);
+        const pieces=[];let node;
+        while((node=walk.nextNode())&&pieces.length<60){
+          const el=node.parentElement;
+          if(node.nodeValue.trim()&&el&&!el.closest('s,del,script,style,[hidden],[aria-hidden=true]')&&visible(el))pieces.push(node.nodeValue.trim());
+        }
+        const combined=pieces.join(' ');
+        detail=combined.length<=280?text(combined,280):'';
+      }
       const box=e.getBoundingClientRect();
       let weight=(box.top<innerHeight&&box.bottom>0?1:0)+(e.closest('main,[role=main]')?2:0)-(e.closest('header,footer,nav,aside')?3:0);
       if(query&&name.toLowerCase().includes(query))weight+=100;

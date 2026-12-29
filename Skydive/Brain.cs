@@ -8,6 +8,7 @@ namespace Skydive;
 
 internal sealed class Brain
 {
+    internal bool DiagnosticCpuOnly;
     internal const string Chat="qwen3.5:4b", Vision="qwen3-vl:4b-instruct";
     static readonly HttpClient http=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false})
         {BaseAddress=NetworkPolicy.Ollama,Timeout=TimeSpan.FromSeconds(55)};
@@ -108,6 +109,7 @@ internal sealed class Brain
             ["options"]=new{num_ctx=4096,num_predict=limit,temperature=json?0:.35},
             ["messages"]=new object[]{new{role="system",content=system},msg}
         };
+        if(DiagnosticCpuOnly){body["keep_alive"]="1m";body["options"]=new{num_ctx=4096,num_predict=Math.Min(limit,240),temperature=0,num_thread=2,num_gpu=0};}
         if(json)body["format"]="json";
         using var post=new HttpRequestMessage(HttpMethod.Post,"api/chat"){Content=JsonContent.Create(body)};
         using var result=await SendLocal(post,cancel);

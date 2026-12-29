@@ -17,6 +17,7 @@ const errors={
   profile:'Введи имя без специальных символов.',unknown:'Сайт не подтвердил результат. Проверь страницу.'
 };
 let state;
+$('panel').onclick=()=>chrome.sidePanel.open({windowId:state.window}).then(()=>window.close(),()=>note('Открой боковую панель Sky Link в меню браузера.',true));
 function note(message,problem=false){
   $('message').hidden=!message;$('message').dataset.error=problem?'yes':'no';$('message').textContent=message||'';
 }
@@ -48,7 +49,7 @@ async function render(){
   $('revoke').hidden=!v.allowed;
   $('restore').disabled=!v.hasMark;
   $('copy').disabled=!v.link;
-  for(const key of ['selection','actions','fields'])$(key).checked=!!v.flags[key];
+  for(const key of ['selection','actions','fields','article','video'])$(key).checked=!!v.flags[key];
   $('profile').value=v.profile;
   $('sites').replaceChildren();
   for(const origin of v.sites){
@@ -61,7 +62,7 @@ async function render(){
   $('hint').textContent=available?'Скажи «Скай, покажи ссылки в браузере»':'Sky работает только с разрешёнными сайтами.';
 }
 async function grant(permanent){
-  const flags=Object.fromEntries(['selection','actions','fields'].map(k=>[k,$(k).checked]));
+  const flags=Object.fromEntries(['selection','actions','fields','article','video'].map(k=>[k,$(k).checked]));
   const {origin,tab}=state;
   if(permanent&&!state.permanent){
     try{

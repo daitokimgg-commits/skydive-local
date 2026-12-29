@@ -12,6 +12,7 @@ internal sealed partial class Agent
     internal readonly MediaHub Media=new();
     internal Action RevealPlayer=()=>{};
     internal readonly Brain Model=new();
+    internal readonly LinkBridge Link;
     private readonly Settings prefs;
     private readonly SkyPointer pointer;
     internal Func<Point> Origin=()=>new Point(30,40);
@@ -26,7 +27,7 @@ internal sealed partial class Agent
     private bool preview=>mode==WorkMode.Preview;
     private bool guide=>mode==WorkMode.Guide;
     private string history="";
-    internal Agent(Settings prefs,SkyPointer pointer){this.prefs=prefs;this.pointer=pointer;Apps.Learned=prefs.AppNames??=new();}
+    internal Agent(Settings prefs,SkyPointer pointer){Link=new LinkBridge(Model);this.prefs=prefs;this.pointer=pointer;Apps.Learned=prefs.AppNames??=new();}
     private static readonly Regex split=new(@"\s*(?:;|,?\s+(?:а\s+)?(?:потом|затем|далее|после этого)\s+|,?\s+и\s+|,\s*)(?=(?:откро[йи]|запусти|включи|нажми|кликни|выбери|прокрути|введи|напечатай|напиши|набери|покажи|нарисуй|найди|перейди|сверни|разверни|скажи|напомни|посчитай|набери|вставь)\b)",RegexOptions.IgnoreCase|RegexOptions.Compiled);
     internal static string Clean(string raw)
     {

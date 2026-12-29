@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sky Link · Помощник</title>
+  <link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="panel.css">
+  <script defer src="panel.js"></script>
+</head>
+<body>
+<header>
+  <img src="icons/sky-48.png" width="36" height="36" alt="">
+  <div class="grow"><h1>Sky Link</h1><span id="host">Подключаюсь…</span></div>
+  <button class="link" id="clear" title="Очистить текущий диалог">Очистить</button>
+</header>
+<nav aria-label="Разделы">
+  <button data-section="chat" aria-pressed="true">Чат</button>
+  <button data-section="watch">Видео</button>
+  <button data-section="work">Дела</button>
+  <button data-section="calc">Цена</button>
+</nav>
+<div id="access" hidden>
+  <strong id="grantText">Нужен доступ к странице</strong>
+  <p>На этой вкладке Sky сможет читать статью, выделение и управлять плеером по твоей команде. Доступ до закрытия вкладки.</p>
+  <button id="grant" class="primary">Для этой вкладки</button>
+</div>
+<main id="chat">
+  <div class="row switches">
+    <button id="whole" aria-pressed="true">Статья</button>
+    <button id="part" aria-pressed="false">Выделение</button>
+    <button class="link" id="forget">Отозвать</button>
+  </div>
+  <section id="stream" role="log" aria-live="polite" aria-label="Сообщения"></section>
+  <div id="composer">
+    <div class="tools">
+      <button data-op="summary">Суть</button>
+      <button data-op="explain">Объяснить проще</button>
+      <button data-op="translate">Перевод</button>
+    </div>
+    <div class="row" id="languages" hidden>
+      <label for="language">Перевести на</label>
+      <select id="language"><option>русский</option><option>английский</option><option>немецкий</option><option>французский</option><option>испанский</option><option>итальянский</option><option>португальский</option><option>китайский</option><option>японский</option><option>корейский</option><option>украинский</option></select>
+    </div>
+    <form id="ask">
+      <textarea maxlength="320" id="question" placeholder="Что нужно найти или объяснить?" aria-label="Вопрос или фраза"></textarea>
+      <div class="row">
+        <button type="button" class="secondary" id="find">Найти в статье</button>
+        <button id="send" class="primary">Спросить ↑</button>
+      </div>
+    </form>
+    <footer>Текст обрабатывается локально. Для длинной статьи Sky выбирает фрагменты из разных разделов.</footer>
+  </div>
+</main>
+<main id="watch" hidden>
+  <h2>Плеер на странице</h2>
+  <p>Для YouTube и сайтов с одним доступным HTML5-видео.</p>
+  <div class="site" id="clock">Узнай позицию и скорость</div>
+  <div class="grid">
+    <button data-op="playVideo">▶ Воспроизвести</button><button data-op="pauseVideo">Ⅱ Пауза</button>
+    <button data-op="seek" data-value="-15">−15 секунд</button><button data-op="seek" data-value="15">+15 секунд</button>
+  </div>
+  <div class="row"><button data-op="video">Позиция</button><label for="speed">Скорость</label>
+    <select id="speed"><option>.5</option><option>.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select>
+  </div>
+  <div class="grid"><button data-op="videoMark">Запомнить</button><button data-op="resumePoint">К отметке</button></div>
+  <button class="primary" data-op="timeLink">Ссылка YouTube с таймкодом</button>
+  <p>Метка действует в этой вкладке до её закрытия.</p>
+</main>
+<main id="work" hidden>
+  <h2>Мои дела</h2>
+  <p>Только на этом устройстве. После закрытия вкладки дела остаются в профиле. Удали ненужные строки кнопкой ×.</p>
+  <form class="row" id="addTask"><input id="task" maxlength="360" placeholder="Новое дело" required aria-label="Новое дело"><button class="primary">Добавить</button></form>
+  <button data-op="clip">Из выделения со ссылкой</button>
+  <div id="tasks"></div>
+  <h2>Для работы и учёбы</h2>
+  <p>Собери заголовки и ссылки из разрешённых вкладок этого окна.</p>
+  <button class="secondary" data-op="sources">Собрать источники</button>
+</main>
+<main id="calc" hidden>
+  <h2>Стоимость покупки</h2>
+  <p>Цена упаковки с учётом скидки и доставки. Все расчёты остаются здесь.</p>
+  <form id="purchase">
+    <label>Цена, ₽<input type="number" step=".01" min="0" max="999999999" id="price" placeholder="1 500" required></label>
+    <label>Скидка, %<input type="number" step=".01" min="0" max="100" id="discount" value="0" required></label>
+    <label>Доставка, ₽<input type="number" step=".01" min="0" max="9999999" id="delivery" value="0" required></label>
+    <label>Штук в упаковке<input type="number" min="1" max="99999" id="units" value="1" required></label>
+    <output id="total" class="site" aria-live="polite">Введи цену</output>
+  </form>
+</main>
+<aside id="notice" role="status" hidden></aside>
+</body>
+</html>

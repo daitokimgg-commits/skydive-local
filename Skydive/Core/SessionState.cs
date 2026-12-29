@@ -41,6 +41,7 @@ internal sealed partial class Controller
         bool pause=sessionLocked||suspended||disconnected;
         if(Settings.SessionPaused==pause)return;
         Settings.SessionPaused=pause;
+        Agent.Link.Suspend(pause);
         if(pause)
         {
             desktopEvents?.Track(0,false);

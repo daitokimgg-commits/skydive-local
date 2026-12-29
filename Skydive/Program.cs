@@ -4,6 +4,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if(args.Any(x=>x.StartsWith("chrome-extension:",StringComparison.OrdinalIgnoreCase)))return LinkHost.Run(args);
         if(args.Length==1&&args[0]=="--test-fields")return Diagnostics.TestFields();
         if (args.Length==1 && args[0]=="--test-icons")return Diagnostics.IconWindow();
         if (args.Length==1 && args[0]=="--test-chat")return Diagnostics.ChatWindow();
@@ -18,12 +19,30 @@ internal static class Program
         }
         Environment.CurrentDirectory=AppContext.BaseDirectory;
         Paths.Trial=args.Contains("--trial")||File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"));
-        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.4.0");
-        string suffix=Paths.Trial?".Trial.34":".v2";
+        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.0");
+        string suffix=Paths.Trial?".Trial.35":".v2";
         Directory.CreateDirectory(Paths.Home);
+        if(args.Length==1&&args[0] is "--enable-sky-link" or "--disable-sky-link" or "--check-sky-link"){
+            try{
+                if(args[0]=="--enable-sky-link")LinkHost.Register();
+                if(args[0]=="--disable-sky-link")LinkHost.Unregister();
+                return LinkHost.Registered==(args[0]!="--disable-sky-link")?0:4;
+            }catch{return 3;}
+        }
         if(args.Contains("--prepare-media"))return MediaTools.Setup();
         if(args.Contains("--prepare-art"))return ModelSetup.Run(true);
         if(args.Contains("--prepare-models"))return ModelSetup.Run();
+        if(Paths.Trial&&args.Contains("--link-browser")){
+            var browser=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"..","Browser","chrome.exe"));
+            if(File.Exists(browser)&&LinkHost.Registered){
+                var spec=new ProcessStartInfo(browser){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(browser)!};
+                spec.ArgumentList.Add("--user-data-dir="+Paths.Data("BrowserProfile"));
+                spec.ArgumentList.Add("--load-extension="+LinkHost.Extension);
+                spec.ArgumentList.Add("--no-first-run");spec.ArgumentList.Add("--no-default-browser-check");
+                spec.ArgumentList.Add("chrome://newtab/");
+                try{Process.Start(spec)?.Dispose();}catch(Exception e){Paths.Log("link-browser",e);}
+            }
+        }
         var ui=new System.Windows.Application{ShutdownMode=System.Windows.ShutdownMode.OnExplicitShutdown};
         using var owner=new Mutex(true,@"Local\Skydive.Local"+suffix,out bool primary);
         using var show=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Skydive.Show"+suffix);

@@ -119,6 +119,7 @@ internal sealed partial class Controller:IDisposable
             if(!registered||!talkRegistered)Studio.Hotkeys.Text=(registered?"Ctrl + Shift + Пробел — открыть. ":"Открывай через ярлык. ")+(talkRegistered?"Ctrl + Alt + Пробел — говорить.":"Комбинация речи занята. Используй кнопку микрофона.");
             RegisterDictation();
             desktopEvents=new DesktopEvents();BeginSessionEvents();
+        if(LinkHost.Registered)Agent.Link.Start();
             if(Settings.ProjectConnected&&Settings.AllowFileSearch)Agent.Project.Restore();
             tray.Icon=icon;tray.Text="Skydive Local";
             tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();else if(e.Button==Forms.MouseButtons.Right)ShowMenu();};
@@ -457,7 +458,7 @@ internal sealed partial class Controller:IDisposable
     internal void Quit(){Studio.ClosingNow=true;Stop();Application.Current.Shutdown();}
     public void Dispose()
     {
-        if(disposed)return;disposed=true;EndSessionEvents();desktopEvents?.Dispose();Agent.Project.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
+        if(disposed)return;disposed=true;Agent.Link.Dispose();EndSessionEvents();desktopEvents?.Dispose();Agent.Project.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
         CloseDesktopDraft(false);
         CloseCapsule();
         if(registered)Win.UnregisterHotKey(hwnd,51);

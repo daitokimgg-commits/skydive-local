@@ -25,6 +25,30 @@ public partial class Studio
     }
     void BindPrivacy()
     {
+        void LinkState(){
+            LinkStatus.Text=agent.Link.Status;
+            LinkToggle.Content=agent.Link.Enabled?"Отключить":"Подключить";
+            LinkPing.IsEnabled=agent.Link.Enabled;
+        }
+        agent.Link.Changed+=()=>{if(!Dispatcher.HasShutdownStarted)Dispatcher.InvokeAsync(LinkState);};
+        LinkToggle.Click+=(_,_)=>{
+            try{
+                if(agent.Link.Enabled){
+                    if(IsBusy)Abort?.Invoke();
+                    agent.Link.Stop();LinkHost.Unregister();
+                }else{LinkHost.Register();agent.Link.Start();}
+                LinkState();
+            }catch(Exception ex){LinkStatus.Text=ex is InvalidOperationException?ex.Message:"Не смог обновить доступ. Проверь регистрацию Sky Link.";}
+        };
+        LinkFolder.Click+=(_,_)=>{
+            try{Process.Start(new ProcessStartInfo(LinkHost.Extension){UseShellExecute=true});}
+            catch{LinkStatus.Text="Папка Sky Link не найдена. Проверь установку.";}
+        };
+        LinkPing.Click+=async(_,_)=>{
+            var result=await agent.Link.Ask(new{op="ping"},default,3200);
+            LinkStatus.Text=result.Check=="pong"?"Связь проверена · "+agent.Link.Status:"Нажми значок Sky Link в браузере и проверь связь.";
+        };
+        LinkState();
         WindowCommands.IsChecked=settings.AllowDesktopCommands;
         FileCommands.IsChecked=settings.AllowFileSearch;
         AudioCommands.IsChecked=settings.AllowAudioCommands;
@@ -119,7 +143,7 @@ public partial class Studio
             string operation=stamp.Operation switch{
                 SkyOperation.OpenApp=>"Запуск",SkyOperation.FindFile=>"Поиск файла",SkyOperation.SwitchWindow=>"Окно",
                 SkyOperation.CopyProject=>"Копия",SkyOperation.UndoProjectCopy=>"Отмена копии",SkyOperation.OpenProject=>"Открытие проекта",
-                SkyOperation.ReadProject=>"Проект",SkyOperation.AppVolume=>"Звук приложения",SkyOperation.Volume=>"Громкость",SkyOperation.ShowButton=>"Подсветка",SkyOperation.InvokeButton=>"Кнопка",_=>"Задача"};
+                SkyOperation.ReadProject=>"Проект",SkyOperation.PrimaryMonitor=>"Главный экран",SkyOperation.SkyLink=>"Sky Link",SkyOperation.AppVolume=>"Звук приложения",SkyOperation.Volume=>"Громкость",SkyOperation.ShowButton=>"Подсветка",SkyOperation.InvokeButton=>"Кнопка",_=>"Задача"};
             string status=stamp.Status switch{
                 StepStatus.Running=>"в работе",StepStatus.Completed=>"проверено",StepStatus.Unknown=>"результат неизвестен",
                 StepStatus.Blocked=>"остановлено",StepStatus.Cancelled=>"отменено",_=>"проверка"};
