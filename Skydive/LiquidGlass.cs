@@ -189,7 +189,9 @@ public sealed class LiquidGlass : Grid
                 finish.InvalidateVisual();
             }
             // Keep the centre genuinely translucent, even over live wallpapers.
-            glassImage.Opacity=1-.46*Clamp(Clarity,0,1);
+            // Apply opacity after the pixel shader. It emits opaque RGB, so opacity
+            // on its own input does not make the composed window transparent.
+            clip.Opacity=1-.86*Clamp(Clarity,0,1);
             if(create&&gpu&&w*h<260000)glassImage.CacheMode=new BitmapCache(VisualTreeHelper.GetDpi(this).DpiScaleX);
             if(gpu)diffuser.Radius=2.2+Math.Pow(1-Clamp(Clarity,0,1),1.25)*19;
             effect?.Update(ActualWidth,ActualHeight,radius,Clarity,InkTarget!=null);
@@ -209,7 +211,7 @@ public sealed class LiquidGlass : Grid
         for(int i=6;i>0;i--)
         {
             double d=i*1.3;
-            dc.DrawRoundedRectangle(Ink("09000000"),null,new Rect(-d,3-d,w+d+d,h+d+d),r+d,r+d);
+            dc.DrawRoundedRectangle(Ink("05000000"),null,new Rect(-d,3-d,w+d+d,h+d+d),r+d,r+d);
         }
         if(!enabled)dc.DrawRoundedRectangle(Mix(126,(0,"F338383C"),(.5,"F51D1E21"),(1,"F42B2C31")),null,rect,r,r);
         else if(texture==null){
@@ -227,7 +229,7 @@ public sealed class LiquidGlass : Grid
         double clear=Clamp(Clarity,0,1);
         // Transparent, colour-neutral centre. Only the backing supplies hue.
         if(texture!=null){
-            dc.PushOpacity(Light?.22+(1-clear)*.42:(InkTarget==null?.28:.12)+(1-clear)*.36);
+            dc.PushOpacity(Light?.18+(1-clear)*.38:(InkTarget==null?.25:.09)+(1-clear)*.32);
             dc.DrawRoundedRectangle(Light?Brushes.White:Ink("08090C"),null,rect,r,r);
             dc.Pop();
         }

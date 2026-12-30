@@ -75,9 +75,12 @@ internal static partial class Diagnostics
             var small=dock.Launcher(465,410,default);
             await Task.Delay(750);
             var studio=controller.Studio.PanelRoot;
+            var alert=controller.Island;
+            alert.Left=100;alert.Top=20;alert.Compact(true);
+            alert.Display(new("test","Telegram","Алина","Смотрим кино сегодня вечером?",true,true));
             foreach(bool light in new[]{false,true}){
                 RenderDock("apps",light,launcher,864,526,dock);
-                RenderDock("control",light,control,374,546,dock,calendar);
+                RenderDock("control",light,control,374,546,dock,calendar,alert);
                 RenderDock("studio",light,studio,454,636,dock,small);
             }
             Require(DockChildren<TextBlock>(launcher).Any(t=>t.Text=="84%"),"charge shown in side pane");
@@ -109,7 +112,7 @@ internal static partial class Diagnostics
         Require(Application.Current.Windows.Count<=empty,"no leaked windows");
     }
 
-    static void RenderDock(string title,bool light,Grid panel,int w,int h,SkyDock dock,Grid? right=null)
+    static void RenderDock(string title,bool light,Grid panel,int w,int h,SkyDock dock,Grid? right=null,Island? alert=null)
     {
         const int W=1180,H=784;
         var scene=new DrawingVisual();
@@ -151,6 +154,7 @@ internal static partial class Diagnostics
             if(title=="control")Draw(right,start+w+14,H-456-118,358,456);
             else Draw(right,start+w+14,H-410-118,465,410);
         }
+        if(alert!=null)Draw(alert.Root,(W-(int)alert.Width)/2,12,(int)alert.Width,(int)alert.Height);
         Draw(dock.Bar,(W-(int)dock.Width)/2,H-101,(int)dock.Width,78);
         SavePng(title+(light?"-light":"-dark")+".png",image);
     }
