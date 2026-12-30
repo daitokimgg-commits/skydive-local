@@ -61,6 +61,7 @@ internal sealed class Brain
     }
     public async Task Warm(bool preload)
     {
+        if(!preload){Status="Модель загрузится при первом вопросе";return;}
         try
         {
             var tags=await Ready(default);
@@ -105,7 +106,7 @@ internal sealed class Brain
         if(frame!=null)msg["images"]=new[]{Convert.ToBase64String(frame)};
         var body=new Dictionary<string,object>
         {
-            ["model"]=model,["think"]=false,["stream"]=true,["keep_alive"]=frame==null?"8m":"3m",
+            ["model"]=model,["think"]=false,["stream"]=true,["keep_alive"]=frame==null?"2m":"1m",
             ["options"]=new{num_ctx=4096,num_predict=limit,temperature=json?0:.35},
             ["messages"]=new object[]{new{role="system",content=system},msg}
         };

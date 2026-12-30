@@ -21,6 +21,9 @@ public sealed class Companion : FrameworkElement
     private Mood fleeting;
     private long until, lastMove = Environment.TickCount64;
     private Point lastPt;
+    private Mood lastMood;
+    private int lastVariant=-1;
+    private bool painted;
     private readonly DispatcherTimer timer;
     private readonly Stopwatch time = Stopwatch.StartNew();
 
@@ -63,7 +66,15 @@ public sealed class Companion : FrameworkElement
             speed=(speed-sy*11*dt)*decay;pos=desired+(diff+sy*dt)*decay;
         }
         FollowSpring(ref lookX,ref velocityX,k*x/d);FollowSpring(ref lookY,ref velocityY,k*y/d);
-        timer.Interval=TimeSpan.FromMilliseconds(Reduced?200:Playback==null&&State==Mood.Idle&&now-lastMove>6000&&now>until?45:24);
+        bool resting=Playback==null&&State==Mood.Idle&&now>until&&!IsMouseOver;
+        bool still=resting&&(!Follow||now-lastMove>2500);
+        // A reduced, fixed dock icon has no animation. Keep state/skin changes
+        // live without re-rasterising its 3D model on every timer pulse.
+        var interval=TimeSpan.FromMilliseconds(Reduced?(Follow?180:450):still?(now-lastMove>56000?240:110):resting?36:24);
+        if(timer.Interval!=interval)timer.Interval=interval;
+        var pose=now<until?fleeting:Playback??State;
+        if(Reduced&&painted&&pose==lastMood&&SkySculpture.Choice==lastVariant&&resting)return;
+        painted=true;lastMood=pose;lastVariant=SkySculpture.Choice;
         InvalidateVisual();
     }
 

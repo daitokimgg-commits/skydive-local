@@ -5,6 +5,9 @@
   <title>Sky Link · Помощник</title>
   <link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="panel.css">
   <script defer src="panel.js"></script>
+  <link rel="stylesheet" href="glass.css">
+  <script defer src="rules.js"></script>
+  <script defer src="offers.js"></script>
 </head>
 <body>
 <header>
@@ -16,7 +19,7 @@
   <button data-section="chat" aria-pressed="true">Чат</button>
   <button data-section="watch">Видео</button>
   <button data-section="work">Дела</button>
-  <button data-section="calc">Цена</button>
+  <button data-section="calc">Цены</button>
 </nav>
 <div id="access" hidden>
   <strong id="grantText">Нужен доступ к странице</strong>
@@ -76,7 +79,19 @@
   <button class="secondary" data-op="sources">Собрать источники</button>
 </main>
 <main id="calc" hidden>
-  <h2>Стоимость покупки</h2>
+  <h2>Поиск товара</h2>
+  <form id="compareForm" class="compare">
+    <div class="offerFields">
+      <input id="model" placeholder="Например, Logitech G102" maxlength="96" aria-label="Модель товара" required>
+      <input id="budget" type="number" min="1" max="100000000" placeholder="До, ₽" aria-label="Максимальная цена в рублях">
+    </div>
+    <button id="compare" class="primary">Сравнить цены во вкладках</button>
+    <div id="offerStatus" role="status"></div>
+    <div id="offers"></div>
+    <small>Найти в магазине ↗</small>
+    <div id="shops"></div>
+  </form>
+  <h2>Калькулятор покупки</h2>
   <p>Цена упаковки с учётом скидки и доставки. Все расчёты остаются здесь.</p>
   <form id="purchase">
     <label>Цена, ₽<input type="number" step=".01" min="0" max="999999999" id="price" placeholder="1 500" required></label>

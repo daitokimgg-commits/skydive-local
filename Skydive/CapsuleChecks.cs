@@ -58,6 +58,7 @@ internal static partial class Diagnostics
 
     static async Task CheckCapsule()
     {
+        Require(Controller.NoticeState(true,true).Contains("Не мешай")&&Controller.NoticeState(false,true).Contains("только в ленту")&&Controller.NoticeState(false,false).Contains("Подключено"),"quiet / fullscreen / connected notification status");
         Note("Windows access: "+WindowsAlerts.Access());
         try{int count=await WindowsAlerts.Probe().WaitAsync(TimeSpan.FromSeconds(4));Note("Windows listener returned a list: "+(count>=0));}
         catch(Exception e){Note("Windows listener unavailable: "+e.HResult+" "+e.GetType().Name);}

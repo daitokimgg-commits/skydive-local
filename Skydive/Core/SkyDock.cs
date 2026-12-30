@@ -54,7 +54,10 @@ internal sealed partial class SkyDock : Window,IDisposable
         MouseLeave+=(_,_)=>Magnify(-1000);
         MouseRightButtonUp+=(_,e)=>{if(!e.Handled){Toggle("controls");e.Handled=true;}};
         Loaded+=(_,_)=>PositionDock();
-        DpiChanged+=(_,_)=>Dispatcher.InvokeAsync(()=>{areaWidth=0;PositionDock();});
+        // A routed DPI event can come from every icon added by Rebuild. Enqueuing
+        // another rebuild for each child starves input, rendering and even timers.
+        // PositionDock already compares the work area on the next pulse.
+        DpiChanged+=(_,e)=>{if(ReferenceEquals(e.OriginalSource,this))lens.Schedule();};
         Closed+=(_,_)=>Release();
         if(!preview)CatalogChanged();
     }

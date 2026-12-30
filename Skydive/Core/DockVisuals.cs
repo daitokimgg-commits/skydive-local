@@ -71,7 +71,7 @@ internal static class DockVisuals
     internal static ScrollViewer Scroll(UIElement content)=>new(){Content=content,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,PanningMode=PanningMode.VerticalOnly};
     internal static Grid Dots(double size){
         var grid=new UniformGrid{Columns=3,Rows=3,Width=size*.57,Height=size*.57};
-        for(int i=0;i<9;i++)grid.Children.Add(new Ellipse{Width=size*.132,Height=size*.132,Fill=Brushes.White});
+        for(int i=0;i<9;i++){var dot=new Ellipse{Width=size*.132,Height=size*.132};dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"GlassInk");grid.Children.Add(dot);}
         var box=new Grid{Width=size,Height=size};box.Children.Add(grid);return box;
     }
     internal static FrameworkElement Badge(UIElement mark,double size,bool dark=false){
@@ -134,7 +134,9 @@ internal static class DockVisuals
             try{
                 string key=app.Launch+"|"+app.Icon;
                 if(!images.TryGetValue(key,out var task)){
-                    if(images.Count>420)images.Clear();
+                    if(images.Count>=128){
+                        foreach(var old in images.Where(p=>p.Value.IsCompleted).Take(32).Select(p=>p.Key).ToArray())images.Remove(old);
+                    }
                     images[key]=task=Fetch(app);
                 }
                 if(await task is {} bmp){
@@ -143,6 +145,6 @@ internal static class DockVisuals
             }catch{}
         }
         Load(null,new RoutedEventArgs());
-        return Badge(mark,size);
+        mark.Width=mark.Height=size;return mark;
     }
 }

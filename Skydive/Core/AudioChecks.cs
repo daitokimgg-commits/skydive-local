@@ -44,6 +44,8 @@ try
 {
 Require(AppLevel.Parse("установи громкость на 45%")==null&&AppLevel.Parse("громкость тридцать пять")==null,"global levels stay separate");
 Require(AppLevel.Parse("громкость в хроме на тридцать пять процентов") is {App:"хроме",Percent:35},"spoken app level");
+Require(AppLevel.Parse("поставь звук в кс на 25%") is {App:"кс",Percent:25}&&AppLevel.Executable("кс")=="cs2","game volume by application");
+Require(AppLevel.Parse("громкость 40% в телеграме") is {App:"телеграме",Percent:40},"level before app");
 Require(AppLevel.Executable("Хроме")=="chrome"&&AppLevel.Executable("Дискорде")=="discord","app aliases");
 var reply=await a.Request("поставь громкость в дискорде на 31 процент",default);
 Require(reply.Contains("31%")&&mixer.Level==31&&mixer.Writes==1,"one app write and readback");

@@ -166,14 +166,13 @@ internal sealed partial class Controller
         var w=Win.Inspect(h);
         if(w==null||w.Exe.ToLowerInvariant() is "explorer" or "shellexperiencehost" or "searchhost")return false;
         if(Regex.IsMatch(w.Exe,@"^(obs64|obs32|obs|streamlabs|cs2|valorant-win64-shipping|fortniteclient-win64-shipping|robloxplayerbeta|dota2)$",Language.I))return true;
-        var r=w.Bounds;var scr=Forms.Screen.FromHandle(h).Bounds;
-        return r.Left<=scr.Left+2&&r.Top<=scr.Top+2&&r.Right>=scr.Right-2&&r.Bottom>=scr.Bottom-2;
+        return TaskbarLease.Fullscreen();
     }
     void TickExtras(long n)
     {
         if(restoreBy!=0&&(n>=restoreBy||!Settings.Duck)){mixDown.Dispose();restoreBy=0;}
         if(n>=nextQuiet){
-            nextQuiet=n+1200;quietSession=Focused();
+            nextQuiet=n+1500;quietSession=Settings.ChatAlerts&&Focused();RefreshNoticeState();
             if(Settings.Quiet||quietSession)inbox.Clear();
             if(historyView!=null&&historyUntil<n){historyView=null;if(Island.Reply.Inlines.OfType<Hyperlink>().Any()){Island.Reply.Inlines.Clear();Island.Compact(Settings.Compact);}}
         }
@@ -193,7 +192,7 @@ internal sealed partial class Controller
         if(key is "немешай" or "включинемешай" or "тихийрежим" or "отключиуведомления" or "выключинемешай" or "включиуведомления" or "сновапоказывайуведомления" or "выключитихийрежим"){
             Settings.Quiet=key is "немешай" or "включинемешай" or "тихийрежим" or "отключиуведомления";
             if(Settings.Quiet){inbox.Clear();if(!Island.IsEditing)Island.HideNotice();}
-            Settings.Save();Studio.SyncFocus();
+            Settings.Save();Studio.SyncFocus();RefreshNoticeState();
             return Settings.Quiet?"Спрятал уведомления Ская. Скажи «Что я пропустил?», чтобы открыть ленту.":"Тихий режим выключен.";
         }
         if(key is "оставьтолькоголос" or "приглушаймузыку" or "неприглушаймузыку" or "вернизвукмузыки"){

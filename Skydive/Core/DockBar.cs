@@ -31,11 +31,11 @@ internal sealed partial class SkyDock
             if(more!=null)tile.PreviewMouseRightButtonUp+=(_,e)=>{e.Handled=true;more();};
             anchors[id]=tile;tiles.Add(tile);strip.Children.Add(tile);
         }
-        Add("apps","Приложения и устройства",Badge(Dots(42),42,true),()=>Toggle("apps"));
-        Add("sky","Открыть Sky",Badge(new Companion{Width=44,Height=44,Reduced=prefs.ReducedMotion,Follow=false},43,true),
+        Add("apps","Приложения и устройства",Dots(42),()=>Toggle("apps"));
+        Add("sky","Открыть Sky",new Companion{Width=38,Height=38,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,Margin=new(0,3,0,0),Reduced=true,Follow=false},
             ()=>{CloseMenu(false);sky.Open("home");},false,()=>{CloseMenu(false);sky.Open("settings");});
-        if(!narrow)Add("search","Поиск приложений",Badge(Glyph("\uE721",21),42),()=>Toggle("search"),false,()=>SystemKey(0x53));
-        if(!narrow)Add("view","Представление задач",Badge(Glyph("\uE7C4",21),42),()=>SystemKey(0x09),false,()=>Toggle("windows"));
+        if(!narrow)Add("search","Поиск приложений",Glyph("\uE721",21),()=>Toggle("search"),false,()=>SystemKey(0x53));
+        if(!narrow)Add("view","Представление задач",Glyph("\uE7C4",21),()=>SystemKey(0x09),false,()=>Toggle("windows"));
         int extra=(narrow?2:4)*pitch+28+20+15+53+79;
         int available=Math.Max(0,Math.Min(14,(int)(width-extra-16)/pitch));
         var included=new HashSet<nint>();

@@ -79,6 +79,13 @@ public partial class Studio:Window
         Voice.Click+=(_,_)=>Go("voice");
         Programs.Click+=(_,_)=>Go("apps");
         Options.Click+=(_,_)=>Go("settings");
+        MixerToggle.Click+=(_,_)=>{
+            bool open=MixerSlot.Visibility!=Visibility.Visible;
+            MixerSlot.Content=open?new MixerPane(settings):null;
+            MixerSlot.Visibility=open?Visibility.Visible:Visibility.Collapsed;
+            MixerToggle.Content=open?"Скрыть микшер  ⌃":"Микшер приложений  ⌄";
+            if(open)MixerSlot.BringIntoView();
+        };
         Collapse.Click+=(_,_)=>Back?.Invoke();
         Exit.Click+=(_,_)=>Quit?.Invoke();
         Head.MouseLeftButtonDown+=(_,e)=>

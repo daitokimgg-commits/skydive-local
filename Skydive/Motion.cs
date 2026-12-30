@@ -3,6 +3,7 @@ using System.Windows.Media;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 namespace Skydive;
 internal static partial class Motion
 {
@@ -38,15 +39,25 @@ internal static partial class Motion
     internal static bool Opening(FrameworkElement el)=>Window.GetWindow(el) is {} win&&Environment.TickCount64<(long)win.GetValue(AnimationEnd);
     internal static void Reveal(FrameworkElement panel,Point? origin=null)
     {
-        if(LiquidGlass.Calm)return;
+        if(CalmNow)return;
         if(Window.GetWindow(panel) is {} win)win.SetValue(AnimationEnd,Environment.TickCount64+340);
         if(panel is Grid grid&&grid.Children.OfType<LiquidGlass>().Any()){
             Bloom(grid,origin??new Point(.5,.04),null);
         }else Appear(panel);
     }
+    static void Soften(UIElement el,int delay=0)
+    {
+        if(CalmNow||el.Effect!=null||el.ReadLocalValue(UIElement.EffectProperty)!=DependencyProperty.UnsetValue)return;
+        var blur=new BlurEffect{Radius=3.6,RenderingBias=RenderingBias.Performance};
+        var fade=Ease(0,170);
+        fade.BeginTime=TimeSpan.FromMilliseconds(delay);
+        fade.Completed+=(_,_)=>{if(ReferenceEquals(el.Effect,blur))el.ClearValue(UIElement.EffectProperty);};
+        el.Effect=blur;blur.BeginAnimation(BlurEffect.RadiusProperty,fade);
+    }
     internal static void Appear(FrameworkElement el)
     {
-        if(LiquidGlass.Calm)return;
+        if(CalmNow)return;
+        Soften(el);
         var slide=new TranslateTransform(0,7);el.RenderTransform=slide;
         slide.BeginAnimation(TranslateTransform.YProperty,Ease(0,210));
         var fade=Ease(1,185);fade.From=.25;el.BeginAnimation(UIElement.OpacityProperty,fade);

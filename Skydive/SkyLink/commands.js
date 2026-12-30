@@ -1,6 +1,6 @@
 'use strict';
 let scans=0;
-const describe=item=>({ref:item.ref,role:item.role,label:item.label,price:item.price||0});
+const describe=item=>({ref:item.ref,role:item.role,label:item.label,price:Math.ceil(item.price||0)});
 const stamp=a=>({token:a.token,tab:a.tab,win:a.win,doc:a.doc,rev:a.rev,origin:a.origin});
 const dirtyMatch=(m,a)=>a&&['token','tab','win','doc','rev','origin'].every(k=>m[k]===a[k]);
 async function unchanged(tab,grant,epochAtStart){
@@ -65,8 +65,8 @@ async function scan(req){
   }
   if(req.mode==='compare'){
     const pages=[a];
-    for(const {tab,grant} of (await tabsInScope(t,g)).slice(0,5)){
-      if(!grant.permanent||SkyRules.profile(grant.origin)?.[0]!=='product')continue;
+    const stores=(await tabsInScope(t,g)).filter(({grant})=>grant.permanent&&SkyRules.profile(grant.origin)?.[0]==='product');
+    for(const {tab,grant} of stores.slice(0,5)){
       const data=await inspectPage(tab,grant,req).catch(()=>fail('unavailable'));
       const now=await chrome.tabs.get(tab.id).catch(()=>null);
       if(data.ok&&now?.url===tab.url&&(await inspect(now)).session===grant.session)pages.push(data);
@@ -74,9 +74,13 @@ async function scan(req){
     const best=new Map();
     for(const page of pages){
       for(const row of SkyRules.rank(page.items,'product',req.hint,req.limit)){
-        const key=row.url.replace(/[?#].*/,'');
+        const u=new URL(row.url);
+        if(u.origin!==page.origin||!safePage(u.href))continue;
+        u.hash='';
+        for(const k of [...u.searchParams.keys()])if(/^(?:utm_|yclid|gclid|ref$|source$)/i.test(k))u.searchParams.delete(k);
+        const key=u.href;
         if(!row.price||best.has(key)&&best.get(key).price<=row.price)continue;
-        best.set(key,{label:clean(row.label,88)+' · '+new URL(page.origin).hostname,price:row.price,role:'offer',ref:crypto.randomUUID()});
+        best.set(key,{url:key,label:clean(row.label,88)+' · '+new URL(page.origin).hostname,price:row.price,role:'offer',ref:crypto.randomUUID()});
       }
     }
     a.items=[...best.values()].sort((x,y)=>x.price-y.price).slice(0,8);

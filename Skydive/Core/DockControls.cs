@@ -19,7 +19,7 @@ internal sealed partial class SkyDock
     internal FrameworkElement Controls()
     {
         var stack=new StackPanel();
-        stack.Children.Add(Header("Управление",Tool("Панель Windows","\uE713",()=>SystemKey(0x41),34)));
+        stack.Children.Add(Header("Управление",Tool("Микшер приложений","\uE9E9",()=>Toggle("mixer"),34),Tool("Панель Windows","\uE713",()=>SystemKey(0x41),34)));
         var upper=new UniformGrid{Rows=1,Columns=2,Height=132};
         var netMark=Glyph("\uE701",27);netMark.Foreground=Brushes.White;
         var netTitle=Text("Сеть",14,true);var netStatus=Text("Проверяю…",11.5,false,true);
@@ -110,6 +110,8 @@ internal sealed partial class SkyDock
             next=Environment.TickCount64+1800;
             ReadSound();Network();TrackState();
         };
+        var mixer=Key("Громкость по приложениям",Text("Микшер приложений    ›",14,true),()=>Toggle("mixer"),h:37,tile:true);
+        mixer.Margin=new(0,0,0,9);stack.Children.Add(mixer);
         stack.Children.Add(new Border{Height=1,Background=Ink("42FFFFFF")});
         var power=new UniformGrid{Rows=1,Columns=4,Height=73,Margin=new(-4,8,-4,0)};
         var safe=new Grid{Height=81};safe.Children.Add(power);

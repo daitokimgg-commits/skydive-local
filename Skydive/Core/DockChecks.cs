@@ -77,11 +77,13 @@ internal static partial class Diagnostics
             var studio=controller.Studio.PanelRoot;
             foreach(bool light in new[]{false,true}){
                 RenderDock("apps",light,launcher,864,526,dock);
-                RenderDock("control",light,control,374,500,dock,calendar);
+                RenderDock("control",light,control,374,546,dock,calendar);
                 RenderDock("studio",light,studio,454,636,dock,small);
             }
             Require(DockChildren<TextBlock>(launcher).Any(t=>t.Text=="84%"),"charge shown in side pane");
             Require(DockChildren<Slider>(control).Count()==2,"two level controls");
+            Require(DockChildren<Button>(control).Any(b=>AutomationProperties.GetName(b)=="Громкость по приложениям"),"dock opens audio sessions");
+            Require(controller.Studio.MixerToggle!=null,"studio exposes app mixer");
             void Press(FrameworkElement root,string label){
                 var button=DockChildren<Button>(root).First(b=>AutomationProperties.GetName(b)==label);
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

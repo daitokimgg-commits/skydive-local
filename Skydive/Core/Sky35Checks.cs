@@ -7,6 +7,13 @@ internal static partial class Diagnostics
 {
     static async Task Sky35Checks()
     {
+        var hud=Agent.ReadRound([new("$4200",new(80,970)),new("4",new(880,45)),new("3",new(1030,45)),new("1:55",new(960,40)),new("$300",new(830,490)),new("Команда CT",new(150,85))],new(0,0,1920,1080));
+        Require(hud is {Round:8,Left:4,Right:3,Cash:4200,CT:true,Practice:false},"read CS2 HUD without shop prices or clock");
+        Require(Agent.ChooseBuy(hud).Items.Any(x=>x.Title=="M4A1-S")&&Agent.ChooseBuy(hud with{CT=false}).Items.Any(x=>x.Title=="АК-47"),"CS2 team loadouts");
+        Require(Agent.ChooseBuy(hud with{Cash=800,Round=13}).Items.Single().Title=="Бронежилет"&&Agent.ChooseBuy(hud with{Cash=900}).Spend==0,"pistol and eco");
+        Require(Agent.ChooseBuy(hud with{Cash=1600,Round=12}).Spend>0&&Agent.ChooseBuy(hud with{Cash=1600,Left=12}).Spend>0,"last round and match point");
+        Require(Enumerable.Range(0,161).All(i=>Agent.ChooseBuy(hud with{Cash=i*100}).Spend<=i*100),"round loadout under budget");
+        Require(Agent.ParseLobby("сделай закуп в кс")?.Kind=="buygame"&&Agent.ParseLobby("купи мышку в кс")==null,"CS2 auto buy vs real goods");
         var managedRoot=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkydiveLocal",".link-check-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(managedRoot);
         var managedExe=Path.Combine(managedRoot,"Skydive.exe");File.WriteAllBytes(managedExe,[]);
@@ -18,7 +25,7 @@ internal static partial class Diagnostics
             Require(!LinkHost.IsManagedSkyRegistration(managedManifest),"do not claim a different extension host");
         }finally{Directory.Delete(managedRoot,true);}
         Require(LinkHost.ProtocolCompatible("3.5.0")&&LinkHost.ProtocolCompatible("3.5.2")&&LinkHost.ProtocolCompatible("3.5.3")&&
-            !LinkHost.ProtocolCompatible("3.4.99")&&!LinkHost.ProtocolCompatible("3.6.0")&&LinkHost.ProtocolCompatible("3.5.4")&&LinkHost.ProtocolCompatible("3.5.5")&&!LinkHost.ProtocolCompatible("3.5.6"),"same-minor browser protocol compatibility");
+            !LinkHost.ProtocolCompatible("3.4.99")&&!LinkHost.ProtocolCompatible("3.6.0")&&LinkHost.ProtocolCompatible("3.5.4")&&LinkHost.ProtocolCompatible("3.5.5")&&LinkHost.ProtocolCompatible("3.5.6")&&!LinkHost.ProtocolCompatible("3.5.7"),"same-minor browser protocol compatibility");
         Require(LinkHost.AcceptArgs([LinkHost.Origin,"--parent-window=0"]),"registered origin");
         foreach(var args in new[]{Array.Empty<string>(),new[]{"chrome-extension://other/"},new[]{LinkHost.Origin+"x"},new[]{LinkHost.Origin,"--prepare-media"}})
             Require(!LinkHost.AcceptArgs(args),"reject unknown origin or arguments");

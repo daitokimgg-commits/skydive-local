@@ -87,7 +87,7 @@ internal sealed class Settings
     public bool DockMagnify { get; set; } = true;
     public string[]? DockPins { get; set; }
     public bool Follow { get; set; } = true;
-    public bool Warm { get; set; } = true;
+    public bool Warm { get; set; }
     public bool DeskEnabled {get;set;}=true;
     public bool WatchButtons { get; set; }
     public double Transparency { get; set; } = .72;

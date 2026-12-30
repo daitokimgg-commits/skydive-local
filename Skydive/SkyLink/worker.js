@@ -76,9 +76,12 @@ async function ui(msg){
   busyId='popup';
   try{
     if(msg.op==='links'||msg.op==='controls'||msg.op==='selection'||msg.op==='compare'){
-      const result=await scan({mode:msg.op,hint:clean(msg.hint,96)});
+      const result=await scan({mode:msg.op,hint:clean(msg.hint,96),limit:Number.isFinite(msg.limit)&&msg.limit>0?Math.min(1e8,msg.limit):0});
       if(!result.ok)return result;
       const {items,selection,token}=result.page;
+      if(msg.op==='compare'&&active?.token===token){
+        return {ok:true,items:active.items.map(x=>({...describe(x),price:x.price,url:x.url})),token};
+      }
       return {ok:true,items,selection,token};
     }
     if(msg.op==='show'&&active&&msg.token===active.token){

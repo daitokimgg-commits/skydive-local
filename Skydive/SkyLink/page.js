@@ -203,22 +203,33 @@ async function skyPage(msg) {
     for(let i=0;i<Math.min(nodes.length,2600);i++){
       const e=nodes[i];
       if(!ok(e))continue;
-      const r=role(e),name=label(e);
+      const r=role(e);
+      let name=label(e);
+      const product=(msg.mode==='compare'||msg.mode==='results')&&r==='link';
+      const card=product?e.closest('article,li,[data-product-id],[data-sku],[data-item-id],[data-auto="product-snippet"],[data-index][data-widget],[class~="product-card"],[class~="catalog-product"],[class~="product-item"],[class~="productCard"],[data-widget="searchResultsV2"] > div > div'):null;
+      if(card&&!name){
+        const heading=card.querySelector('h2,h3,[itemprop="name"],[data-auto="snippet-title"],[class*="product-card__name"]');
+        if(heading&&visible(heading)&&(!heading.closest('a')||heading.closest('a').href===e.href))name=plain(heading.innerText,136);
+      }
       if(!name||name.length<1||sensitive.test(name)||danger.test(name)||e.closest('[data-private],[data-sensitive]'))continue;
       if(r==='field'&&!draftable(e)||r==='filter'&&!filterable(e))continue;
       const url=r==='link'?link(e):'';
       if(r==='link'&&!url)continue;
-      const parent=r==='link'?e.closest('article,li,[data-product-id],[data-sku],[data-item-id],[data-widget="searchResultsV2"] > div > div,[class*=product-card],[class*=productCard],[class*=product-item],[class*=result-item],[class*=search-result],[class*=movie-card]'):null;
+      const parent=card|| (r==='link'?e.closest('article,li,[data-product-id],[data-sku],[data-item-id],[data-widget="searchResultsV2"] > div > div,[class*=product-card],[class*=productCard],[class*=product-item],[class*=result-item],[class*=search-result],[class*=movie-card]'):null);
       let detail='';
-      if(parent&&parent.innerText?.length<600){
+      if(parent&&parent.innerText?.length<1000){
         const walk=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT);
         const pieces=[];let node;
         while((node=walk.nextNode())&&pieces.length<60){
           const el=node.parentElement;
-          if(node.nodeValue.trim()&&el&&!el.closest('s,del,script,style,[hidden],[aria-hidden=true]')&&visible(el))pieces.push(node.nodeValue.trim());
+          if(node.nodeValue.trim()&&el&&!el.closest('s,del,strike,script,style,form,[hidden],[aria-hidden=true],[data-private],[data-sensitive],[class*="old-price" i],[class*="price-old" i],[class*="oldPrice" i],[class*="price__old" i],[data-auto="snippet-price-old"]')&&visible(el)&&!getComputedStyle(el).textDecorationLine.includes('line-through'))pieces.push(node.nodeValue.trim());
         }
         const combined=pieces.join(' ');
         detail=combined.length<=280?text(combined,280):'';
+        if(product&&combined.length>280&&!/реклама|sponsored|рассрочк|частями|кредит|в месяц|\/мес/iu.test(combined)){
+          const amounts=combined.match(/\d[\d\s.,]*\s*(?:₽|руб\.?|RUB)/giu);
+          if(amounts?.length===1)detail=text(amounts[0],60);
+        }
       }
       const box=e.getBoundingClientRect();
       let weight=(box.top<innerHeight&&box.bottom>0?1:0)+(e.closest('main,[role=main]')?2:0)-(e.closest('header,footer,nav,aside')?3:0);

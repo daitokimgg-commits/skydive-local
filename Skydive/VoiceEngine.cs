@@ -166,7 +166,10 @@ internal sealed class VoiceEngine : IDisposable
                     if(wantClear){wantClear=false;identity.Remove();Send("profile","Образцы удалены.");}
                     if(wantCancel){wantCancel=false;identity.Reset();}
                     int rev=Volatile.Read(ref revision);
-                    if(mode==ListenMode.Off) { changed.WaitOne(500);continue; }
+                    if(mode==ListenMode.Off) {
+                        if(!changed.WaitOne(15000)&&mode==ListenMode.Off){models?.Dispose();models=null;}
+                        continue;
+                    }
                     if(models==null){Send("loading","Подключаю распознавание…");models=new SpeechModels();}
                     if(rev!=Volatile.Read(ref revision))continue;
                     Capture(models,choice,rev);
@@ -346,7 +349,7 @@ internal sealed class VoiceEngine : IDisposable
                 }
                 if(!packets.TryTake(out var buf,55))continue;
                 samples+=buf.Length;last=now;
-                if(now-diagnostic>2300){Status("listening");diagnostic=now;}
+                if(now-diagnostic>2300){if(!speaking&&armed==0)models.ReleaseIdle(now);Status("listening");diagnostic=now;}
                 if(Interlocked.Exchange(ref dropped,0)!=0){stream.Reset();armed=0;prefix=null;ownerLead=false;}
                 if(armed>0 && now>armed && !speaking){lead=null;armed=0;Send("disarm");}
                 if(now<Interlocked.Read(ref muteUntil) && kind==ListenMode.Wake)

@@ -9,8 +9,17 @@ namespace Skydive;
 
 internal sealed class SpeechModels : IDisposable
 {
-    private readonly OfflineRecognizer asr;
-    private readonly SpeakerEmbeddingExtractor speaker;
+    // Owned by the speech worker. Only VAD is needed to listen for speech.
+    private OfflineRecognizer? asr;
+    private SpeakerEmbeddingExtractor? speaker;
+    private readonly OfflineRecognizerConfig config;
+    private readonly SpeakerEmbeddingExtractorConfig sc;
+    private long decodeAt,speakerAt;
+    internal void ReleaseIdle(long now)
+    {
+        if(asr!=null&&now-decodeAt>=120000){asr.Dispose();asr=null;}
+        if(speaker!=null&&now-speakerAt>=90000){speaker.Dispose();speaker=null;}
+    }
     public VoiceActivityDetector Vad { get; }
     public SpeechModels()
     {
@@ -20,7 +29,7 @@ internal sealed class SpeechModels : IDisposable
             if (!File.Exists(path)) throw new FileNotFoundException("Запусти установщик для загрузки голосовых моделей.", name);
             return Path.GetRelativePath(Environment.CurrentDirectory, path);
         }
-        var config = new OfflineRecognizerConfig();
+        config = new OfflineRecognizerConfig();
         config.FeatConfig.SampleRate = 16000;
         config.FeatConfig.FeatureDim = 80;
         config.ModelConfig.NeMoCtc.Model = Model("model.int8.onnx");
@@ -36,10 +45,9 @@ internal sealed class SpeechModels : IDisposable
         vc.SileroVad.WindowSize = 512;
         vc.SampleRate = 16000;
         vc.NumThreads = 1;
-        var sc = new SpeakerEmbeddingExtractorConfig { Model = Model("speaker.onnx"), NumThreads = 2, Provider = "cpu" };
+        sc = new SpeakerEmbeddingExtractorConfig { Model = Model("speaker.onnx"), NumThreads = 2, Provider = "cpu" };
         Vad = new VoiceActivityDetector(vc, 32);
-        speaker = new SpeakerEmbeddingExtractor(sc);
-        asr = new OfflineRecognizer(config);
+
     }
 
     public string Decode(float[] samples)
@@ -54,6 +62,8 @@ internal sealed class SpeechModels : IDisposable
         var clean=new float[samples.Length+1440];
         for(int i=0;i<samples.Length;i++)clean[i]=(float)Math.Clamp((samples[i]-dc)*boost,-.995,.995);
         samples=clean;
+        asr??=new OfflineRecognizer(config);
+        decodeAt=Environment.TickCount64;
         using var stream = asr.CreateStream();
         stream.AcceptWaveform(16000, samples);
         asr.Decode(stream);
@@ -67,6 +77,8 @@ internal sealed class SpeechModels : IDisposable
             for(int i=0;i<padded.Length;i++)padded[i]=samples[i%samples.Length];
             samples=padded;
         }
+        speaker??=new SpeakerEmbeddingExtractor(sc);
+        speakerAt=Environment.TickCount64;
         using var stream = speaker.CreateStream();
         stream.AcceptWaveform(16000, samples);
         stream.InputFinished();
@@ -77,7 +89,7 @@ internal sealed class SpeechModels : IDisposable
         for (int i = 0; i < v.Length; i++) v[i] /= n;
         return v;
     }
-    public void Dispose() { Vad.Dispose(); asr.Dispose(); speaker.Dispose(); }
+    public void Dispose() { Vad.Dispose();asr?.Dispose();speaker?.Dispose(); }
 }
 
 internal sealed class VoiceIdentity

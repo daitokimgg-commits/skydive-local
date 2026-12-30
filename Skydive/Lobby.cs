@@ -64,20 +64,48 @@ internal sealed partial class Agent
     {
         if(!IsCS(w))return "Открой окно Counter-Strike 2 для закупки.";
         var kit=ParseKit(job.Hero);
-        if(kit.Length==0&&!Regex.IsMatch(job.Hero,"открой|закуп"))return "Что закупить в раунде?";
+        bool automatic=kit.Length==0&&!Regex.IsMatch(job.Hero,"открой",RI)&&Regex.IsMatch(job.Hero,"закуп",RI);
+        string plan="";
+        if(!automatic&&kit.Length==0&&!Regex.IsMatch(job.Hero,"открой",RI))return "Не разобрал название снаряжения.";
         Progress("Ищу меню закупки");
         var scan=await GameRead(w,ct);
         if(BlockGame(scan))return "На экране нет безопасного меню раунда.";
         if(!BuyPanel(scan))scan=scan.Concat(await GameRead(w,ct,true)).ToArray();
         if(BlockGame(scan))return "Вижу другое окно покупки. Остановился.";
+        var hud=ReadRound(scan,w.Bounds);
         if(!BuyPanel(scan)){
+            if(automatic&&!hud.Practice&&hud.Cash>=0){
+                return DescribeBuy(hud,ChooseBuy(hud))+" В сетевой игре выбираешь сам.";
+            }
             if(guide)return "В игре стандартная клавиша закупки — B.";
             if(scan.Any(m=>Regex.IsMatch(m.Text,@"чат|написать|say to|chat|сообщение|консоль|console|поиск игры|поиск матча|инвентарь|информация об игре|торговая площадка",RI)))return "Сейчас открыто другое меню. Выведи на экран раунд.";
             await YieldToUser(w,ct);Hotkey(w,66);
             for(int i=0;i<6;i++){await Task.Delay(i==0?420:190,ct);scan=await GameRead(w,ct,i%2==1);if(BuyPanel(scan)||BlockGame(scan))break;}
         }
         if(!BuyPanel(scan))return "Не вижу меню закупки раунда. Проверь привязку B и зону закупки.";
-        if(kit.Length==0)return AskNext("Меню открыто. Что взять?",(s,c)=>GameShop(w,new("buygame","возьми "+s),c));
+        if(automatic){
+            var menu=ReadRound(scan,w.Bounds);
+            bool seesAK=ExactGame(scan,Gear[0].Labels)!=null;
+            bool seesM4=ExactGame(scan,Gear[4].Labels)!=null;
+            var state=hud with {
+                Cash=hud.Cash>=0?hud.Cash:menu.Cash,
+                Round=hud.Round>0?hud.Round:menu.Round,
+                Left=hud.Left>=0?hud.Left:menu.Left,Right=hud.Right>=0?hud.Right:menu.Right,
+                CT=hud.CT??menu.CT??(seesAK!=seesM4?(bool?)seesM4:null),
+                Practice=hud.Practice||menu.Practice
+            };
+            if(state.Cash<0)return "Не вижу однозначный баланс игрока. Оставил деньги на раунд.";
+            if(hud.Cash>=0&&menu.Cash>=0&&hud.Cash!=menu.Cash)return "Баланс изменился. Остановил закупку.";
+            var choice=ChooseBuy(state);
+            plan=DescribeBuy(state,choice)+" ";
+            if(!state.Practice)return plan+"Автозакуп доступен в локальной тренировке с ботами.";
+            if(state.Round<=0||state.Left<0||state.Right<0||state.Round!=state.Left+state.Right+1)
+                return plan+"Не смог сверить раунд со счётом, покупку не начинал.";
+            if(state.CT==null&&state.Cash>=1700)return plan+"Не удалось определить сторону, покупку не начинал.";
+            kit=choice.Items;
+            if(kit.Length==0)return plan;
+        }
+        if(kit.Length==0)return "Открыл меню закупки.";
         List<string> chosen=[],missing=[];
         foreach(var item in kit){
             Progress("Закупка · "+item.Title);
@@ -89,7 +117,7 @@ internal sealed partial class Agent
             chosen.Add(item.Title);await Task.Delay(170,ct);
         }
         string[] skipped=kit.Select(i=>i.Title).Except(chosen).ToArray();
-        return (chosen.Count>0?"В меню нажал · "+string.Join(", ",chosen)+". ":"")+(skipped.Length>0?"Не выбрал · "+string.Join(", ",skipped)+".":"")+" Покупку по инвентарю не проверял.";
+        return plan+(chosen.Count>0?"В меню нажал · "+string.Join(", ",chosen)+". ":"")+(skipped.Length>0?"Не выбрал · "+string.Join(", ",skipped)+".":"")+" Покупку по инвентарю не проверял.";
     }
     async Task<string> Lobby(Target w,GameIntent job,CancellationToken ct)
     {

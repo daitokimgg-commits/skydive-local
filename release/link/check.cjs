@@ -63,6 +63,10 @@ fixture({origins,app:process.argv[3],tag},async({ctx,sw,id,ask,root,page,wait,li
  const popup=await panel('popup.html');
  await popup.setViewportSize({width:386,height:590});
  await popup.screenshot({path:path.join(root,'popup.png'),fullPage:true});
+ ok(await popup.locator('.choices label').evaluateAll(rows=>rows.length===5&&rows.every(e=>parseFloat(getComputedStyle(e).borderRadius)>=e.offsetHeight/2&&e.scrollWidth<=e.clientWidth+1&&parseFloat(getComputedStyle(e.firstElementChild).borderRadius)>=50)),'all permission chips are rounded and fit');
+ await popup.locator('#selection').uncheck();
+ await popup.screenshot({path:path.join(root,'permissions.png'),fullPage:true});
+ await popup.locator('#selection').check();
  ok((await popup.locator('#origin').innerText())==='catalog.example','real popup displays granted site');
  const side=await panel('panel.html');
  await side.setViewportSize({width:386,height:740});
@@ -131,6 +135,17 @@ fixture({origins,app:process.argv[3],tag},async({ctx,sw,id,ask,root,page,wait,li
  const second=await ctx.newPage();await second.goto(origins[1]+'/second');await page.bringToFront();await wait(520);
  const offers=await check('сравни цены на G102','compare across permitted tabs');
  ok(offers.reply.includes('1250')&&!offers.reply.includes('G1020'),'lowest valid offer');
+ const shop=await panel('panel.html');
+ await shop.setViewportSize({width:372,height:790});
+ await shop.locator('[data-section=calc]').click();
+ await shop.locator('#model').fill('Logitech G-102');
+ await shop.locator('#budget').fill('1450');
+ await shop.locator('#compare').click();
+ await shop.waitForFunction(()=>!document.querySelector('#compare').disabled);
+ const cards=shop.locator('#offers a');
+ ok(await cards.count()===1&&/1\D?250/.test(await cards.first().innerText())&&/product\/200/.test(await cards.first().getAttribute('href')),'price panel links exact budget match');
+ await wait(340);await shop.screenshot({path:path.join(root,'prices.png')});
+ await shop.close();
  const sources=await quick('sources');
  ok(sources.text?.includes('second')&&sources.text.includes('search'),'collect permitted sources only');
  await check('покажи ссылки','prepare tab race');

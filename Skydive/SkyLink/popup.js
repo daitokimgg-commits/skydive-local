@@ -108,7 +108,7 @@ $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(state.link);note('Ссылка скопирована без рекламных меток.');}
   catch{note('Нет доступа к буферу обмена.',true);}
 };
-$('compareForm').onsubmit=e=>{e.preventDefault();const hint=$('model').value.trim();if(hint)quick('compare',{hint});};
+
 $('profileForm').onsubmit=async e=>{
   e.preventDefault();
   if(check(await send({type:'profile',value:$('profile').value.trim()}))){note('Имя сохранено.');setTimeout(render,600);}

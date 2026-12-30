@@ -19,19 +19,21 @@ internal sealed partial class SkyDock
         CloseMenu(false);
         var area=SystemParameters.WorkArea;
         double maxW=Math.Max(260,area.Width-32),maxH=Math.Max(240,area.Height-118);
-        double width=id switch{"controls"=>374,"calendar"=>358,"windows"=>420,"devices"=>349,
+        double width=id switch{"controls" or "mixer"=>374,"calendar"=>358,"windows"=>420,"devices"=>349,
             _=>maxW>=812?Math.Min(maxW,864):Math.Min(maxW,542)};
-        double height=id switch{"controls"=>500,"calendar"=>456,"windows"=>490,"devices"=>414,_=>526};
+        double height=id switch{"controls"=>546,"mixer"=>437,"calendar"=>456,"windows"=>490,"devices"=>414,_=>526};
         width=Math.Min(maxW,width);height=Math.Min(maxH,height);
         showing=new();
         Grid body=id switch{
+            "mixer"=>Surface(prefs.Glass,31,new DockPanel{Margin=new(20),Children={
+                Header("Звук приложений",Tool("К управлению","\uE72B",()=>Toggle("controls"),34)),Scroll(new MixerPane(prefs))}},out _),
             "controls"=>Surface(prefs.Glass,31,Controls(),out _),
             "calendar"=>Surface(prefs.Glass,31,Calendar(DateTime.Now),out _),
             "windows"=>Surface(prefs.Glass,31,WindowList(),out _),
             "devices"=>Surface(prefs.Glass,31,Devices(showing.Token),out _),
             _=>Launcher(width,height,showing.Token)
         };
-        ShowPage(id,body,width,height,id);
+        ShowPage(id,body,width,height,id=="mixer"?"controls":id);
     }
 
     void ShowPage(string id,Grid panel,double w,double h,string anchor)
@@ -44,7 +46,7 @@ internal sealed partial class SkyDock
         active=id;bubble=panel;
         panel.Margin=new(12);
         var page=popup=new Window{
-            Title="Sky · "+(id switch{"calendar"=>"Календарь","controls"=>"Центр управления","devices"=>"Устройства","windows"=>"Окна",_=>"Приложения"}),
+            Title="Sky · "+(id switch{"calendar"=>"Календарь","controls"=>"Центр управления","mixer"=>"Звук приложений","devices"=>"Устройства","windows"=>"Окна",_=>"Приложения"}),
             WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,Background=Brushes.Transparent,
             ShowInTaskbar=false,Topmost=true,ShowActivated=true,WindowStartupLocation=WindowStartupLocation.Manual,
             Left=left-12,Top=area.Bottom-89-h-12,Width=w+24,Height=h+24,Content=panel,FontFamily=Face

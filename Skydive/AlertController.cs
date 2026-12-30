@@ -9,6 +9,17 @@ internal sealed partial class Controller
     readonly CancellationTokenSource stopPolling=new();
     long nextAlert,releaseBy;
     bool reading,replyRegistered;
+    bool noticeConnected;
+    internal static string NoticeState(bool quiet,bool focused)=>quiet
+        ?"«Не мешай» скрывает сообщения. Они остаются в ленте."
+        :focused?"Игра или видео · сообщения временно попадают только в ленту."
+        :"Подключено к уведомлениям Windows · Telegram и Discord";
+    void RefreshNoticeState()
+    {
+        if(!Settings.ChatAlerts||!noticeConnected)return;
+        var state=NoticeState(Settings.Quiet,quietSession);
+        if(Studio.NoticeStatus.Text!=state)Studio.NoticeStatus.Text=state;
+    }
     int holdKey;
     void Privacy(bool hide){
         Settings.PrivateAlerts=hide;
@@ -32,9 +43,21 @@ internal sealed partial class Controller
             }else Studio.NoticeStatus.Text=on?"Проверяю подключение…":"Уведомления отключены.";
             if(disposed)return;
             Studio.Alerts.IsEnabled=true;Studio.Alerts.IsChecked=Settings.ChatAlerts=on;
-            listener=new();ClearNotifications();nextAlert=0;
+            noticeConnected=false;listener=new();ClearNotifications();nextAlert=0;
+            if(on){Settings.Quiet=false;Studio.SyncFocus();}
             if(!on)Island.HideNotice();
             if(!testing)Settings.Save();
+        };
+        Studio.ResumeAlerts.Click+=async(_,_)=>{
+            if(!testing&&WindowsAlerts.Access()!=UserNotificationListenerAccessStatus.Allowed&&!await WindowsAlerts.Request()){
+                Studio.NoticeStatus.Text="Windows не дала доступ. Разреши Sky читать уведомления в параметрах Windows.";return;
+            }
+            if(disposed)return;
+            Settings.ChatAlerts=true;Studio.Alerts.IsChecked=true;Settings.Quiet=false;
+            if(quietSession)Settings.AutoQuiet=false;
+            quietSession=false;nextQuiet=0;nextAlert=0;Studio.SyncFocus();
+            if(!testing)Settings.Save();
+            Studio.NoticeStatus.Text="Проверяю подключение…";RefreshNoticeState();
         };
         Studio.TestNotice.Click+=(_,_)=>{
             if(Busy||voice.Mode==ListenMode.Enroll||Island.VisibleNotice!=null){Studio.NoticeStatus.Text="Сначала закончи текущее действие или ответ.";return;}
@@ -100,20 +123,21 @@ internal sealed partial class Controller
         var current=listener;
         try{
             if(WindowsAlerts.Access()!=UserNotificationListenerAccessStatus.Allowed){
-                Studio.NoticeStatus.Text="Нет разрешения Windows. Выключи и включи этот переключатель, чтобы запросить доступ.";
+                noticeConnected=false;Studio.NoticeStatus.Text="Нет разрешения Windows. Выключи и включи этот переключатель, чтобы запросить доступ.";
                 inbox.Clear();nextAlert=now+30000;return;
             }
-            var entries=await current.Read(stopPolling.Token);
+            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stopPolling.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(6));
+            var entries=await current.Read(timeout.Token);
             if(disposed||current!=listener||!Settings.ChatAlerts)return;
             foreach(var entry in entries){historyFeed.Add(entry,now);if(!Settings.Quiet&&!quietSession)inbox.Add(entry,now);}
-            const string connected="Подключено к уведомлениям Windows";
-            if(Studio.NoticeStatus.Text!=connected)Studio.NoticeStatus.Text=connected;
+            noticeConnected=true;RefreshNoticeState();
         }catch(Exception){
             if(!disposed&&current==listener){
-                Studio.NoticeStatus.Text="Windows не вернула уведомления. Проверю ещё раз.";
+                noticeConnected=false;Studio.NoticeStatus.Text="Windows не вернула уведомления. Проверю ещё раз.";
                 nextAlert=now+10000;
             }
-        }finally{reading=false;}
+        }finally{reading=false;if(current==listener)nextAlert=Math.Max(nextAlert,Environment.TickCount64+1000);}
     }
     void CloseCapsule()
     {

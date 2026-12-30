@@ -48,13 +48,19 @@ internal static partial class Motion
         var glass=root.Children.OfType<LiquidGlass>().FirstOrDefault();
         IEnumerable<UIElement> Items(){
             foreach(UIElement x in root.Children){
-                if(x is LiquidGlass)continue;
+                if(x is LiquidGlass optic){
+                    if(optic.Child!=null)yield return optic.Child;
+                    continue;
+                }
                 if(x is Grid g&&g.Children.OfType<LiquidGlass>().Any()){
                     foreach(UIElement child in g.Children)if(child is not LiquidGlass)yield return child;
                 }else yield return x;
             }
         }
         var content=Items().Select(x=>(node:x,opacity:x.Opacity)).ToArray();
+        // The contour stretches independently. Text resolves from a short blur
+        // without distorting glyphs or leaving a persistent effect on the panel.
+        if(!close)foreach(var item in content)Soften(item.node,112);
         var border=new System.Windows.Shapes.Path{IsHitTestVisible=false,Stretch=Stretch.None,Stroke=Crystal.Rim(),StrokeThickness=2.6};
         var original=root.Clip;
         root.Children.Add(border);

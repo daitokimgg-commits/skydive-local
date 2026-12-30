@@ -8,6 +8,9 @@ internal static bool Specific(string line)=>Regex.IsMatch(line,@"\b(?:громк
 internal static AppLevel? Parse(string input)
     {
         string line=input.Trim().TrimEnd('.','!','?');
+        line=Regex.Replace(line,@"^(?:(?:сделай|поставь|установи|выстави|убавь|прибавь|уменьши|увеличь) )?(?:в |у |для )(.{2,36}?) (?:звук|громкость) (?:на |до )?","громкость в $1 ",Language.I);
+        line=Regex.Replace(line,@"^(?:сделай|поставь|выстави|установи|уменьши|увеличь|убавь|прибавь) (?:звук (?:в |у |для )?|в |у |для )(.+?) (?:до |на )?("+amount+@")(?:\s*%| процент(?:ов|а)?)?$","громкость в $1 на $2",Language.I);
+        line=Regex.Replace(line,@"^громкость (?:на |до )?("+amount+@")\s*%? (?:в|у|для) (.+)$","громкость в $2 на $1",Language.I);
         var set=Regex.Match(line,@"^(?:(?:поставь|установи|сделай) )?громкость (?:в |у |для )?(.+?) (?:на |до )?("+amount+@")(?:\s*(?:%|процент(?:ов|а)?))?$",Language.I);
         var read=Regex.Match(line,@"^(?:покажи|какая|проверь) громкость (?:в |у |для )(.+)$",Language.I);
         string name=(set.Success?set:read).Groups[1].Value.Trim();
@@ -22,6 +25,8 @@ return Device.TryLevel(set.Groups[2].Value,out int percent)?new(name,percent):nu
             "хром" or "хроме" or "гуглхром" or "гуглхроме" or "googlechrome"=>"chrome",
             "дискорд" or "дискорда" or "дискорде" or "дискорте"=>"discord",
             "телеграм" or "телеграме" or "телеграма" or "телеге"=>"telegram",
+            "кс" or "кс2" or "ксго" or "ксдва" or "cs" or "counterstrike2"=>"cs2",
+            "яндексбраузер" or "яндексбраузере"=>"browser",
             "стим" or "стима" or "стиме"=>"steam",
             "эдж" or "эдже" or "edge" or "microsoftedge"=>"msedge",
             "спотифай" or "спотифае"=>"spotify",
@@ -39,25 +44,48 @@ internal interface IAppMixer
 
 internal sealed class AppMixer:IAppMixer
 {
-    static IEnumerable<(ActionTarget Key,SimpleAudioVolume Volume)> Locate(MMDevice output,string app)
+    static IEnumerable<(ActionTarget Key,string Name,SimpleAudioVolume Volume)> Sessions(MMDevice output,bool activeOnly)
     {
         var list=output.AudioSessionManager.Sessions;
-        string expected=AppLevel.Executable(app);
-        if(string.IsNullOrEmpty(expected))yield break;
         for(int i=0;i<list.Count;i++)
         {
             using var session=list[i];
-            if(session.IsSystemSoundsSession||session.State!=NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive)continue;
+            if(session.IsSystemSoundsSession||session.State==NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateExpired||
+                activeOnly&&session.State!=NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive)continue;
             int pid=(int)session.GetProcessID;
             if(pid<=0||pid==Environment.ProcessId)continue;
             string name;
             try{using var process=Process.GetProcessById(pid);name=process.ProcessName;}
             catch(Exception e)when(e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception){continue;}
-            if(Catalog.Key(name)!=expected)continue;
             string id=session.GetSessionInstanceIdentifier;
             if(string.IsNullOrEmpty(id))continue;
-            yield return(new("audio-app",output.ID,pid,Element:id),session.SimpleAudioVolume);
+            yield return(new("audio-app",output.ID,pid,Element:id),name,session.SimpleAudioVolume);
         }
+    }
+    static IEnumerable<(ActionTarget Key,SimpleAudioVolume Volume)> Locate(MMDevice output,string app)
+    {
+        var exe=AppLevel.Executable(app);
+        return Sessions(output,true).Where(x=>exe.Length!=0&&Catalog.Key(x.Name)==exe).Select(x=>(x.Key,x.Volume));
+    }
+    internal sealed record Row(ActionTarget Target,string Name,int Level,bool Muted);
+    internal static Row[] Read()
+    {
+        using var e=new MMDeviceEnumerator();using var output=e.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia);
+        return Sessions(output,false).Select(x=>new Row(x.Key,x.Name,(int)Math.Round(x.Volume.Volume*100),x.Volume.Mute))
+            .OrderBy(x=>x.Name,StringComparer.CurrentCultureIgnoreCase).ThenBy(x=>x.Target.Pid).Take(64).ToArray();
+    }
+    internal static bool Set(Row row,int? level,bool? muted)
+    {
+        if(level is <0 or >100)return false;
+        using var e=new MMDeviceEnumerator();using var output=e.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia);
+        if(output.ID!=row.Target.Key)return false;
+        foreach(var (key,name,volume) in Sessions(output,false)){
+            if(key!=row.Target||name!=row.Name)continue;
+            if(level.HasValue)volume.Volume=level.Value/100f;
+            if(muted.HasValue)volume.Mute=muted.Value;
+            return (!level.HasValue||Math.Abs(volume.Volume*100-level.Value)<=1)&&(!muted.HasValue||volume.Mute==muted);
+        }
+        return false;
     }
     public ActionTarget[] Targets(string app)
     {

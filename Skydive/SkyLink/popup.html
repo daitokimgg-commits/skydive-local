@@ -6,6 +6,9 @@
   <title>Sky Link</title>
   <link rel="stylesheet" href="popup.css">
   <script defer src="popup.js"></script>
+  <link rel="stylesheet" href="glass.css">
+  <script defer src="rules.js"></script>
+  <script defer src="offers.js"></script>
 </head>
 <body>
 <header>
@@ -45,12 +48,19 @@
     <button id="mark"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg>Запомнить место</button>
     <button id="restore"><svg viewBox="0 0 24 24"><path d="M8 6 3 11l5 5m-4-5h11a5 5 0 0 1 5 5v2"/></svg>Вернуться</button>
   </div>
-  <form id="compareForm" class="row">
-    <input id="model" placeholder="Модель, например G102" maxlength="96" aria-label="Модель товара" required>
-    <button id="compare" class="secondary">Сравнить цены</button>
-  </form>
   <div id="results" aria-live="polite"></div>
 </section>
+  <form id="compareForm" class="compare">
+    <div class="offerFields">
+      <input id="model" placeholder="Например, Logitech G102" maxlength="96" aria-label="Модель товара" required>
+      <input id="budget" type="number" min="1" max="100000000" placeholder="До, ₽" aria-label="Максимальная цена в рублях">
+    </div>
+    <button id="compare" class="primary">Сравнить цены во вкладках</button>
+    <div id="offerStatus" role="status"></div>
+    <div id="offers"></div>
+    <small>Найти в магазине ↗</small>
+    <div id="shops"></div>
+  </form>
 <details id="settings">
   <summary>Профиль и доступ</summary>
   <form id="profileForm" class="row">

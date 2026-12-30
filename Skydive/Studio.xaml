@@ -296,6 +296,7 @@
         <CheckBox x:Name="VoiceFocus" Content="Приглушать плееры при диктовке"/>
         <TextBlock Style="{StaticResource small}" Text="Спроси «Что я пропустил?». До 20 уведомлений хранятся в памяти один час."/>
         <Button x:Name="ClearRecent" Content="Очистить ленту" Margin="0,5,0,2"/>
+           <Button x:Name="ResumeAlerts" Content="Показывать сообщения на острове" ToolTip="Включить показ сообщений и снять текущую паузу. В игре также отключит автоматическую паузу." HorizontalAlignment="Left" Padding="12,6" Margin="0,6,0,0"/>
            <TextBlock x:Name="NoticeStatus" Style="{StaticResource small}" Margin="0,6" Foreground="{DynamicResource GlassLinkInk}"/>
            <Button x:Name="TestNotice" Content="Попробовать ответ без отправки" Margin="0,5,0,2"/>
           </StackPanel></Border>
@@ -336,6 +337,8 @@
               <CheckBox x:Name="FileCommands" Content="Поиск и действия с файлами"/>
               <CheckBox x:Name="AudioCommands" Content="Громкость системы и приложений"/>
               <TextBlock Style="{StaticResource small}" Text="«Поставь громкость в Дискорде на 35%»"/>
+              <Button x:Name="MixerToggle" HorizontalAlignment="Left" Margin="0,6" Padding="12,7" Content="Микшер приложений  ⌄"/>
+              <ContentControl x:Name="MixerSlot" Visibility="Collapsed" HorizontalContentAlignment="Stretch" Margin="0,3,0,8"/>
               <CheckBox x:Name="VisualSearch" Content="Если кнопки не видно, искать по экрану"/>
               <TextBlock Style="{StaticResource small}" Text="Поиск по изображению захватывает монитор на время команды. Явная просьба описать экран работает отдельно."/>
               <TextBlock Text="В фоне" FontWeight="SemiBold" Margin="0,12,0,1"/>

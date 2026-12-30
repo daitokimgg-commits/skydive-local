@@ -72,19 +72,39 @@ const SkyRules = (() => {
   function tokens(t) {
     return clean(t,240).toLowerCase().replaceAll('ё','е').match(/[\p{L}\d]+/gu)||[];
   }
+  function modelTokens(value) {
+    // Match G-102, G102 and G 102, without accepting G1020 or 16 GB as 16 TB.
+    const normalized=clean(value,320).normalize('NFKC').toLowerCase()
+      .replace(/айфон(?:а|ы)?/gu,'iphone').replace(/логитеч|лоджитек/gu,'logitech')
+      .replace(/самсунг/gu,'samsung').replace(/сяоми/gu,'xiaomi')
+      .replace(/гб/gu,'gb').replace(/тб/gu,'tb');
+    return tokens(normalized).flatMap(w=>w.match(/[\p{L}]+|\d+/gu)||[]);
+  }
+  function shopping(value,limit=0){
+    let hint=clean(value,110).replace(/^(?:сравни(?: цены)?(?: на)?|найди(?: товар)?|покажи(?: цены)?(?: на)?|купить)\s+/iu,'');
+    const m=hint.match(/\s+(?:до|не дороже|дешевле|максимум)\s*(\d[\d ]{0,10})\s*(тыс(?:яч[иу]?)?\.?|к|k)?\s*(?:₽|руб(?:лей|\.)?)?$/iu);
+    if(m){
+      const amount=Number(m[1].replaceAll(' ',''))*(m[2]?1000:1);
+      if(amount>0&&amount<=100000000){limit=limit>0?Math.min(limit,amount):amount;hint=hint.slice(0,m.index).trim();}
+    }
+    return {hint,limit};
+  }
   function prices(label) {
-    const matches=String(label).replace(/[\u202f\u00a0]/g,' ').matchAll(/(?:^|[^\d.,])(\d{1,3}(?: \d{3})+|\d{1,8})(?:[,.]\d{1,2})?\s*(?:₽|руб\.?|RUB)(?![а-яa-z])/giu);
-    return [...new Set([...matches].map(m=>Number(m[1].replaceAll(' ',''))).filter(x=>x>0&&x<=100000000))];
+    const matches=String(label).replace(/[\u202f\u00a0\u2009\u2007]/g,' ').replace(/ +/g,' ').matchAll(/(?:^|[^\d.,])(\d{1,3}(?: \d{3})+|\d{1,8})(?:[,.](\d{1,2}))?\s*(?:₽|руб(?:\.|лей|ля|ль)?|RUB)(?![а-яa-z])/giu);
+    return [...new Set([...matches].map(m=>Number(m[1].replaceAll(' ','')+'.'+(m[2]||0))).filter(x=>x>0&&x<=100000000))];
   }
   // Do not infer price from a card containing several prices, old prices or instalments.
   function rank(items,kind,query,limit=0) {
-    const words=tokens(query), rows=[], used=new Set();
+    const product=kind==='product';
+    if(product)({hint:query,limit}=shopping(query,limit));
+    const words=product?modelTokens(query):tokens(query),rows=[],used=new Set();
     if(!words.length)return [];
     for(const item of items) {
       if(item.role!=='link'||!item.url)continue;
-      const name=tokens(item.label);
+      const name=product?modelTokens(item.label):tokens(item.label);
       if(!words.every(w=>name.includes(w)))continue;
       if(kind==='product'&&/(?:реклама|sponsored|в месяц|рассрочк|в кредит|частями|\/мес)/iu.test(item.detail||item.label))continue;
+      if(product&&/(?:аксессуары|чехол|стекло для|плёнка для|кабель для|коврик для|запчасти для|зарядка для)/iu.test(item.label)&&!/(?:аксессуар|чехол|стекло|плёнк|кабель|коврик|запчаст|зарядк)/iu.test(query))continue;
       const values=prices(item.detail||item.label);
       const price=values.length===1?values[0]:null;
       if(limit>0&&(!price||price>limit))continue;
@@ -94,5 +114,5 @@ const SkyRules = (() => {
     }
     return rows.sort((a,b)=>kind==='product'?(a.price??Infinity)-(b.price??Infinity)||a.score-b.score:a.score-b.score);
   }
-  return {site,safePage,cleanLink,clean,search,profile,rank,tokens,prices};
+  return {site,safePage,cleanLink,clean,search,profile,rank,tokens,prices,shopping};
 })();

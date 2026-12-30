@@ -30,7 +30,7 @@ internal sealed partial class Agent
         var g=ParseGame(text);if(g==null)return null;
         if(g.Kind=="hero"&&g.Hero=="")return AskNext("Какого героя выбрать?",async(n,c)=>await GameTask("выбери героя "+n,c)??"Не разобрал имя.");
         if(g.Kind=="invite"&&g.Hero=="")return AskNext("Какой ник у друга в игре?",async(n,c)=>await GameTask("пригласи "+n+" в лобби"+(Regex.IsMatch(text,Strike,RI)?" в кс":""),c)??"Не разобрал ник.");
-        var label=g.Kind switch{"buygame"=>"Закупка в CS2 · "+string.Join(", ",ParseKit(g.Hero).Select(k=>k.Title)),"invite"=>"Пригласить в лобби · "+g.Hero,"menu"=>"В игре · "+g.Hero,"accept"=>"Принять матч","hero"=>"Выбрать героя · "+g.Hero,"ready"=>"Готовность",_=>"Собрать машину в A desrt"};
+        var label=g.Kind switch{"buygame"=>"Закупка в CS2 · "+(ParseKit(g.Hero).Length==0?"бюджет, раунд и счёт":string.Join(", ",ParseKit(g.Hero).Select(k=>k.Title))),"invite"=>"Пригласить в лобби · "+g.Hero,"menu"=>"В игре · "+g.Hero,"accept"=>"Принять матч","hero"=>"Выбрать героя · "+g.Hero,"ready"=>"Готовность",_=>"Собрать машину в A desrt"};
         if(preview)return label;
         var w=working;
         bool cs=g.Kind=="buygame"||Regex.IsMatch(text,Strike,RI);
