@@ -61,6 +61,8 @@ internal static class Program
         AppDomain.CurrentDomain.UnhandledException+=(_,e)=>{if(e.ExceptionObject is Exception ex)Paths.Log("fatal",ex);};
         try
         {
+            // Boot starts asynchronous catalog and dock work before Application.Run establishes the dispatcher context.
+            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(ui.Dispatcher));
             using var sky=new Controller();
             if(args.Contains("--replace-taskbar")&&!Paths.Trial){
                 sky.Settings.DockEnabled=sky.Settings.DockReplacesBar=true;
