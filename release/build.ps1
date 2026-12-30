@@ -1,12 +1,14 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.5.4',
-    [string]$Models=(Join-Path $PSScriptRoot '..\Models'),
-    [string]$WebviewSetup=(Join-Path $PSScriptRoot '..\work\MicrosoftEdgeWebview2Setup.exe'),
+    [string]$Models,
+    [string]$WebviewSetup,
     [string]$Compiler=(Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe')
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+if(!$Models){$Models=Join-Path $root 'Models'}
+if(!$WebviewSetup){$WebviewSetup=Join-Path $root 'work\MicrosoftEdgeWebview2Setup.exe'}
 $version='3.5.4'
 function Get-SkyDigest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
