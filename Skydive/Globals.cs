@@ -82,6 +82,10 @@ internal sealed class Settings
     public string Microphone { get; set; } = "fifine";
     public bool Speak { get; set; } = false;
     public bool Glass { get; set; } = true;
+    public bool DockEnabled { get; set; } = !Paths.Trial;
+    public bool DockReplacesBar { get; set; }
+    public bool DockMagnify { get; set; } = true;
+    public string[]? DockPins { get; set; }
     public bool Follow { get; set; } = true;
     public bool Warm { get; set; } = true;
     public bool DeskEnabled {get;set;}=true;

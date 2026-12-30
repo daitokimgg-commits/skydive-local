@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Effects;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using System.Drawing.Imaging;
@@ -19,6 +20,8 @@ public sealed class LiquidGlass : Grid
     private WriteableBitmap? texture;
     private readonly Lens lens=new();
     private readonly Border glassImage=new(){IsHitTestVisible=false};
+    private readonly Border backing=new(){IsHitTestVisible=false};
+    private readonly BlurEffect diffuser=new(){KernelType=KernelType.Gaussian,RenderingBias=RenderingBias.Performance};
     private readonly GlassFinish finish;
     private readonly Grid clip=new(){IsHitTestVisible=false};
     private GlassEffect? effect;
@@ -37,6 +40,29 @@ public sealed class LiquidGlass : Grid
     private int generation;
     private long busyUntil;
     int stable;
+    // Floating surfaces may opt into dark lettering over a bright backing.
+    internal FrameworkElement? InkTarget {get;set;}
+    internal bool Light {get;private set;}
+    internal bool SlowWhenIdle {get;set;}
+    private bool paletteReady;
+    internal void MatchInk(int[] pixels)
+    {
+        if(InkTarget==null||pixels.Length==0)return;
+        long sum=0;int count=0;
+        for(int i=0;i<pixels.Length;i+=Max(1,pixels.Length/937)){
+            int p=pixels[i];sum+=(p>>16&255)*3+(p>>8&255)*6+(p&255);count++;
+        }
+        bool light=sum>count*(paletteReady?(Light?1300:1580):1450);
+        if(paletteReady&&Light==light)return;
+        Light=light;paletteReady=true;
+        InkTarget.Resources["GlassLinkInk"]=Ink(light?"1158A9":"ACE1FF");
+        InkTarget.Resources["GlassInk"]=Ink(light?"151619":"FFFFFF");
+        InkTarget.Resources["GlassSub"]=Ink(light?"C923252A":"CFFFFFFF");
+        InkTarget.Resources["GlassTile"]=light?Mix(89,(0,"94FFFFFF"),(1,"63FFFFFF")):Crystal.Pane(true);
+        InkTarget.Resources["GlassField"]=Ink(light?"71FFFFFF":"35FFFFFF");
+        InkTarget.Resources["GlassHover"]=Ink(light?"A5FFFFFF":"53FFFFFF");
+        finish.InvalidateVisual();
+    }
     public bool Midnight {get;set;}
     public double Corner { get=>radius; set{radius=value; InvalidateVisual();} }
     public bool ActiveGlass { get=>enabled; set{if(enabled==value)return;enabled=value;Reset();} }
@@ -45,6 +71,7 @@ public sealed class LiquidGlass : Grid
     internal Action? Sampled;
     public LiquidGlass()
     {
+        glassImage.Child=backing;glassImage.ClipToBounds=true;
         clip.Children.Add(glassImage);Children.Add(clip);Children.Add(finish=new GlassFinish(this));
         if((RenderCapability.Tier>>16)>0&&RenderCapability.IsPixelShaderVersionSupported(2,0)){
             try{glassImage.Effect=effect=new GlassEffect();}
@@ -76,7 +103,9 @@ public sealed class LiquidGlass : Grid
     private void Reset()
     {
         generation++;
-        texture=null;glassImage.Background=null;previous=[];finish.InvalidateVisual();
+        texture=null;backing.Background=null;previous=[];
+        if(Light&&InkTarget!=null)MatchInk([0]);
+        paletteReady=false;Light=false;finish.InvalidateVisual();
         timer.Stop();
         host=(PresentationSource.FromVisual(this) as HwndSource)?.Handle??0;
         if(IsVisible && IsLoaded && enabled){timer.Start();Schedule();}
@@ -98,7 +127,7 @@ public sealed class LiquidGlass : Grid
         if(Motion.Opening(this)&&texture!=null){timer.Interval=TimeSpan.FromMilliseconds(85);return;}
         if(host==0)host=(PresentationSource.FromVisual(this) as HwndSource)?.Handle??0;
         if(host==0)return;
-        timer.Interval=TimeSpan.FromMilliseconds(Calm?325:fast?29:stable>10?315:stable>4?160:w*h>110000?94:67);
+        timer.Interval=TimeSpan.FromMilliseconds(Calm?450:fast?40:SlowWhenIdle?(stable>4?1200:360):stable>10?400:stable>4?190:w*h>110000?118:74);
         var gen=generation;
         if(Math.Abs(claritySeen-Clarity)>.001){claritySeen=Clarity;finish.InvalidateVisual();}
         double r=Min(radius*dpi.DpiScaleX, Min(w,h)*.5);
@@ -107,35 +136,42 @@ public sealed class LiquidGlass : Grid
         try
         {
             var clock=Stopwatch.StartNew();
-            bool gpu=effect!=null;
+            bool gpu=effect!=null,adaptive=InkTarget!=null;
             var frame=await Task.Run(()=>
             {
-                if(!gpu)return lens.Render((int)origin.X,(int)origin.Y,w,h,r,src);
+                if(!gpu)return lens.Render((int)origin.X,(int)origin.Y,w,h,r,src,adaptive);
                 var pixels=src((int)origin.X,(int)origin.Y,w,h);
                 bool fresh=!pixels.AsSpan().SequenceEqual(previous);
                 return (pixels:pixels,changed:fresh,first:false);
             });
             LastFrameUs=clock.ElapsedTicks*1000000/Stopwatch.Frequency;
             if(gen!=generation || !IsVisible || !enabled)return;
+            Present(frame.pixels,frame.changed,w,h,gpu);
+        }
+        catch(Exception ex){if(ex is not TaskCanceledException)Paths.Log("glass",ex);timer.Interval=TimeSpan.FromSeconds(1);}
+        finally{sampling=false;}
+    }
+    internal void Present(int[] pixels,bool changed,int w,int h,bool gpu)
+    {
             bool create=texture==null || texture.PixelWidth!=w||texture.PixelHeight!=h;
-            if(gpu)previous=frame.pixels;
+            if(gpu)previous=pixels;
+            if(create||changed)MatchInk(pixels);
             if(create){
                 texture=new WriteableBitmap(w,h,96,96,PixelFormats.Bgr32,null);
-                glassImage.Background=new ImageBrush(texture){Stretch=Stretch.Fill};
+                backing.Background=new ImageBrush(texture){Stretch=Stretch.Fill};
+                backing.Effect=gpu?diffuser:null;
                 double round=Min(radius,Min(ActualWidth,ActualHeight)*.5);
                 clip.Clip=new RectangleGeometry(new Rect(.8,.8,ActualWidth-1.6,ActualHeight-1.6),round,round);
                 finish.InvalidateVisual();
             }
-            effect?.Update(ActualWidth,ActualHeight,radius,Clarity);
-            if(frame.changed || create)
-                texture!.WritePixels(new Int32Rect(0,0,w,h),frame.pixels,w*4,0);
-            stable=frame.changed||create?0:Math.Min(40,stable+1);
-            if(!create && !frame.changed)return;
+            if(gpu)diffuser.Radius=2.2+Math.Pow(1-Clamp(Clarity,0,1),1.25)*19;
+            effect?.Update(ActualWidth,ActualHeight,radius,Clarity,InkTarget!=null);
+            if(changed || create)
+                texture!.WritePixels(new Int32Rect(0,0,w,h),pixels,w*4,0);
+            stable=changed||create?0:Math.Min(40,stable+1);
+            if(!create && !changed)return;
             if(create)InvalidateVisual();
             Sampled?.Invoke();
-        }
-        catch(Exception ex){if(ex is not TaskCanceledException)Paths.Log("glass",ex);timer.Interval=TimeSpan.FromSeconds(1);}
-        finally{sampling=false;}
     }
     protected override void OnRender(DrawingContext dc)
     {
@@ -146,9 +182,9 @@ public sealed class LiquidGlass : Grid
         for(int i=6;i>0;i--)
         {
             double d=i*1.3;
-            dc.DrawRoundedRectangle(Ink("09020A23"),null,new Rect(-d,3-d,w+d+d,h+d+d),r+d,r+d);
+            dc.DrawRoundedRectangle(Ink("09000000"),null,new Rect(-d,3-d,w+d+d,h+d+d),r+d,r+d);
         }
-        if(texture==null)dc.DrawRoundedRectangle(Mix(120,(0,"E247638C"),(.53,"EB253753"),(1,"EA503978")),null,rect,r,r);
+        if(texture==null)dc.DrawRoundedRectangle(Mix(126,(0,"F338383C"),(.5,"F51D1E21"),(1,"F42B2C31")),null,rect,r,r);
     }
     internal void Highlights(DrawingContext dc)
     {
@@ -157,28 +193,23 @@ public sealed class LiquidGlass : Grid
         double r=Min(radius,Min(w,h)*.5);
         var rect=new Rect(.8,.8,w-1.6,h-1.6);
         double clear=Clamp(Clarity,0,1);
-        if(texture!=null)dc.PushOpacity(.95-.69*clear);
-        var wash=texture==null?Mix(90,(0,"3E274267"),(1,"89121A36")):
-            Mix(83,(0,"554A6486"),(.38,"8E102443"),(.84,"9C0F1636"),(1,"92212C48"));
-        dc.DrawRoundedRectangle(wash,null,rect,r,r);
-        if(texture!=null)dc.Pop();
-        dc.DrawRoundedRectangle(Mix(135,(0,"5AF5FFFF"),(.19,"0CDFFBFF"),(.51,"00FFFFFF"),(.81,"085E95FF"),(1,"258975FF")),null,rect,r,r);
-        if(w>640&&h>350){
-            dc.DrawRoundedRectangle(Glow(.12,.06,.86,(0,"6B2A88BB"),(.55,"2C17376A"),(1,"07142049")),null,rect,r,r);
-            dc.DrawRoundedRectangle(Glow(.90,.73,.60,(0,"664D34A9"),(.49,"36584197"),(1,"00142049")),null,rect,r,r);
-        }
-        dc.DrawRoundedRectangle(Glow(sheen*.7+.1,-.28,.86,(0,"44FFFFFF"),(.55,"08FFFFFF"),(1,"00FFFFFF")),null,rect,r,r);
-        if(Midnight){
-            // Preserve the clear curved rim, keep letters readable over bright moving windows.
-            dc.PushOpacity(.97-.32*clear);
-            dc.DrawRoundedRectangle(Mix(102,(0,"E31A2845"),(.28,"F0040D20"),(.72,"F5040C1C"),(1,"C61B2350")),null,rect,r,r);
+        // Transparent, colour-neutral centre. Only the backing supplies hue.
+        if(texture!=null){
+            dc.PushOpacity(Light?.34+(1-clear)*.45:(Midnight?.29:.20)+(1-clear)*.38);
+            dc.DrawRoundedRectangle(Light?Brushes.White:Ink("08090C"),null,rect,r,r);
             dc.Pop();
         }
-        dc.DrawRoundedRectangle(null,new Pen(Mix((sheen-.5)*18+60,(0,"FFFFFFFF"),(.23,"69F8FAFF"),(.43,"15FFFFFF"),(.64,"55BDE6FF"),(.86,"42D2DEFF"),(1,"EDFFFFFF")),1.55),rect,r,r);
-        rect.Inflate(-1.6,-1.6);
-        dc.DrawRoundedRectangle(null,new Pen(Mix(109,(0,"7DF5FFFF"),(.23,"10FFFFFF"),(.8,"0CFFFFFF"),(1,"97BFEAFF")),1.2),rect,r-1.6,r-1.6);
-        rect.Inflate(-1.9,-1.9);
-        dc.DrawRoundedRectangle(null,new Pen(Mix(90,(0,"2DFFFFFF"),(.18,"08FFFFFF"),(.75,"09FFFFFF"),(1,"364D6499")),2.7),rect,r-3.5,r-3.5);
+        dc.DrawRoundedRectangle(Mix(110,(0,"11FFFFFF"),(.32,"01FFFFFF"),(.77,"01000000"),(1,"0DFFFFFF")),null,rect,r,r);
+        dc.DrawRoundedRectangle(Glow(sheen*.78+.11,-.26,.62,(0,"24FFFFFF"),(.64,"04FFFFFF"),(1,"00FFFFFF")),null,rect,r,r);
+        // The bevel has an outer glint, an inner dark caustic and a second thin highlight.
+        double angle=57+(sheen-.5)*34;
+        dc.DrawRoundedRectangle(null,new Pen(Mix(angle,(0,"F4FFFFFF"),(.17,"66FFFFFF"),(.43,"16FFFFFF"),(.72,"31FFFFFF"),(1,"EBFFFFFF")),1.34),rect,r,r);
+        rect.Inflate(-1.35,-1.35);
+        dc.DrawRoundedRectangle(null,new Pen(Mix(100,(0,"38FFFFFF"),(.37,"1A000000"),(.79,"31000000"),(1,"44FFFFFF")),2.3),rect,r-1.35,r-1.35);
+        rect.Inflate(-1.5,-1.5);
+        dc.DrawRoundedRectangle(null,new Pen(Mix(angle+19,(0,"96FFFFFF"),(.25,"0AFFFFFF"),(.66,"06FFFFFF"),(1,"81FFFFFF")),.95),rect,r-2.85,r-2.85);
+        rect.Inflate(-1.5,-1.5);
+        dc.DrawRoundedRectangle(null,new Pen(Glow(sheen,-.06,.32,(0,"9CFFFFFF"),(.47,"27FFFFFF"),(1,"00FFFFFF")),1.55),rect,r-4.35,r-4.35);
     }
 }
 
@@ -189,7 +220,7 @@ internal sealed class Lens
     private double corner;
     double lastClarity=-1;
     internal bool Presented => output.Length>0;
-    internal unsafe (int[] pixels,bool changed,bool first) Render(int x,int y,int w,int h,double r,Func<int,int,int,int,int[]>? source)
+    internal unsafe (int[] pixels,bool changed,bool first) Render(int x,int y,int w,int h,double r,Func<int,int,int,int,int[]>? source,bool adaptive=false)
     {
         double clarity=Clamp(LiquidGlass.Clarity,0,1);
         bool first=width!=w||height!=h||Abs(r-corner)>.5;
@@ -201,7 +232,7 @@ internal sealed class Lens
             width=w;height=h;corner=r;
             output=new int[n];map=new int[n];last=new int[n];
             blur=new int[n];tmp=new int[n];
-            double cx=w*.5,cy=h*.5,meniscus=Min(29,r*.76);
+            double cx=w*.5,cy=h*.5,meniscus=Min(24,r*.78);
             for(int j=0,k=0;j<h;j++)for(int i=0;i<w;i++,k++)
             {
                 double dx=Max(0,Abs(i+.5-cx)-cx+r),dy=Max(0,Abs(j+.5-cy)-cy+r);
@@ -210,8 +241,8 @@ internal sealed class Lens
                 // Snell-like inward bend at grazing angles, shallow magnification at the center.
                 double shift=(1-Sqrt(Max(.01,1-t*t)))*meniscus*1.58;
                 double nx=dx/Max(1,l)*Sign(i+.5-cx),ny=dy/Max(1,l)*Sign(j+.5-cy);
-                int u=Clamp((int)Round(i-shift*nx+(cx-i)*.024),0,w-1);
-                int v=Clamp((int)Round(j-shift*ny+(cy-j)*.024),0,h-1);
+                int u=Clamp((int)Round(i-shift*nx+(cx-i)*.014),0,w-1);
+                int v=Clamp((int)Round(j-shift*ny+(cy-j)*.014),0,h-1);
                 map[k]=v*w+u | ((int)(t*t*244)<<23);
             }
         }
@@ -237,10 +268,10 @@ internal sealed class Lens
             finally{raw.UnlockBits(b);}
         }
         if(!changed)return(output,false,first);
-        int radius=Clamp((int)Math.Round(r*(.26-.209*clarity)),1,14);
+        int radius=Clamp((int)Math.Round(r*(.35-.27*clarity)),1,14);
         Smooth(last,tmp,w,h,radius);Smooth(tmp,blur,h,w,radius);
         if(clarity<.60){Smooth(blur,tmp,w,h,radius);Smooth(tmp,blur,h,w,radius);}
-        int clearMix=(int)(clarity*164);
+        int clearMix=(int)(clarity*clarity*66);
         for(int i=0;i<n;++i)
         {
             int m=map[i],idx=m&0x7fffff,a=m>>23;
@@ -254,7 +285,7 @@ internal sealed class Lens
             int blue=((pixel&255)*blend+(right&255)*a)>>8;
             int luma=(red*3+green*6+blue)/10;
             // Darken very bright backdrops locally so white labels survive a white window.
-            int exposure=256-Math.Max(0,luma-77)*148/178;
+            int exposure=adaptive?256:256-Math.Max(0,luma-77)*148/178;
             int Channel(int v)=>Clamp(((v*5-luma)*exposure)>>10,0,255);
             output[i]=(Channel(red)<<16)|(Channel(green)<<8)|Channel(blue);
         }

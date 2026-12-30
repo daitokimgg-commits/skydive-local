@@ -16,6 +16,31 @@ internal sealed partial class Controller:IDisposable
     internal readonly Island Island=new();
     internal readonly SkyPointer Pointer=new();
     internal readonly Studio Studio;
+    SkyDock? dock;
+    bool dockHotkey;
+    internal void OpenLinkSettings()
+    {
+        Open("settings");
+        Studio.Dispatcher.InvokeAsync(()=>Studio.SkyLinkCard.BringIntoView(),DispatcherPriority.Loaded);
+    }
+    void RefreshDock()
+    {
+        if(testing||disposed||hwnd==0)return;
+        if(!Settings.DockEnabled){
+            if(dockHotkey)Win.UnregisterHotKey(hwnd,54);
+            dockHotkey=false;dock?.Dispose();dock=null;return;
+        }
+        try{
+            if(dock==null){
+                dock=new SkyDock(this);
+                dockHotkey=Win.RegisterHotKey(hwnd,54,0x4003,0x44);
+            }
+            dock.Sync();
+        }catch(Exception ex){
+            Paths.Log("dock",ex);dock?.Dispose();dock=null;
+            Studio.DockHint.Text="Не удалось показать панель. Попробуй включить её ещё раз.";
+        }
+    }
     internal readonly Agent Agent;
     private readonly VoiceEngine voice=new();
     private readonly Replies replies;
@@ -124,6 +149,7 @@ internal sealed partial class Controller:IDisposable
             tray.Icon=icon;tray.Text="Skydive Local";
             tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();else if(e.Button==Forms.MouseButtons.Right)ShowMenu();};
             tray.Visible=true;
+            RefreshDock();
         }
         timer.Start();
         _=Scan();
@@ -136,7 +162,7 @@ internal sealed partial class Controller:IDisposable
     {
         if(scanning)return;
         scanning=true;
-        try{await Win.Sta(()=>{Agent.Apps.Refresh();return true;});Studio.ListApps();}
+        try{await Win.Sta(()=>{Agent.Apps.Refresh();return true;});Studio.ListApps();dock?.CatalogChanged();}
         catch(Exception e){Paths.Log("scan",e);Studio.Count.Text="Не удалось обновить каталог.";}
         finally{scanning=false;lastScan=Environment.TickCount64;}
     }
@@ -145,6 +171,7 @@ internal sealed partial class Controller:IDisposable
         if(msg is 0x2b1 or 0x218)UpdateSession(msg,(int)w);
         if(msg!=0x0312||Settings.SessionPaused)return 0;
         handled=true;
+        if(w==54){dock?.Toggle("apps");return 0;}
         if(w==53){DesktopHotkey();return 0;}
         if(w==51){if(Busy)Stop();else Toggle();}
         if(w==52&&!held)
@@ -216,6 +243,7 @@ internal sealed partial class Controller:IDisposable
         desktopEvents?.Track(fore,!Settings.SessionPaused&&Settings.AllowDesktopCommands&&Settings.WatchButtons);
         desktopEvents?.Dirty();
         if(Island.IsLoaded)SavePosition();
+        RefreshDock();
         if(!testing)Settings.Save();
     }
     static void Fit(Window w)
@@ -237,6 +265,13 @@ internal sealed partial class Controller:IDisposable
         var result=new GlassMenu(origin,Settings.Glass,"Skydive",Busy?"Выполняю задачу":Settings.Listen?"Слушаю «Скай»":"Микрофон выключен");
         result.Row("\uE8A7","Открыть Skydive",()=>Open("home"),main:true);
         result.Row("\uE71D","Программы",()=>Open("apps"));
+        result.Row("\uE7F4","Панель Sky",()=>{
+            Settings.DockEnabled=!Settings.DockEnabled;
+            Studio.DockSwitch.IsChecked=Settings.DockEnabled;
+            Studio.DockZoom.IsEnabled=Settings.DockEnabled;
+            Studio.ReplaceBar.IsEnabled=Settings.DockEnabled&&!Paths.Trial;
+            Apply();
+        },Settings.DockEnabled);
         if(Settings.DeskEnabled)result.Row("\uE7F4","Мини-ПК Ская",()=>Agent.OpenDesk());
         result.Row("\uE9D9","Мой голос",()=>Open("voice"));
         result.Row("\uE77B","Мои данные",()=>Open("personal"));
@@ -263,7 +298,7 @@ internal sealed partial class Controller:IDisposable
         if(disposed)return;
         if(!Studio.IsVisible)
         {
-            Studio.Height=Math.Min(590,SystemParameters.WorkArea.Height-4);
+            Studio.Height=Math.Min(660,SystemParameters.WorkArea.Height-4);
             Studio.Left=Island.Left+(Island.Width-Studio.Width)/2;Studio.Top=Island.Top;
             Fit(Studio);
             Island.Hide();
@@ -455,10 +490,12 @@ internal sealed partial class Controller:IDisposable
         Island.Recording(false);
         if(!Busy)MoodOf(Mood.Idle);
     }
-    internal void Quit(){Studio.ClosingNow=true;Stop();Application.Current.Shutdown();}
+    internal void Quit(){dock?.Dispose();dock=null;Studio.ClosingNow=true;Stop();Application.Current.Shutdown();}
     public void Dispose()
     {
         if(disposed)return;disposed=true;Agent.Link.Dispose();EndSessionEvents();desktopEvents?.Dispose();Agent.Project.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
+        if(dockHotkey)Win.UnregisterHotKey(hwnd,54);
+        dock?.Dispose();dock=null;
         CloseDesktopDraft(false);
         CloseCapsule();
         if(registered)Win.UnregisterHotKey(hwnd,51);

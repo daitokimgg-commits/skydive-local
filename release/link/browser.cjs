@@ -15,7 +15,7 @@ async function open(folder,profile,options={}){
     let sw=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker',{timeout:10000});
     if(sw.url()!=='chrome-extension://'+id+'/worker.js')throw Error('Wrong extension '+sw.url());
     const awake=await sw.evaluate(()=>[chrome.runtime.getManifest().version,typeof skyPage,typeof skyScore,typeof routeNative]);
-    if(awake.join(' ')!=='3.5.0 function function function')throw Error(awake.join(' '));
+    if(awake.join(' ')!==JSON.parse(fs.readFileSync(path.join(extensions,'manifest.json'),'utf8')).version+' function function function')throw Error(awake.join(' '));
     return {ctx,sw,id};
   }catch(e){await ctx.close();throw e;}
 }

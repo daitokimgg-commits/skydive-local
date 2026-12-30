@@ -24,14 +24,16 @@ internal sealed class GlassMenu:Window
         Background=Brushes.Transparent;Foreground=Brushes.White;
         SizeToContent=SizeToContent.Height;Width=large?393:306;
         MaxHeight=Math.Min(620,SystemParameters.WorkArea.Height-20);
-        Optic=new LiquidGlass{Corner=30,ActiveGlass=glass};root.Children.Add(Optic);
-        panel=new Border{Background=Ink("71041023"),Margin=new Thickness(2),CornerRadius=new CornerRadius(28),Padding=new Thickness(10,9,10,10)};
+        Optic=new LiquidGlass{Corner=30,ActiveGlass=glass,InkTarget=this};
+        Resources["GlassInk"]=Brushes.White;Resources["GlassSub"]=Ink("DBFFFFFF");Resources["GlassLinkInk"]=Ink("AAE0FF");
+        SetResourceReference(ForegroundProperty,"GlassInk");root.Children.Add(Optic);
+        panel=new Border{Background=Ink("1F000000"),Margin=new Thickness(2),CornerRadius=new CornerRadius(28),Padding=new Thickness(10,9,10,10)};
         var rows=new DockPanel();
         var header=new DockPanel{Margin=new Thickness(7,3,7,8)};
         if(!large)header.Children.Add(new Companion{Width=48,Height=48,Margin=new Thickness(-5,-1,7,0)});
         var label=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
         label.Children.Add(new TextBlock{Text=title,FontSize=large?15.5:18,FontWeight=FontWeights.SemiBold});
-        if(hint!="")label.Children.Add(new TextBlock{Text=hint,Foreground=Ink("D8E9FC"),FontSize=11.8,Margin=new Thickness(0,1,0,0)});
+        if(hint!="")label.Children.Add(new TextBlock{Text=hint,Opacity=.8,FontSize=11.8,Margin=new Thickness(0,1,0,0)});
         header.Children.Add(label);
         DockPanel.SetDock(header,Dock.Top);rows.Children.Add(header);
         rows.Children.Add(new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,CanContentScroll=false,Content=items});
@@ -61,6 +63,7 @@ internal sealed class GlassMenu:Window
         var row=new DockPanel{Width=Width-70,Height=32,VerticalAlignment=VerticalAlignment.Center};
         var color=warning?"FFC7D3":main?"A3F4FF":"DCEFFF";
         var icon=new TextBlock{Text=glyph,Width=30,FontFamily=new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),Foreground=Ink(color),FontSize=15.5,VerticalAlignment=VerticalAlignment.Center};
+        if(!warning)icon.SetResourceReference(TextBlock.ForegroundProperty,main?"GlassLinkInk":"GlassInk");
         row.Children.Add(icon);
         if(toggle is bool active){
             var knob=new Border{Background=active?Ink("63D5DD"):Ink("3DFFFFFF"),BorderBrush=Ink("69FFFFFF"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),Width=33,Height=20,VerticalAlignment=VerticalAlignment.Center};
@@ -68,9 +71,10 @@ internal sealed class GlassMenu:Window
             DockPanel.SetDock(knob,Dock.Right);row.Children.Add(knob);
         }else if(main){
             var arrow=new TextBlock{Text="\uE72A",FontFamily=icon.FontFamily,VerticalAlignment=VerticalAlignment.Center,Foreground=Ink("C9F5FF")};
-            DockPanel.SetDock(arrow,Dock.Right);row.Children.Add(arrow);
+            arrow.SetResourceReference(TextBlock.ForegroundProperty,"GlassSub");DockPanel.SetDock(arrow,Dock.Right);row.Children.Add(arrow);
         }
-        row.Children.Add(new TextBlock{Text=title,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center,FontWeight=main?FontWeights.SemiBold:FontWeights.Normal,Foreground=warning?Ink("FFD9E2"):Brushes.White});
+        var caption=new TextBlock{Text=title,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center,FontWeight=main?FontWeights.SemiBold:FontWeights.Normal};
+        caption.SetResourceReference(TextBlock.ForegroundProperty,"GlassInk");row.Children.Add(caption);
         b.Content=row;System.Windows.Automation.AutomationProperties.SetName(b,title);
         b.Click+=(_,_)=>{if(IsVisible)Close();click();};
         items.Children.Add(b);

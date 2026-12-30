@@ -5,6 +5,7 @@ internal static class Program
     public static int Main(string[] args)
     {
         if(args.Any(x=>x.StartsWith("chrome-extension:",StringComparison.OrdinalIgnoreCase)))return LinkHost.Run(args);
+        if(args.Length==3&&args[0]=="--dock-parent")return TaskbarLease.Watch(args[1],args[2]);
         if(args.Length==1&&args[0]=="--test-fields")return Diagnostics.TestFields();
         if (args.Length==1 && args[0]=="--test-icons")return Diagnostics.IconWindow();
         if (args.Length==1 && args[0]=="--test-chat")return Diagnostics.ChatWindow();
@@ -19,8 +20,8 @@ internal static class Program
         }
         Environment.CurrentDirectory=AppContext.BaseDirectory;
         Paths.Trial=args.Contains("--trial")||File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"));
-        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.3");
-        string suffix=Paths.Trial?".Trial.353":".v2";
+        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.4");
+        string suffix=Paths.Trial?".Trial.354":".v2";
         Directory.CreateDirectory(Paths.Home);
         if(args.Length==1&&args[0] is "--enable-sky-link" or "--disable-sky-link" or "--check-sky-link"){
             try{
@@ -46,23 +47,34 @@ internal static class Program
         var ui=new System.Windows.Application{ShutdownMode=System.Windows.ShutdownMode.OnExplicitShutdown};
         using var owner=new Mutex(true,@"Local\Skydive.Local"+suffix,out bool primary);
         using var show=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Skydive.Show"+suffix);
+        using var settings=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Skydive.Settings"+suffix);
         using var close=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Skydive.Exit"+suffix);
         if(args.Contains("--exit"))
         {
-            if(!primary){close.Set();try{if(owner.WaitOne(9000))owner.ReleaseMutex();}catch(AbandonedMutexException){}}
+            if(!primary){close.Set();try{if(!owner.WaitOne(15000))return 5;owner.ReleaseMutex();}catch(AbandonedMutexException){}}
             return 0;
         }
-        if(!primary){show.Set();return 0;}
+        if(!primary){
+            if(!args.Contains("--startup"))(args.Contains("--settings")?settings:show).Set();
+            return 0;
+        }
         AppDomain.CurrentDomain.UnhandledException+=(_,e)=>{if(e.ExceptionObject is Exception ex)Paths.Log("fatal",ex);};
         try
         {
             using var sky=new Controller();
+            if(args.Contains("--replace-taskbar")&&!Paths.Trial){
+                sky.Settings.DockEnabled=sky.Settings.DockReplacesBar=true;
+                sky.Studio.DockSwitch.IsChecked=sky.Studio.ReplaceBar.IsChecked=true;
+                sky.Studio.ReplaceBar.IsEnabled=sky.Studio.DockZoom.IsEnabled=true;
+            }
             ui.DispatcherUnhandledException+=(_,e)=>{Paths.Log("UI",e.Exception);e.Handled=true;sky.ReportError(e.Exception);};
             var request=ThreadPool.RegisterWaitForSingleObject(show,(_,_)=>ui.Dispatcher.InvokeAsync(()=>sky.Open("home")),null,-1,false);
+            var configure=ThreadPool.RegisterWaitForSingleObject(settings,(_,_)=>ui.Dispatcher.InvokeAsync(sky.OpenLinkSettings),null,-1,false);
             var exit=ThreadPool.RegisterWaitForSingleObject(close,(_,_)=>ui.Dispatcher.InvokeAsync(sky.Quit),null,-1,false);
-            sky.Boot(args.Contains("--settings")?"settings":args.Contains("--voice")?"voice":Paths.Trial?"home":null);
+            sky.Boot(args.Contains("--startup")||args.Contains("--settings")?null:args.Contains("--voice")?"voice":"home");
+            if(args.Contains("--settings"))sky.OpenLinkSettings();
             int result=ui.Run();
-            request.Unregister(null);exit.Unregister(null);
+            request.Unregister(null);configure.Unregister(null);exit.Unregister(null);
             return result;
         }
         catch(Exception ex)

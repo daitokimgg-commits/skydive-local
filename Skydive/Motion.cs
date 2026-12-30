@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 namespace Skydive;
-internal static class Motion
+internal static partial class Motion
 {
     static DoubleAnimation Ease(double to,int duration)=>new(to,TimeSpan.FromMilliseconds(duration)){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}};
     static Button? Owner(object source)
@@ -40,21 +40,9 @@ internal static class Motion
     {
         if(LiquidGlass.Calm)return;
         if(Window.GetWindow(panel) is {} win)win.SetValue(AnimationEnd,Environment.TickCount64+340);
-        var zoom=new ScaleTransform();
-        panel.RenderTransformOrigin=origin??new Point(.5,.085);panel.RenderTransform=zoom;
-        static DoubleAnimationUsingKeyFrames Spring(double start,double peak)
-        {
-            var sequence=new DoubleAnimationUsingKeyFrames{FillBehavior=FillBehavior.Stop};
-            sequence.KeyFrames.Add(new LinearDoubleKeyFrame(start,TimeSpan.Zero));
-            sequence.KeyFrames.Add(new SplineDoubleKeyFrame(peak,TimeSpan.FromMilliseconds(182),new KeySpline(.19,.8,.24,1)));
-            sequence.KeyFrames.Add(new SplineDoubleKeyFrame(.997,TimeSpan.FromMilliseconds(259),new KeySpline(.3,.02,.23,1)));
-            sequence.KeyFrames.Add(new SplineDoubleKeyFrame(1,TimeSpan.FromMilliseconds(336),new KeySpline(.28,0,.33,1)));
-            return sequence;
-        }
-        zoom.BeginAnimation(ScaleTransform.ScaleXProperty,Spring(.93,1.012));
-        zoom.BeginAnimation(ScaleTransform.ScaleYProperty,Spring(.865,1.015));
-        var fade=Ease(1,145);fade.From=.18;fade.FillBehavior=FillBehavior.Stop;
-        panel.BeginAnimation(UIElement.OpacityProperty,fade);
+        if(panel is Grid grid&&grid.Children.OfType<LiquidGlass>().Any()){
+            Bloom(grid,origin??new Point(.5,.04),null);
+        }else Appear(panel);
     }
     internal static void Appear(FrameworkElement el)
     {

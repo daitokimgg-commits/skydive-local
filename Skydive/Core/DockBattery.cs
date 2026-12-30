@@ -1,0 +1,88 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using static Skydive.DockVisuals;
+using static Skydive.Paint;
+
+namespace Skydive;
+
+internal sealed partial class SkyDock
+{
+    internal DockPanel Devices(CancellationToken cancel)
+    {
+        var root=new DockPanel{Margin=new(20,21,20,19)};
+        var list=new StackPanel();
+        var summary=Text("Получаю данные…",13,false,true);
+        summary.Margin=new(0,0,0,13);
+        var retry=Tool("Обновить заряд","\uE72C",()=>{},34);
+        root.Children.Add(Header("Устройства",retry));
+        DockPanel.SetDock(summary,Dock.Top);root.Children.Add(summary);
+        var settings=Key("Настройки Bluetooth",Row(Glyph("\uE702",17),Text("  Настройки Bluetooth",13,true)),
+            ()=>OpenSystem("ms-settings:bluetooth"),double.NaN,39,true);
+        settings.Margin=new(0,11,0,0);
+        DockPanel.SetDock(settings,Dock.Bottom);root.Children.Add(settings);
+        root.Children.Add(Scroll(list));
+        void Render(WirelessItem[] items)
+        {
+            list.Children.Clear();
+            int online=items.Count(i=>i.Connected);
+            summary.Text=online==0?"Нет активных подключений":"Подключено  ·  "+online;
+            if(items.Length==0){
+                var empty=new StackPanel{Margin=new(6,23,6,23)};
+                empty.Children.Add(Glyph("\uE702",36));
+                var line=Text("Подключи наушники, мышь или клавиатуру в Windows",14,false,true);
+                line.Margin=new(0,16,0,0);line.TextWrapping=TextWrapping.Wrap;line.TextAlignment=TextAlignment.Center;
+                empty.Children.Add(line);list.Children.Add(Tile(empty,22,10));
+            }
+            foreach(var item in items){
+                var inner=new Grid{Width=44,Height=44};
+                inner.Children.Add(new Ellipse{Width=42,Height=42,Stroke=Ink("47FFFFFF"),StrokeThickness=3,Fill=Ink("14000000")});
+                if(item.Connected&&item.Charge is int value&&value>0){
+                    Brush colour=value<=15?Ink("FF755F"):value<=30?Ink("FFBE48"):Ink("5DE590");
+                    if(value==100)inner.Children.Add(new Ellipse{Width=42,Height=42,Stroke=colour,StrokeThickness=3});
+                    else{
+                        double angle=2*Math.PI*value/100;
+                        var path=new StreamGeometry();
+                        using(var ctx=path.Open()){
+                            ctx.BeginFigure(new Point(22,2.5),false,false);
+                            ctx.ArcTo(new Point(22+19.5*Math.Sin(angle),22-19.5*Math.Cos(angle)),new Size(19.5,19.5),0,value>50,SweepDirection.Clockwise,true,false);
+                        }
+                        path.Freeze();
+                        inner.Children.Add(new System.Windows.Shapes.Path{Data=path,Stroke=colour,StrokeThickness=3,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round});
+                    }
+                }
+                inner.Children.Add(Glyph(item.Icon,17));
+                var row=new DockPanel();
+                inner.Margin=new(0,0,12,0);row.Children.Add(inner);
+                var labels=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
+                var title=Text(item.Name,14,true);title.ToolTip=item.Name;
+                labels.Children.Add(title);
+                var detail=Text(item.Detail,item.Connected&&item.Charge!=null?15:12.5,item.Connected&&item.Charge!=null,!item.Connected);
+                detail.Margin=new(0,2,0,0);labels.Children.Add(detail);
+                row.Children.Add(labels);
+                var plate=Tile(row,20,11);
+                plate.Margin=new(0,0,0,9);if(!item.Connected)plate.Opacity=.75;
+                list.Children.Add(plate);
+            }
+        }
+        bool reading=false;long nextRead=0;
+        async Task Refresh(){
+            if(reading||cancel.IsCancellationRequested)return;
+            retry.IsEnabled=false;reading=true;
+            try{
+                var items=ExampleDevices??await Task.Run(()=>DockDevices.Read(cancel),cancel);
+                if(!cancel.IsCancellationRequested)Render(items);
+            }catch(OperationCanceledException){}
+            catch(Exception e){
+                if(!cancel.IsCancellationRequested){summary.Text="Не удалось обновить Bluetooth";Paths.Log("dock-devices",e);}
+            }finally{
+                retry.IsEnabled=true;reading=false;
+                nextRead=Environment.TickCount64+45000;
+            }
+        }
+        retry.Click+=async (_,_)=>await Refresh();
+        refreshPanel=()=>{if(Environment.TickCount64>=nextRead&&!reading)_=Refresh();};
+        _=Refresh();return root;
+    }
+}

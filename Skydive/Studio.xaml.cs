@@ -30,7 +30,7 @@ public partial class Studio:Window
     internal Studio(Settings prefs,Agent agent)
     {
         this.settings=prefs;this.agent=agent;
-        InitializeComponent();
+        InitializeComponent();Optic.InkTarget=this;
         var account=CinemaAccount.Read();
         CinemaHost.ItemsSource=CinemaAccount.Hosts;
         CinemaHost.SelectedItem=account.Host==""?CinemaAccount.Hosts[0]:account.Host;
@@ -116,6 +116,11 @@ public partial class Studio:Window
         RefreshApps.Click+=(_,_)=>{Count.Text="Проверяю приложения…";Scan?.Invoke();};
         Listening.IsChecked=prefs.Listen;TalkBack.IsChecked=prefs.Speak;
         Track.IsChecked=prefs.Follow;Glass.IsChecked=prefs.Glass;Calm.IsChecked=prefs.ReducedMotion;
+        DockSwitch.IsChecked=prefs.DockEnabled;DockZoom.IsChecked=prefs.DockMagnify;
+        ReplaceBar.IsChecked=prefs.DockReplacesBar&&!Paths.Trial;
+        DockZoom.IsEnabled=prefs.DockEnabled;ReplaceBar.IsEnabled=prefs.DockEnabled&&!Paths.Trial;
+        if(Paths.Trial)DockHint.Text="В пробной версии панель Windows остаётся на месте.";
+        TabRow.SizeChanged+=(_,_)=>PlaceLens(false);
         Preload.IsChecked=prefs.Warm;Compact.IsChecked=prefs.Compact;
         if(Paths.Trial){Title="Skydive 3.5 · отдельный профиль";Startup.IsChecked=false;Startup.IsEnabled=false;Startup.Content="Пробная версия · без автозапуска";}
         else using(var run=Registry.CurrentUser.OpenSubKey(RunKey))Startup.IsChecked=run?.GetValue("Skydive Local")!=null;
@@ -130,7 +135,7 @@ public partial class Studio:Window
             }
             catch(Exception e){Paths.Log("startup",e);Foot.Text="Не удалось изменить автозапуск.";Startup.IsChecked=Startup.IsChecked!=true;}
         };
-        foreach(var box in new[]{Track,Compact,Glass,TalkBack,Calm,Preload,DeskSwitch})
+        foreach(var box in new[]{Track,Compact,Glass,TalkBack,Calm,Preload,DeskSwitch,DockSwitch,DockZoom,ReplaceBar})
             box.Click+=(_,_)=>SaveSettings();
         AddressBook.Click+=(_,_)=>GlassSheet.Address(settings.Glass,this);
         SavedFiles.Click+=(_,_)=>{
@@ -151,17 +156,16 @@ public partial class Studio:Window
     void QuickTile(string glyph,string title,string hint,string color,Action click,bool cart=false)
     {
         if(cart)glyph="\uE7BF";else if(title=="Игры")glyph="\uE7FC";
-        var b=new Button{HorizontalContentAlignment=HorizontalAlignment.Stretch,Height=88,Margin=new Thickness(4),Padding=new Thickness(13,10,12,10),
-            Background=Mix(42,(0,"36"+color),(.6,"63142642"),(1,"57101C3E")),
-            BorderBrush=Mix(83,(0,"85"+color),(.45,"21F6FFFF"),(1,"39FFFFFF")),ToolTip=hint};
+        var b=new Button{HorizontalContentAlignment=HorizontalAlignment.Stretch,Height=76,Margin=new Thickness(4),Padding=new Thickness(12,6,12,6),
+            Background=Crystal.Pane(),BorderBrush=Crystal.Rim(),ToolTip=hint};
         var stack=new StackPanel();
         var top=new DockPanel();
-        var arrow=new TextBlock{Text="\uE8A7",FontFamily=new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),Foreground=Ink("BDDBE9FF"),FontSize=12,VerticalAlignment=VerticalAlignment.Center};
+        var arrow=new TextBlock{Text="\uE8A7",FontFamily=new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),Opacity=.77,FontSize=12,VerticalAlignment=VerticalAlignment.Center};
         DockPanel.SetDock(arrow,Dock.Right);top.Children.Add(arrow);
-        top.Children.Add(new Border{CornerRadius=new CornerRadius(10),Width=31,Height=31,Background=Mix(50,(0,"54"+color),(1,"0DFFFFFF")),BorderBrush=Ink("6A"+color),BorderThickness=new Thickness(1),Margin=new Thickness(0,0,8,0),
+        top.Children.Add(new Border{CornerRadius=new CornerRadius(10),Width=31,Height=31,Background=Mix(50,(0,"BE343840"),(1,"B01F222A")),BorderBrush=Ink("6A"+color),BorderThickness=new Thickness(1),Margin=new Thickness(0,0,8,0),
             Child=new TextBlock{Text=glyph,Foreground=Ink(color),VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,FontSize=16,FontFamily=arrow.FontFamily}});
-        top.Children.Add(new TextBlock{Text=title,Foreground=Brushes.White,FontSize=15,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center});
-        stack.Children.Add(top);stack.Children.Add(new TextBlock{Text=hint,Foreground=Ink("DFEBFEFF"),FontSize=12.8,Margin=new Thickness(2,7,0,0)});
+        top.Children.Add(new TextBlock{Text=title,FontSize=15,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center});
+        stack.Children.Add(top);stack.Children.Add(new TextBlock{Text=hint,Opacity=.83,FontSize=12.8,Margin=new Thickness(2,7,0,0)});
         b.Content=stack;b.Click+=(_,_)=>click();
         System.Windows.Automation.AutomationProperties.SetName(b,title+" · "+hint);
         Examples.Children.Add(b);
@@ -210,6 +214,9 @@ public partial class Studio:Window
     internal void SyncFocus(){DoNotDisturb.IsChecked=settings.Quiet;CinemaQuiet.IsChecked=settings.AutoQuiet;VoiceFocus.IsChecked=settings.Duck;}
     void SaveSettings()
     {
+        settings.DockEnabled=DockSwitch.IsChecked==true;settings.DockMagnify=DockZoom.IsChecked==true;
+        settings.DockReplacesBar=ReplaceBar.IsChecked==true&&!Paths.Trial;
+        DockZoom.IsEnabled=settings.DockEnabled;ReplaceBar.IsEnabled=settings.DockEnabled&&!Paths.Trial;
         if(initializing)return;
         settings.Compact=Compact.IsChecked==true;settings.Glass=Glass.IsChecked==true;settings.Follow=Track.IsChecked==true;
         settings.Warm=Preload.IsChecked==true;settings.ReducedMotion=Calm.IsChecked==true;settings.Speak=TalkBack.IsChecked==true;
@@ -230,10 +237,11 @@ public partial class Studio:Window
         {
             bool yes=page==id;
             if(yes&&pane.Visibility!=Visibility.Visible)Motion.Appear(pane);
-            btn.Background=yes?Mix(64,(0,"50ACDBFF"),(.65,"36E6F2FF"),(1,"25E5DAFF")):Ink("00FFFFFF");
-            btn.BorderBrush=yes?Ink("48FFFFFF"):Ink("00FFFFFF");
+            btn.Background=yes&&id=="settings"?Ink("4DFFFFFF"):Ink("00FFFFFF");
+            btn.BorderBrush=yes&&id=="settings"?Ink("60FFFFFF"):Ink("00FFFFFF");
             pane.Visibility=yes?Visibility.Visible:Visibility.Collapsed;
         }
+        PlaceLens(IsVisible);
         if(page=="library")RenderLibrary();
         if(page=="apps"){ListApps();Search.Focus();}
         if(page=="home"){RefreshTitle();Entry.Focus();}
@@ -242,7 +250,14 @@ public partial class Studio:Window
         if(page=="voice")Listening.IsChecked=settings.Listen;
     }
 
-    private void Submit()
+    void PlaceLens(bool animate)
+    {
+        int index=Array.IndexOf(new[]{"home","apps","library","voice","personal"},Page);
+        TabLens.Visibility=index<0?Visibility.Collapsed:Visibility.Visible;
+        if(index>=0&&TabRow.ActualWidth>0)Motion.MoveLens(TabLens,index,TabRow.ActualWidth/5,animate);
+    }
+
+    internal void Submit()
     {
         string str=Entry.Text.Trim();
         if(str.Length==0||IsBusy)return;
@@ -304,7 +319,7 @@ public partial class Studio:Window
         {
             var b=new Button{HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new Thickness(9,6,13,6),Margin=new Thickness(0,0,5,4),ToolTip=a.Name+"\n"+a.Detail,IsEnabled=a.CanRun};
             var panel=new DockPanel{LastChildFill=true};
-            var type=new TextBlock{Text=a.CanRun?"\uE8A7":"\uE946",FontFamily=new FontFamily("Segoe Fluent Icons"),Foreground=Ink("CDDCECFF"),VerticalAlignment=VerticalAlignment.Center};
+            var type=new TextBlock{Text=a.CanRun?"\uE8A7":"\uE946",FontFamily=new FontFamily("Segoe Fluent Icons"),Opacity=.82,VerticalAlignment=VerticalAlignment.Center};
             DockPanel.SetDock(type,Dock.Right);panel.Children.Add(type);
             var icon=new Image{Width=25,Height=25};
             var tile=new Grid{Width=34,Height=34,Margin=new Thickness(0,0,11,0)};
@@ -312,7 +327,7 @@ public partial class Studio:Window
             tile.Children.Add(icon);panel.Children.Add(tile);
             var col=new StackPanel();
             col.Children.Add(new TextBlock{Text=a.Name,TextTrimming=TextTrimming.CharacterEllipsis,MaxWidth=282,HorizontalAlignment=HorizontalAlignment.Left});
-            col.Children.Add(new TextBlock{Text=a.Detail,Foreground=Ink("C9DAECFF"),FontSize=11});
+            col.Children.Add(new TextBlock{Text=a.Detail,Opacity=.8,FontSize=11});
             panel.Children.Add(col);b.Content=panel;b.Click+=(_,_)=>Launch?.Invoke(a);
             AppList.Children.Add(b);
             if(icons.TryGetValue(a.Key,out var img))icon.Source=img;
@@ -340,7 +355,7 @@ public partial class Studio:Window
         var border=new Border{Child=body,MaxWidth=349,HorizontalAlignment=user?HorizontalAlignment.Right:HorizontalAlignment.Left,
             CornerRadius=user?new CornerRadius(18,18,5,18):new CornerRadius(18,18,18,5),
             BorderThickness=new Thickness(.8),BorderBrush=Ink(user?"49BDDCFF":"2CFFFFFF"),
-            Background=user?Mix(23,(0,"BF3174B3"),(1,"BE5552A5")):Mix(40,(0,"960D2038"),(1,"72192641")),Padding=new Thickness(14,10,14,10),Margin=new Thickness(2,2,6,7)};
+            Background=user?Mix(23,(0,"E92C73C6"),(1,"EB28599A")):Mix(40,(0,"CF222328"),(1,"BF15151A")),Padding=new Thickness(14,10,14,10),Margin=new Thickness(2,2,6,7)};
         var copy=new MenuItem{Header="Копировать"};
         copy.Click+=(_,_)=>{try{Clipboard.SetText(body.Text);}catch{Foot.Text="Буфер обмена занят.";}};
         border.ContextMenu=new ContextMenu();border.ContextMenu.Items.Add(copy);

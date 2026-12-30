@@ -23,11 +23,11 @@ internal sealed class GlassEffect:ShaderEffect
         PixelShader=Program.Value;
         UpdateShaderValue(InputProperty);UpdateShaderValue(SizeProperty);UpdateShaderValue(OpticsProperty);
     }
-    internal void Update(double w,double h,double radius,double clarity){
+    internal void Update(double w,double h,double radius,double clarity,bool adaptive=false){
         double r=Math.Min(Math.Min(w,h)*.5,radius);
         double rim=Math.Min(24,r*.78);
         Size=new(w,h,r,1/Math.Max(1,rim));
-        Optics=new(rim*.91/w,rim*.91/h,Math.Clamp(.085+clarity*.67,.04,.86),0);
+        Optics=new(rim/w,rim/h,Math.Clamp(clarity,0,1),adaptive?0:.54);
     }
 }
 internal sealed class GlassFinish:FrameworkElement
@@ -38,12 +38,12 @@ internal sealed class GlassFinish:FrameworkElement
 }
 internal static class Crystal
 {
-    internal static Brush Rim()=>Mix(67,(0,"BAF6FFFF"),(.19,"46DEFCFF"),(.45,"15CFEEFF"),(.76,"41BEDBFF"),(1,"A0F9FCFF"));
+    internal static Brush Rim()=>Mix(67,(0,"BAFFFFFF"),(.19,"46FFFFFF"),(.45,"1DFFFFFF"),(.76,"41FFFFFF"),(1,"A0FFFFFF"));
     internal static Brush Pane(bool accent=false)=>accent?
-        Mix(124,(0,"525FCBFA"),(.34,"561B3557"),(.73,"79132449"),(1,"59534AA0")):
-        Mix(135,(0,"432E567A"),(.26,"80152A4A"),(.73,"7311203C"),(1,"80403573"));
+        Mix(124,(0,"58FFFFFF"),(.34,"27FFFFFF"),(.73,"32FFFFFF"),(1,"46FFFFFF")):
+        Mix(135,(0,"38FFFFFF"),(.36,"1FFFFFFF"),(.73,"24FFFFFF"),(1,"35FFFFFF"));
     internal static Border InputBox(TextBox input){
         input.BorderThickness=new Thickness(0);input.Background=Brushes.Transparent;
-        return new Border{Child=input,Padding=new Thickness(5,1,5,1),Background=Mix(140,(0,"67111D3A"),(.7,"64233658"),(1,"435E6894")),BorderBrush=Rim(),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(19)};
+        return new Border{Child=input,Padding=new Thickness(5,1,5,1),Background=Pane(),BorderBrush=Rim(),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(19)};
     }
 }

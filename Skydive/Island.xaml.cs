@@ -23,7 +23,7 @@ public partial class Island:Window
     internal bool Busy { get; set; }
     public Island()
     {
-        InitializeComponent();BindMedia();InitCapsule();
+        InitializeComponent();Optic.InkTarget=this;BindMedia();InitCapsule();
         for(int i=0;i<bars.Length;i++)
         {
             var b=bars[i]=new Rectangle { Width=3.1,RadiusX=1.6,RadiusY=1.6,Fill=Brushes.White };

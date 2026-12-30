@@ -1,13 +1,13 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.5.3',
+    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.5.4',
     [string]$Models=(Join-Path $PSScriptRoot '..\Models'),
     [string]$WebviewSetup=(Join-Path $PSScriptRoot '..\work\MicrosoftEdgeWebview2Setup.exe'),
     [string]$Compiler=(Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe')
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$version='3.5.3'
+$version='3.5.4'
 function Get-SkyDigest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
@@ -67,11 +67,7 @@ try {
         $modelManifest[$property.Name]=$property.Value
     }
     if($modelManifest.Count -lt 7){throw 'Missing model entries'}
-    & $Compiler '/Q' (Join-Path $stage 'installer\Skydive.iss')
-    Confirm-SkyExit 'Inno Setup'
-    $installer=Join-Path $output 'Skydive Setup.exe'
-    # Add four verified speech resources and trial marker only to the local
-    # portable copy, after Inno has read the regular installation payload.
+    # The offline installer includes only the four verified voice assets.
     $localModels=Join-Path $app 'Models'
     New-Item -ItemType Directory -Path $localModels | Out-Null
     foreach($key in $modelManifest.Keys){
@@ -81,6 +77,10 @@ try {
             if((Get-SkyDigest (Join-Path $localModels $file)) -ne $modelManifest[$key].sha256){throw 'Portable model mismatch'}
         }
     }
+    & $Compiler '/Q' (Join-Path $stage 'installer\Skydive.iss')
+    Confirm-SkyExit 'Inno Setup'
+    $installer=Join-Path $output 'Skydive Setup.exe'
+    # Keep trial isolation out of the installed payload.
     Set-Content -LiteralPath (Join-Path $app 'trial.flag') -Value $version -Encoding ASCII
     Set-Content -LiteralPath (Join-Path $output 'Try Sky.cmd') -Encoding ASCII -Value @('@echo off','start "" "%~dp0app\Skydive.exe" --trial')
     Copy-Item -LiteralPath (Join-Path $stage 'installer\guide.txt') -Destination $output

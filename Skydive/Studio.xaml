@@ -1,9 +1,12 @@
 <Window x:Class="Skydive.Studio" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sky="clr-namespace:Skydive"
-        Title="Skydive · Помощник" Width="478" Height="590" ShowInTaskbar="False" WindowStyle="None"
+        Title="Skydive · Помощник" Width="478" Height="660" ShowInTaskbar="False" WindowStyle="None"
         WindowStartupLocation="Manual" AllowsTransparency="True" ResizeMode="NoResize" Background="Transparent" Topmost="True"
-        FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display" Foreground="White" FontSize="14" UseLayoutRounding="True">
+        FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display" Foreground="{DynamicResource GlassInk}" FontSize="14" UseLayoutRounding="True">
     <Window.Resources>
+        <SolidColorBrush x:Key="GlassInk" Color="White"/>
+        <SolidColorBrush x:Key="GlassSub" Color="#DAFFFFFF"/>
+        <SolidColorBrush x:Key="GlassLinkInk" Color="#ACE1FF"/>
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="7"/>
             <Setter Property="Background" Value="Transparent"/>
@@ -26,7 +29,7 @@
         </Style>
         <Style TargetType="Button">
             <Setter Property="Background" Value="#14FFFFFF"/><Setter Property="BorderBrush" Value="#36FFFFFF"/>
-            <Setter Property="Foreground" Value="White"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource GlassInk}"/><Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Padding" Value="13,8"/><Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="Template">
                 <Setter.Value><ControlTemplate TargetType="Button">
@@ -34,7 +37,7 @@
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bubble" Property="Background" Value="#44ABDDFF"/><Setter TargetName="Bubble" Property="BorderBrush" Value="#8BFFFFFF"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bubble" Property="Background" Value="#43FFFFFF"/><Setter TargetName="Bubble" Property="BorderBrush" Value="#8BFFFFFF"/></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bubble" Property="BorderBrush" Value="#A7F3FF"/></Trigger>
                         <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bubble" Property="Background" Value="#65FFFFFF"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bubble" Property="Opacity" Value=".46"/></Trigger>
@@ -43,15 +46,15 @@
             </Setter>
         </Style>
         <Style TargetType="TextBox">
-            <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="White"/><Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource GlassInk}"/><Setter Property="CaretBrush" Value="{DynamicResource GlassInk}"/>
             <Setter Property="SelectionBrush" Value="#6987FC"/><Setter Property="FontSize" Value="15"/><Setter Property="BorderThickness" Value="0"/><Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="White"/><Setter Property="Margin" Value="0,6"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource GlassInk}"/><Setter Property="Margin" Value="0,6"/><Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value><ControlTemplate TargetType="CheckBox">
                     <DockPanel LastChildFill="True" Background="Transparent">
-                        <Border x:Name="Switch" DockPanel.Dock="Right" Width="40" Height="24" CornerRadius="12" Background="#3AFFFFFF" BorderBrush="#49FFFFFF" BorderThickness="1">
+                        <Border x:Name="Switch" DockPanel.Dock="Right" Width="40" Height="24" CornerRadius="12" Background="#8E626570" BorderBrush="#66FFFFFF" BorderThickness="1">
                             <Ellipse x:Name="Dot" Width="18" Height="18" Margin="2,0" Fill="White" HorizontalAlignment="Left"/>
                         </Border>
                         <ContentPresenter VerticalAlignment="Center"/>
@@ -71,19 +74,19 @@
             <Setter Property="Padding" Value="4,6"/><Setter Property="FontSize" Value="13.5"/><Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <Style x:Key="small" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#DCE8FF"/><Setter Property="FontSize" Value="12.5"/><Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource GlassSub}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <Style x:Key="title" TargetType="TextBlock">
             <Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,4,0,9"/>
         </Style>
         <Style x:Key="card" TargetType="Border">
-            <Setter Property="Background" Value="#2B08152D"/><Setter Property="CornerRadius" Value="19"/><Setter Property="Padding" Value="15,12"/>
+            <Setter Property="Background" Value="#15FFFFFF"/><Setter Property="CornerRadius" Value="19"/><Setter Property="Padding" Value="15,12"/>
             <Setter Property="BorderBrush" Value="#28FFFFFF"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Margin" Value="0,0,0,9"/>
         </Style>
     </Window.Resources>
     <Grid x:Name="PanelRoot" Margin="12">
         <sky:LiquidGlass x:Name="Optic" Corner="36"/>
-        <Border Background="#10071833" CornerRadius="31" Margin="5"/>
+        <Border Background="#09000000" CornerRadius="31" Margin="5"/>
         <Grid Margin="20,9,20,16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="74"/><RowDefinition Height="44"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
@@ -103,14 +106,21 @@
                     <Button x:Name="Collapse" Style="{StaticResource round}" Margin="8,0,0,0" Content="&#xE70E;" ToolTip="Свернуть в остров" AutomationProperties.Name="Свернуть в остров"/>
                 </StackPanel>
             </Grid>
-            <Border Grid.Row="1" CornerRadius="22" BorderBrush="#32FFFFFF" BorderThickness="1" Background="#36101A33" Padding="3,3">
-                <UniformGrid Rows="1">
+            <Border Grid.Row="1" CornerRadius="22" BorderBrush="#36FFFFFF" BorderThickness="1" Background="#26000000" Padding="3,3">
+              <Grid>
+                <Border x:Name="TabLens" HorizontalAlignment="Left" BorderThickness="1" CornerRadius="19" BorderBrush="#69FFFFFF" IsHitTestVisible="False">
+                    <Border.Background><LinearGradientBrush StartPoint=".35,0" EndPoint=".65,1">
+                        <GradientStop Color="#66FFFFFF" Offset="0"/><GradientStop Color="#29FFFFFF" Offset=".45"/><GradientStop Color="#43FFFFFF" Offset="1"/>
+                    </LinearGradientBrush></Border.Background>
+                </Border>
+                <UniformGrid x:Name="TabRow" Rows="1">
                     <Button x:Name="Talk" Content="Диалог" Style="{StaticResource tab}"/>
                     <Button x:Name="Programs" Content="Программы" FontSize="11.7" Padding="1,7" Style="{StaticResource tab}"/>
             <Button x:Name="LibraryTab" Content="Моё кино" FontSize="12" Padding="2,7" Style="{StaticResource tab}"/>
                     <Button x:Name="Voice" Content="Голос" Style="{StaticResource tab}"/>
                     <Button x:Name="Personal" Content="Данные" FontSize="12" Padding="2,7" Style="{StaticResource tab}"/>
                 </UniformGrid>
+              </Grid>
             </Border>
             <Grid Grid.Row="2" Margin="0,12,0,0">
                 <Grid x:Name="HomePane">
@@ -119,8 +129,8 @@
                         <Button DockPanel.Dock="Right" x:Name="Mode" FontSize="12" Padding="11,5" Content="Фоновый  ⌄"/>
                         <Button x:Name="WindowChoice" Background="Transparent" BorderBrush="Transparent" Padding="5,3" HorizontalContentAlignment="Left" ToolTip="Выбрать целевое окно">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons" Margin="0,2,7,0" Foreground="#A6DFFF"/>
-                                <TextBlock x:Name="TargetText" Text="Последнее окно" FontSize="12.5" Foreground="#E2EEFF" TextTrimming="CharacterEllipsis" MaxWidth="213"/>
+                                <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons" Margin="0,2,7,0" Foreground="{DynamicResource GlassLinkInk}"/>
+                                <TextBlock x:Name="TargetText" Text="Последнее окно" FontSize="12.5" Foreground="{DynamicResource GlassInk}" TextTrimming="CharacterEllipsis" MaxWidth="213"/>
                             </StackPanel>
                         </Button>
                     </DockPanel>
@@ -134,18 +144,18 @@
       <StackPanel x:Name="ChatLog"/>
                         </StackPanel>
                     </ScrollViewer>
-                    <Border Grid.Row="2" Margin="0,7,0,0" CornerRadius="16" BorderBrush="#32FFFFFF" BorderThickness="1" Padding="12,4" Background="#32101A33">
+                    <Border Grid.Row="2" Margin="0,7,0,0" CornerRadius="16" BorderBrush="#32FFFFFF" BorderThickness="1" Padding="12,4" Background="#1EFFFFFF">
                         <StackPanel>
                             <CheckBox x:Name="LinkQuickToggle" Content="Sky Link · подключить браузер" Margin="0" Height="28" AutomationProperties.Name="Подключить Sky Link для браузера"/>
                             <TextBlock x:Name="LinkQuickStatus" Style="{StaticResource small}" FontSize="11.5" Margin="2,0,42,3" TextTrimming="CharacterEllipsis" MaxHeight="17"/>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="3" Margin="0,9,0,0" CornerRadius="29" BorderBrush="#67F3FCFF" BorderThickness="1" Padding="7" Background="#78101A36" Height="58">
+                    <Border Grid.Row="3" Margin="0,9,0,0" CornerRadius="29" BorderBrush="#67FFFFFF" BorderThickness="1" Padding="7" Background="#28FFFFFF" Height="58">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" x:Name="Send" Height="42" Width="42" Style="{StaticResource round}" FontSize="19" Background="#C5398CDD" ToolTip="Выполнить (Enter)" Content="&#xE74A;" AutomationProperties.Name="Выполнить"/>
                             <Button DockPanel.Dock="Left" x:Name="Mic" Height="42" Width="42" Style="{StaticResource round}" Content="&#xE720;" ToolTip="Рассказать, что нужно сделать" AutomationProperties.Name="Голосовая команда"/>
                             <Grid Margin="10,0">
-                                <TextBlock x:Name="Placeholder" Foreground="#BBDDEAFD" IsHitTestVisible="False" Text="Попроси Ская…" VerticalAlignment="Center" FontSize="15"/>
+                                <TextBlock x:Name="Placeholder" Foreground="{DynamicResource GlassSub}" IsHitTestVisible="False" Text="Попроси Ская…" VerticalAlignment="Center" FontSize="15"/>
                                 <TextBox x:Name="Entry" AutomationProperties.Name="Твоя просьба" MaxLength="2500"/>
                             </Grid>
                         </DockPanel>
@@ -156,7 +166,7 @@
                     <DockPanel DockPanel.Dock="Top">
                         <Button x:Name="RefreshApps" Style="{StaticResource round}" Content="&#xE72C;" DockPanel.Dock="Right" ToolTip="Обновить список" AutomationProperties.Name="Обновить программы"/>
                         <Border CornerRadius="18" Background="#550A1831" BorderBrush="#44FFFFFF" BorderThickness="1" Margin="0,0,9,0" Padding="13,5">
-                            <Grid><TextBlock x:Name="SearchHint" Text="Поиск по программам" VerticalAlignment="Center" Foreground="#BADDEAFF"/><TextBox x:Name="Search" AutomationProperties.Name="Поиск по программам"/></Grid>
+                            <Grid><TextBlock x:Name="SearchHint" Text="Поиск по программам" VerticalAlignment="Center" Foreground="{DynamicResource GlassSub}"/><TextBox x:Name="Search" AutomationProperties.Name="Поиск по программам"/></Grid>
                         </Border>
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Top" x:Name="Count" Style="{StaticResource small}" Margin="5,10,0,9"/>
@@ -199,10 +209,10 @@
                 </UniformGrid>
               </StackPanel></Border>
               <Border Style="{StaticResource card}" x:Name="LibraryCard"><StackPanel>
-                <DockPanel><TextBlock DockPanel.Dock="Right" x:Name="LibraryCount" Foreground="#A1E6FF" VerticalAlignment="Center"/><TextBlock Text="Сохранённое" Style="{StaticResource title}"/></DockPanel>
+                <DockPanel><TextBlock DockPanel.Dock="Right" x:Name="LibraryCount" Foreground="{DynamicResource GlassLinkInk}" VerticalAlignment="Center"/><TextBlock Text="Сохранённое" Style="{StaticResource title}"/></DockPanel>
                 <Border Background="#35101F39" BorderBrush="#4C9BDCFF" BorderThickness="1" CornerRadius="12" Margin="0,0,0,8">
-                  <DockPanel><TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="10,0,4,0" FontFamily="Segoe MDL2 Assets" Foreground="#A1E6FF" Text="&#xE721;"/>
-                    <Grid><TextBlock Margin="9,0" VerticalAlignment="Center" Foreground="#BCCEE9" IsHitTestVisible="False" x:Name="LibraryHint" Text="Найти фильм или аниме"/>
+                  <DockPanel><TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="10,0,4,0" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource GlassLinkInk}" Text="&#xE721;"/>
+                    <Grid><TextBlock Margin="9,0" VerticalAlignment="Center" Foreground="{DynamicResource GlassSub}" IsHitTestVisible="False" x:Name="LibraryHint" Text="Найти фильм или аниме"/>
                     <TextBox x:Name="LibraryQuery" AutomationProperties.Name="Поиск по названию" ToolTip="Поиск по названию" Padding="9,5" MinHeight="32"/></Grid></DockPanel></Border>
                 <UniformGrid Rows="1" Margin="0,0,0,9">
                   <Button x:Name="AllFilms" Content="Все" Margin="0,0,3,0"/>
@@ -230,6 +240,13 @@
                 <ScrollViewer x:Name="SettingsPane" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
                     <StackPanel>
                         <Border Style="{StaticResource card}"><StackPanel>
+                            <TextBlock Style="{StaticResource title}" Text="Панель Sky"/>
+                            <CheckBox x:Name="DockSwitch" Content="Показывать док с приложениями"/>
+                            <CheckBox x:Name="ReplaceBar" Content="Скрывать панель задач Windows"/>
+                            <CheckBox x:Name="DockZoom" Content="Увеличивать значки под курсором"/>
+                            <TextBlock x:Name="DockHint" Style="{StaticResource small}" Margin="1,6,0,3" Text="Подведи мышь к краю экрана, чтобы увидеть панель Windows. При выходе из Sky она вернётся."/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource card}"><StackPanel>
                             <TextBlock Style="{StaticResource title}" Text="Остров и Скай"/>
                             <UniformGrid Columns="5" Rows="1" x:Name="PetChoices" Margin="-3,2,-3,10"/>
       <CheckBox x:Name="Compact" Content="Мини-Скай под островом"/>
@@ -237,7 +254,7 @@
                             <DockPanel Margin="0,3,0,6">
                                 <TextBlock Text="Прозрачность" Style="{StaticResource small}" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="ClarityRead" DockPanel.Dock="Right" FontSize="12" Width="45" TextAlignment="Right" VerticalAlignment="Center"/>
-                                <Slider x:Name="Clarity" Minimum="0" Maximum="1" Margin="9,0,2,0" SmallChange=".05" LargeChange=".1" Foreground="#99E6FF" AutomationProperties.Name="Прозрачность стекла" IsMoveToPointEnabled="True">
+                                <Slider x:Name="Clarity" Minimum="0" Maximum="1" Margin="9,0,2,0" SmallChange=".05" LargeChange=".1" Foreground="{DynamicResource GlassLinkInk}" AutomationProperties.Name="Прозрачность стекла" IsMoveToPointEnabled="True">
                                     <Slider.Template>
                                         <ControlTemplate TargetType="Slider">
                                             <Grid Height="24">
@@ -266,7 +283,7 @@
                 </UniformGrid>
            <CheckBox x:Name="Travel" Content="Часовой пояс и погода по геолокации Windows"/>
            <TextBlock Style="{StaticResource small}" Text="Для местного времени и прогноза Скай передаёт Open-Meteo координаты с шагом 0,1° раз в 12 минут. Маршрут не сохраняется. Без доступа используются часы Windows."/>
-           <TextBlock x:Name="WeatherStatus" Style="{StaticResource small}" Margin="0,6" Foreground="#A1E6FF" Text="Без геолокации можно сказать «Погода в Казани»."/>
+           <TextBlock x:Name="WeatherStatus" Style="{StaticResource small}" Margin="0,6" Foreground="{DynamicResource GlassLinkInk}" Text="Без геолокации можно сказать «Погода в Казани»."/>
            <Button x:Name="RefreshDial" Content="Обновить сейчас" Margin="0,4,0,10"/>
                 </StackPanel></Border>
                 <Border Style="{StaticResource card}"><StackPanel>
@@ -279,7 +296,7 @@
         <CheckBox x:Name="VoiceFocus" Content="Приглушать плееры при диктовке"/>
         <TextBlock Style="{StaticResource small}" Text="Спроси «Что я пропустил?». До 20 уведомлений хранятся в памяти один час."/>
         <Button x:Name="ClearRecent" Content="Очистить ленту" Margin="0,5,0,2"/>
-           <TextBlock x:Name="NoticeStatus" Style="{StaticResource small}" Margin="0,6" Foreground="#A1E6FF"/>
+           <TextBlock x:Name="NoticeStatus" Style="{StaticResource small}" Margin="0,6" Foreground="{DynamicResource GlassLinkInk}"/>
            <Button x:Name="TestNotice" Content="Попробовать ответ без отправки" Margin="0,5,0,2"/>
           </StackPanel></Border>
           <Border Style="{StaticResource card}"><StackPanel>
@@ -298,11 +315,11 @@
             <Border Style="{StaticResource card}" x:Name="SkyLinkCard"><StackPanel>
               <DockPanel>
                 <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="11" Background="#2636CAFF" Padding="10,3">
-                  <TextBlock Text="Chrome · Edge" Foreground="#A1E6FF" FontSize="12" FontWeight="SemiBold"/>
+                  <TextBlock Text="Chrome · Edge" Foreground="{DynamicResource GlassLinkInk}" FontSize="12" FontWeight="SemiBold"/>
                 </Border>
                 <TextBlock Style="{StaticResource title}" Text="Sky Link"/>
               </DockPanel>
-              <TextBlock x:Name="LinkStatus" Foreground="#A1E6FF" TextWrapping="Wrap" Margin="0,3,0,9"/>
+              <TextBlock x:Name="LinkStatus" Foreground="{DynamicResource GlassLinkInk}" TextWrapping="Wrap" Margin="0,3,0,9"/>
               <TextBlock Style="{StaticResource small}" Text="Включи связь, загрузи папку Sky Link на странице расширений браузера и нажми значок Sky на нужном сайте."/>
               <UniformGrid Rows="1" Margin="0,10,0,6">
                 <Button x:Name="LinkToggle" Content="Подключить" Margin="0,0,4,0" Background="#584583C8"/>
@@ -313,7 +330,7 @@
             </StackPanel></Border>
             <Border Style="{StaticResource card}"><StackPanel>
                 <TextBlock Style="{StaticResource title}" Text="Карта подключений"/>
-              <TextBlock x:Name="SourceState" Style="{StaticResource small}" Foreground="#A1E6FF" Margin="0,4,0,6"/>
+              <TextBlock x:Name="SourceState" Style="{StaticResource small}" Foreground="{DynamicResource GlassLinkInk}" Margin="0,4,0,6"/>
               <TextBlock Text="По команде" FontWeight="SemiBold" Margin="0,5,0,1"/>
               <CheckBox x:Name="WindowCommands" Content="Окна и запуск программ"/>
               <CheckBox x:Name="FileCommands" Content="Поиск и действия с файлами"/>
@@ -323,7 +340,7 @@
               <TextBlock Style="{StaticResource small}" Text="Поиск по изображению захватывает монитор на время команды. Явная просьба описать экран работает отдельно."/>
               <TextBlock Text="В фоне" FontWeight="SemiBold" Margin="0,12,0,1"/>
               <CheckBox x:Name="ButtonWatch" Content="Запоминать кнопки активного окна"/>
-              <TextBlock x:Name="AutomationState" Style="{StaticResource small}" Foreground="#A1E6FF"/>
+              <TextBlock x:Name="AutomationState" Style="{StaticResource small}" Foreground="{DynamicResource GlassLinkInk}"/>
               <CheckBox x:Name="VisibleChats" Content="Запоминать видимые названия чатов"/>
               <CheckBox x:Name="ChatImages" Content="Распознавать названия по изображению"/>
               <TextBlock Style="{StaticResource small}" Text="Telegram и Discord. Названия доступны 30 дней, выбранные вручную имена остаются до удаления. Распознавание захватывает монитор локально."/>
@@ -332,7 +349,7 @@
             <Border x:Name="ProjectCard" Style="{StaticResource card}"><StackPanel>
               <DockPanel>
                 <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="11" Background="#2636CAFF" Padding="10,3">
-                  <TextBlock x:Name="ProjectCount" Foreground="#A1E6FF" FontSize="12" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="ProjectCount" Foreground="{DynamicResource GlassLinkInk}" FontSize="12" FontWeight="SemiBold"/>
                 </Border>
                 <TextBlock Style="{StaticResource title}" Text="Рабочие папки" Margin="0,3"/>
               </DockPanel>
@@ -340,7 +357,7 @@
               <ListBox x:Name="ProjectList" AutomationProperties.Name="Активный проект" Margin="0,5,0,2" MaxHeight="193" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
                 <ListBox.ItemContainerStyle>
                   <Style TargetType="ListBoxItem">
-                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="Foreground" Value="{DynamicResource GlassInk}"/>
                     <Setter Property="Template">
                       <Setter.Value><ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Tile" CornerRadius="12" Padding="11,7" Margin="0,0,0,4" BorderThickness="1" BorderBrush="Transparent" Background="#13FFFFFF">
@@ -362,14 +379,14 @@
                       <Path VerticalAlignment="Center" HorizontalAlignment="Left" Stroke="#A1E6FF" Fill="#2587DEFF" StrokeThickness="1.4" StrokeLineJoin="Round" Data="M 1,4 Q 1,2 3,2 L 8,2 11,5 18,5 Q 20,5 20,7 L 20,15 Q 20,17 18,17 L 3,17 Q 1,17 1,15 Z M 1,8 L 20,8"/>
                       <StackPanel Grid.Column="1">
                         <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock FontSize="12" Foreground="#C3D7F5" Text="{Binding ParentFolder}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource GlassSub}" Text="{Binding ParentFolder}" TextTrimming="CharacterEllipsis"/>
                       </StackPanel>
-                      <TextBlock Grid.Column="2" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="#B4E9FF" Text="{Binding State}"/>
+                      <TextBlock Grid.Column="2" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource GlassLinkInk}" Text="{Binding State}"/>
                     </Grid>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
-              <TextBlock x:Name="ProjectStatus" Style="{StaticResource small}" Foreground="#A1E6FF" Margin="0,6,0,9"/>
+              <TextBlock x:Name="ProjectStatus" Style="{StaticResource small}" Foreground="{DynamicResource GlassLinkInk}" Margin="0,6,0,9"/>
               <UniformGrid Rows="1"><Button x:Name="PickProject" Content="Добавить папку" Margin="0,0,4,0" Background="#584583C8"/><Button x:Name="ScanProject" Content="Обновить" Margin="4,0,0,0"/></UniformGrid>
               <UniformGrid x:Name="ProjectAccess" Rows="1" Margin="0,6,0,0"><Button x:Name="PauseProject" Content="Отключить" Margin="0,0,4,0"/><Button x:Name="ForgetProject" Content="Забыть" Margin="4,0,0,0" ToolTip="Убрать папку из списка Sky. Файлы останутся на диске."/></UniformGrid>
               <TextBlock Style="{StaticResource small}" Margin="0,12,0,4" Text="«Найди во всех проектах отчёт за вчера»"/>
@@ -379,14 +396,14 @@
             <Border Style="{StaticResource card}"><StackPanel>
               <TextBlock Style="{StaticResource title}" Text="Последние действия"/>
               <TextBlock Style="{StaticResource small}" Text="До 60 шагов. Сохраняются тип команды, статус и время без текста и имён файлов."/>
-              <TextBlock x:Name="StepHistory" Margin="0,8" Style="{StaticResource small}" Foreground="#D7F3FF"/>
+              <TextBlock x:Name="StepHistory" Margin="0,8" Style="{StaticResource small}" Foreground="{DynamicResource GlassSub}"/>
               <UniformGrid Rows="1"><Button x:Name="StopStep" Content="Остановить" Margin="0,0,4,0"/><Button x:Name="ForgetSteps" Content="Очистить" Margin="4,0,0,0"/></UniformGrid>
             </StackPanel></Border>
             <Border Style="{StaticResource card}"><StackPanel>
               <TextBlock Style="{StaticResource title}" Text="Текст и оформление"/>
         <CheckBox x:Name="NaturalWriting" Content="Вычитывать текст для Word и слайдов"/>
         <TextBlock Style="{StaticResource small}" Text="Скажи «Перепиши текст» или «Переведи выделенное». Для новых файлов можно взять шрифт и палитру из своего образца."/>
-        <TextBlock x:Name="TemplateName" Margin="0,8,0,2" Style="{StaticResource small}" Foreground="#A1E6FF" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="TemplateName" Margin="0,8,0,2" Style="{StaticResource small}" Foreground="{DynamicResource GlassLinkInk}" TextTrimming="CharacterEllipsis"/>
         <DockPanel Margin="0,6,0,2">
            <Button DockPanel.Dock="Right" x:Name="ClearSample" Content="Сбросить" Margin="6,0,0,0"/>
            <Button x:Name="ChooseSample" Content="Выбрать образец"/>

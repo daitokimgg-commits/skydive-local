@@ -4,9 +4,12 @@
         Width="266" Height="82" AllowsTransparency="True" Topmost="True" ShowActivated="False"
         FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
     <Window.Resources>
+        <SolidColorBrush x:Key="GlassInk" Color="White"/>
+        <SolidColorBrush x:Key="GlassSub" Color="#DAFFFFFF"/>
+        <SolidColorBrush x:Key="GlassLinkInk" Color="#ACE1FF"/>
         <Style TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Foreground" Value="{DynamicResource GlassInk}"/>
             <Setter Property="Background" Value="#22FFFFFF"/>
             <Setter Property="Template">
                 <Setter.Value><ControlTemplate TargetType="Button">
@@ -23,7 +26,7 @@
     
      <DataTemplate x:Key="SkyDial">
        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-         <StackPanel VerticalAlignment="Center"><TextBlock Visibility="{Binding ClockVisible}" Text="{Binding Clock}" ToolTip="{Binding Date}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="{Binding ClockSize}" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="#FFF9FCFF" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="{Binding Counter}" Visibility="{Binding CounterVisible}" HorizontalAlignment="Center" Foreground="#FFFFD394" FontSize="11" FontWeight="SemiBold" ToolTip="Осталось на таймере"/></StackPanel>
+         <StackPanel VerticalAlignment="Center"><TextBlock Visibility="{Binding ClockVisible}" Text="{Binding Clock}" ToolTip="{Binding Date}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="{Binding ClockSize}" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource GlassInk}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="{Binding Counter}" Visibility="{Binding CounterVisible}" HorizontalAlignment="Center" Foreground="#FFFFD394" FontSize="11" FontWeight="SemiBold" ToolTip="Осталось на таймере"/></StackPanel>
          <Border Background="#42C5DDF4" Width="1" Height="15" Margin="6,1,4,0" Visibility="{Binding Separator}"/>
          <Button Visibility="{Binding WeatherVisible}" Background="Transparent" ToolTip="{Binding Hint}" Height="27" Padding="0" Click="OnWeather" AutomationProperties.Name="Настроить погоду">
            <Button.Template><ControlTemplate TargetType="Button"><Border x:Name="t" CornerRadius="15" Background="Transparent" Padding="4,0"><ContentPresenter VerticalAlignment="Center"/></Border>
@@ -31,7 +34,7 @@
            </ControlTemplate></Button.Template>
            <StackPanel Orientation="Horizontal">
              <Path Data="{Binding Sky}" Width="18" Height="17" Stretch="Uniform" Stroke="{Binding Tone}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" VerticalAlignment="Center"/>
-             <TextBlock Text="{Binding Degrees}" FontWeight="SemiBold" Margin="4,0,0,0" FontSize="14" Foreground="White" VerticalAlignment="Center"/>
+             <TextBlock Text="{Binding Degrees}" FontWeight="SemiBold" Margin="4,0,0,0" FontSize="14" Foreground="{DynamicResource GlassInk}" VerticalAlignment="Center"/>
            </StackPanel>
          </Button>
          <StackPanel Orientation="Horizontal" Visibility="{Binding Power}" VerticalAlignment="Center">
@@ -42,7 +45,7 @@
              </Border>
              <Border Background="#DDF0FFFF" Width="2" Height="5" CornerRadius="1" HorizontalAlignment="Right"/>
            </Grid>
-           <TextBlock Text="{Binding ChargeText}" Foreground="#F6FAFF" FontSize="13" FontWeight="SemiBold" Margin="4,0,0,0"/>
+           <TextBlock Text="{Binding ChargeText}" Foreground="{DynamicResource GlassInk}" FontSize="13" FontWeight="SemiBold" Margin="4,0,0,0"/>
          </StackPanel>
        </StackPanel>
      </DataTemplate>
@@ -61,13 +64,13 @@
                     <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="33">
                          <ContentControl x:Name="InlineDial" ContentTemplate="{StaticResource SkyDial}" Focusable="False"/>
                      </Viewbox>
-        <TextBlock Visibility="Collapsed" Text="Sky" x:Name="Heading" FontWeight="SemiBold" Foreground="White" FontSize="19" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Visibility="Collapsed" Text="Sky" x:Name="Heading" FontWeight="SemiBold" Foreground="{DynamicResource GlassInk}" FontSize="19" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,0" x:Name="Bottom">
                         <Ellipse Width="6" Height="6" Fill="#7AFCDA" x:Name="Led" Margin="1,1,6,0"/>
-                        <TextBlock x:Name="Sub" Text="Слушаю «Скай»" Foreground="#F6FAFFFF" FontSize="11.5" TextTrimming="CharacterEllipsis" MaxWidth="114"/>
+                        <TextBlock x:Name="Sub" Text="Слушаю «Скай»" Foreground="{DynamicResource GlassInk}" FontSize="11.5" TextTrimming="CharacterEllipsis" MaxWidth="114"/>
                     </StackPanel>
                 </StackPanel>
-                <ScrollViewer x:Name="ReplyScroll" Grid.Column="1" VerticalScrollBarVisibility="Hidden" Visibility="Collapsed"><TextBlock x:Name="Reply" Foreground="White" TextWrapping="Wrap" FontSize="14" LineHeight="19" Margin="5,0,8,0" VerticalAlignment="Center"/></ScrollViewer>
+                <ScrollViewer x:Name="ReplyScroll" Grid.Column="1" VerticalScrollBarVisibility="Hidden" Visibility="Collapsed"><TextBlock x:Name="Reply" Foreground="{DynamicResource GlassInk}" TextWrapping="Wrap" FontSize="14" LineHeight="19" Margin="5,0,8,0" VerticalAlignment="Center"/></ScrollViewer>
                 <Button Grid.Column="2" x:Name="MicButton" Width="45" Height="45" VerticalAlignment="Center" ToolTip="Сказать команду без слова «Скай»" AutomationProperties.Name="Говорить">
                     <Grid Width="30" Height="30">
                         <Canvas x:Name="Bars" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -86,7 +89,7 @@
             <Button.Background><LinearGradientBrush StartPoint=".1,0" EndPoint=".8,1"><GradientStop Color="#675BF1FF" Offset="0"/><GradientStop Color="#535A77ED" Offset="1"/></LinearGradientBrush></Button.Background>
             <Path x:Name="Renew" RenderTransformOrigin=".5,.5" Width="20" Height="20" Data="M3,8 A7.2,7.2 0 0 1 16.4,6.6 L16.4,3 M16.4,6.6 L12.7,6.6 M17,12 A7.2,7.2 0 0 1 3.6,13.4 L3.6,17 M3.6,13.4 L7.3,13.4" Stroke="#DBF8FF" StrokeThickness="1.85" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
           </Button>
-          <TextBlock x:Name="MovieHeading" Foreground="White" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="18" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="MovieHeading" Foreground="{DynamicResource GlassInk}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="18" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
         <UniformGrid x:Name="MovieRows" Columns="1" Grid.Row="1" Rows="3"/>
     </Grid>
@@ -94,7 +97,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="53"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <Grid HorizontalAlignment="Left" Width="46" Height="46" VerticalAlignment="Center">
         <Ellipse x:Name="AvatarFill" StrokeThickness="1" Stroke="#63FFFFFF"/>
-        <TextBlock x:Name="Monogram" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="White" FontWeight="SemiBold" FontSize="21"/>
+        <TextBlock x:Name="Monogram" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{DynamicResource GlassInk}" FontWeight="SemiBold" FontSize="21"/>
         <Border x:Name="ServiceMark" Background="#20AAEC" BorderBrush="#202A42" BorderThickness="1.5" Width="20" Height="20" CornerRadius="10" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,-1,-1">
            <Path x:Name="ServiceLogo" Fill="White" Width="11" Height="10" Stretch="Uniform"/>
         </Border>
@@ -103,14 +106,14 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel>
           <TextBlock x:Name="ServiceLabel" DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,4,0"/>
-          <TextBlock x:Name="ContactName" Foreground="White" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="15.5"/>
+          <TextBlock x:Name="ContactName" Foreground="{DynamicResource GlassInk}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="15.5"/>
         </DockPanel>
-        <TextBlock Grid.Row="1" x:Name="Snippet" Foreground="#DDECFAFF" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" Margin="0,1,0,0"/>
-        <Border Grid.Row="2" x:Name="ComposeBox" Visibility="Collapsed" CornerRadius="20" Background="#77061326" BorderBrush="#5283C7FA" BorderThickness="1" Margin="-3,6,0,0" Height="40">
+        <TextBlock Grid.Row="1" x:Name="Snippet" Foreground="{DynamicResource GlassSub}" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" Margin="0,1,0,0"/>
+        <Border Grid.Row="2" x:Name="ComposeBox" Visibility="Collapsed" CornerRadius="20" Background="#1DFFFFFF" BorderBrush="#5283C7FA" BorderThickness="1" Margin="-3,6,0,0" Height="40">
           <Grid Margin="12,0,3,0">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="34"/></Grid.ColumnDefinitions>
-            <TextBlock IsHitTestVisible="False" x:Name="ComposeHint" Text="Ответить…" Foreground="#A5CFD8EB" VerticalAlignment="Center" FontSize="14"/>
-            <TextBox x:Name="ReplyEntry" Background="Transparent" Foreground="#FFF6FCFF" BorderThickness="0" Padding="0" VerticalContentAlignment="Center" VerticalAlignment="Center" MaxLength="2000" FontSize="14" CaretBrush="#99E2FF" SelectionBrush="#3DBEFE" AutomationProperties.Name="Ответить в этот чат" IsUndoEnabled="False">
+            <TextBlock IsHitTestVisible="False" x:Name="ComposeHint" Text="Ответить…" Foreground="{DynamicResource GlassSub}" VerticalAlignment="Center" FontSize="14"/>
+            <TextBox x:Name="ReplyEntry" Background="Transparent" Foreground="{DynamicResource GlassInk}" BorderThickness="0" Padding="0" VerticalContentAlignment="Center" VerticalAlignment="Center" MaxLength="2000" FontSize="14" CaretBrush="#99E2FF" SelectionBrush="#3DBEFE" AutomationProperties.Name="Ответить в этот чат" IsUndoEnabled="False">
               <TextBox.Template><ControlTemplate TargetType="TextBox"><ScrollViewer x:Name="PART_ContentHost" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden" Background="Transparent"/></ControlTemplate></TextBox.Template>
             </TextBox>
             <StackPanel x:Name="VoiceStripe" Orientation="Horizontal" Height="30" Visibility="Collapsed" VerticalAlignment="Center" ClipToBounds="True"/>
@@ -129,7 +132,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition/><ColumnDefinition Width="51"/></Grid.ColumnDefinitions>
       <Button x:Name="EndCapture" Content="&#xE720;" Style="{StaticResource NoteKey}" Width="32" Height="32" Margin="0" Background="#30569AFF" ToolTip="Остановить запись"/>
       <StackPanel Grid.Column="1" x:Name="VoiceLine" Orientation="Horizontal" HorizontalAlignment="Center" Height="34" ClipToBounds="True"/>
-      <TextBlock Grid.Column="2" x:Name="TimeSpoken" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" FontWeight="SemiBold" FontSize="15"/>
+      <TextBlock Grid.Column="2" x:Name="TimeSpoken" Foreground="{DynamicResource GlassInk}" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" FontWeight="SemiBold" FontSize="15"/>
     </Grid>
     <Grid x:Name="Player" Visibility="Collapsed">
                 <Border CornerRadius="35" Margin="2">
@@ -144,11 +147,11 @@
                     <Grid x:Name="PlayerCover" Height="56" Width="56" Cursor="Hand">
                         <Border CornerRadius="15" Background="#38071028"/>
                         <Border CornerRadius="15" BorderThickness="1" BorderBrush="#55FFFFFF"><Border.Background><ImageBrush x:Name="PlayerArt" Stretch="UniformToFill"/></Border.Background></Border>
-                        <TextBlock Name="CoverGlyph" Text="&#xE8D6;" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="26"/>
+                        <TextBlock Name="CoverGlyph" Text="&#xE8D6;" Foreground="{DynamicResource GlassInk}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="26"/>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="9,0,4,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="PlayerTitle" Foreground="White" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                        <TextBlock x:Name="PlayerArtist" Foreground="#DAF3F8FF" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="PlayerTitle" Foreground="{DynamicResource GlassInk}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        <TextBlock x:Name="PlayerArtist" Foreground="{DynamicResource GlassSub}" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button x:Name="PlayerPrevious" Content="&#xE892;" ToolTip="Предыдущий" Background="Transparent" Width="29" Height="29" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
@@ -157,12 +160,12 @@
                     </StackPanel>
                     <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="5,3,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="27"/></Grid.ColumnDefinitions>
-                        <TextBlock x:Name="PlayerSeconds" Text="0:00" FontSize="11" Foreground="#EEF5FDFF" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PlayerSeconds" Text="0:00" FontSize="11" Foreground="{DynamicResource GlassInk}" VerticalAlignment="Center"/>
                         <Grid Grid.Column="1" Margin="10,0" Background="Transparent" x:Name="PlayerSeek" Cursor="Hand" ToolTip="Перемотать">
                             <Border CornerRadius="3" Height="4" Background="#3AFFFFFF"/>
                             <Border CornerRadius="3" Height="4" Background="#FFF9FFFF" Width="30" HorizontalAlignment="Left" x:Name="PlayerProgress"/>
                         </Grid>
-                        <TextBlock Grid.Column="2" x:Name="PlayerTotal" Text="0:00" FontSize="11" Foreground="#DDF5FDFF" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" x:Name="PlayerTotal" Text="0:00" FontSize="11" Foreground="{DynamicResource GlassSub}" VerticalAlignment="Center"/>
                         <Button Grid.Column="3" x:Name="PlayerClose" Content="&#xE70D;" FontSize="9" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" ToolTip="Скрыть плеер" Width="20" Height="20" Background="Transparent" HorizontalAlignment="Right"/>
                     </Grid>
                 </Grid>
