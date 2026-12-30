@@ -14,7 +14,7 @@ internal static class LinkHost
     internal const string Id="ldbmegahnhfaakmloeonleioelbceeke";
     internal const string Name="com.skydive.sky_link";
     internal const string Origin="chrome-extension://"+Id+"/";
-    internal const string Version="3.5.4";
+    internal const string Version="3.5.5";
     internal const int Maximum=256*1024;
     internal static string Extension=>Path.Combine(AppContext.BaseDirectory,"SkyLink");
     internal static bool ProtocolCompatible(string? peer)

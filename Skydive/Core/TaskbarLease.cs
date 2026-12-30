@@ -87,6 +87,15 @@ internal sealed class TaskbarLease : IDisposable
     [DllImport("user32.dll")]static extern nint GetWindowLongPtrW(nint h,int index);
     [DllImport("user32.dll")]static extern nint SetWindowLongPtrW(nint h,int index,nint value);
     [DllImport("user32.dll")]static extern bool IsZoomed(nint h);
+    internal static bool CoversMonitor(System.Drawing.Rectangle screen,Win.R bounds,bool maximized,long style)
+    {
+        // Maximized frameless apps may omit WS_CAPTION and extend a resize border
+        // beyond all four edges. A borderless fullscreen surface fits the monitor.
+        if(maximized&&((style&0x00C40000L)!=0||bounds.Left<screen.Left-1||bounds.Top<screen.Top-1||
+            bounds.Right>screen.Right+1||bounds.Bottom>screen.Bottom+1))return false;
+        return bounds.Left<=screen.Left+1&&bounds.Right>=screen.Right-1&&
+            bounds.Top<=screen.Top+1&&bounds.Bottom>=screen.Bottom-1;
+    }
     internal static void Tool(Window window,bool noFocus=false)
     {
         var handle=new WindowInteropHelper(window).Handle;
@@ -98,11 +107,8 @@ internal sealed class TaskbarLease : IDisposable
         var h=Win.GetForegroundWindow();
         if(h==0||Win.Pid(h)==Environment.ProcessId||Win.IsIconic(h)||
            Win.Class(h) is "WorkerW" or "Progman" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")return false;
-        if(IsZoomed(h)&&((long)GetWindowLongPtrW(h,-16)&0x00C00000L)!=0)return false;
         var monitor=System.Windows.Forms.Screen.FromHandle(h);
         if(!monitor.Primary)return false;
-        var screen=monitor.Bounds;
-        return Win.GetWindowRect(h,out var r)&&r.Left<=screen.Left+1&&r.Right>=screen.Right-1&&
-            r.Top<=screen.Top+1&&r.Bottom>=screen.Bottom-1;
+        return Win.GetWindowRect(h,out var r)&&CoversMonitor(monitor.Bounds,r,IsZoomed(h),(long)GetWindowLongPtrW(h,-16));
     }
 }

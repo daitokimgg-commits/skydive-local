@@ -18,6 +18,10 @@ internal static partial class Diagnostics
     static async Task DockChecks()
     {
         Paths.Trial=true;LiquidGlass.Calm=true;
+        var monitor=new System.Drawing.Rectangle(0,0,1920,1080);
+        Require(!TaskbarLease.CoversMonitor(monitor,new Win.R{Left=-7,Top=-7,Right=1927,Bottom=1087},true,0x15070000),"maximized frameless desktop app leaves dock visible");
+        Require(TaskbarLease.CoversMonitor(monitor,new Win.R{Right=1920,Bottom=1080},false,0x90000000),"hide dock for borderless fullscreen");
+        Require(!TaskbarLease.CoversMonitor(monitor,new Win.R{Right=1720,Bottom=1000},false,0x90000000),"windowed game keeps desktop available");
         var devices=DockDevices.Merge([
             new("buds","Наушники",false,20),new("buds","Наушники",true,0),
             new("mouse","Мышь",true,100),new("kbd","Клавиатура",false,80),

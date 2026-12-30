@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=Skydive.Local.Public.2
 AppName=Skydive Local
-AppVersion=3.5.4
+AppVersion=3.5.5
 AppPublisher=Skydive Local
 DefaultDirName={localappdata}\SkydiveLocal\Sky
 DefaultGroupName=Skydive Local
@@ -19,7 +19,7 @@ MinVersion=10.0.19041
 SetupIconFile=..\Skydive\Sky.ico
 UninstallDisplayIcon={app}\Skydive.exe
 WizardStyle=modern
-OutputDir=..\dist\3.5.4
+OutputDir=..\dist\3.5.5
 OutputBaseFilename=Skydive Setup
 Compression=lzma2/fast
 SolidCompression=yes
@@ -45,7 +45,7 @@ Name: "startup"; Description: "Запускать Skydive при входе в W
 Name: "{app}\Models"
 [Files]
 Source: "..\work\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: webview; Check: NeedWebView
-Source: "..\dist\3.5.4\app\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\dist\3.5.5\app\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "guide.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{userdesktop}\Skydive Local"; Filename: "{app}\Skydive.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Skydive.exe"; Tasks: desktopicon; Check: StandardInstall
