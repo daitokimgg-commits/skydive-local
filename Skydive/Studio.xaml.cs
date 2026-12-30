@@ -123,9 +123,9 @@ public partial class Studio:Window
         RefreshApps.Click+=(_,_)=>{Count.Text="Проверяю приложения…";Scan?.Invoke();};
         Listening.IsChecked=prefs.Listen;TalkBack.IsChecked=prefs.Speak;
         Track.IsChecked=prefs.Follow;Glass.IsChecked=prefs.Glass;Calm.IsChecked=prefs.ReducedMotion;
-        DockSwitch.IsChecked=prefs.DockEnabled;DockZoom.IsChecked=prefs.DockMagnify;
+        DockSwitch.IsChecked=prefs.DockEnabled;DockHide.IsChecked=prefs.DockAutoHide;DockZoom.IsChecked=prefs.DockMagnify;
         ReplaceBar.IsChecked=prefs.DockReplacesBar&&!Paths.Trial;
-        DockZoom.IsEnabled=prefs.DockEnabled;ReplaceBar.IsEnabled=prefs.DockEnabled&&!Paths.Trial;
+        DockHide.IsEnabled=DockZoom.IsEnabled=prefs.DockEnabled;ReplaceBar.IsEnabled=prefs.DockEnabled&&!Paths.Trial;
         if(Paths.Trial)DockHint.Text="В пробной версии панель Windows остаётся на месте.";
         TabRow.SizeChanged+=(_,_)=>PlaceLens(false);
         Preload.IsChecked=prefs.Warm;Compact.IsChecked=prefs.Compact;
@@ -142,7 +142,7 @@ public partial class Studio:Window
             }
             catch(Exception e){Paths.Log("startup",e);Foot.Text="Не удалось изменить автозапуск.";Startup.IsChecked=Startup.IsChecked!=true;}
         };
-        foreach(var box in new[]{Track,Compact,Glass,TalkBack,Calm,Preload,DeskSwitch,DockSwitch,DockZoom,ReplaceBar})
+        foreach(var box in new[]{Track,Compact,Glass,TalkBack,Calm,Preload,DeskSwitch,DockSwitch,DockHide,DockZoom,ReplaceBar})
             box.Click+=(_,_)=>SaveSettings();
         AddressBook.Click+=(_,_)=>GlassSheet.Address(settings.Glass,this);
         SavedFiles.Click+=(_,_)=>{
@@ -221,9 +221,9 @@ public partial class Studio:Window
     internal void SyncFocus(){DoNotDisturb.IsChecked=settings.Quiet;CinemaQuiet.IsChecked=settings.AutoQuiet;VoiceFocus.IsChecked=settings.Duck;}
     void SaveSettings()
     {
-        settings.DockEnabled=DockSwitch.IsChecked==true;settings.DockMagnify=DockZoom.IsChecked==true;
+        settings.DockEnabled=DockSwitch.IsChecked==true;settings.DockAutoHide=DockHide.IsChecked==true;settings.DockMagnify=DockZoom.IsChecked==true;
         settings.DockReplacesBar=ReplaceBar.IsChecked==true&&!Paths.Trial;
-        DockZoom.IsEnabled=settings.DockEnabled;ReplaceBar.IsEnabled=settings.DockEnabled&&!Paths.Trial;
+        DockHide.IsEnabled=DockZoom.IsEnabled=settings.DockEnabled;ReplaceBar.IsEnabled=settings.DockEnabled&&!Paths.Trial;
         if(initializing)return;
         settings.Compact=Compact.IsChecked==true;settings.Glass=Glass.IsChecked==true;settings.Follow=Track.IsChecked==true;
         settings.Warm=Preload.IsChecked==true;settings.ReducedMotion=Calm.IsChecked==true;settings.Speak=TalkBack.IsChecked==true;

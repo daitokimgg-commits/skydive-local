@@ -38,14 +38,6 @@ internal static class DockVisuals
     internal static TextBlock Glyph(string glyph,double size=18){
         var t=Text(glyph,size);t.FontFamily=Symbols;t.HorizontalAlignment=HorizontalAlignment.Center;return t;
     }
-    internal static FrameworkElement WindowsMark(){
-        var grid=new UniformGrid{Columns=2,Rows=2,Width=17,Height=17};
-        for(int i=0;i<4;i++){
-            var dot=new Border{Margin=new(.65),CornerRadius=new(.65)};
-            dot.SetResourceReference(Border.BackgroundProperty,"GlassInk");grid.Children.Add(dot);
-        }
-        return grid;
-    }
     internal static Border Tile(UIElement content,double radius=17,double pad=0){
         var b=new Border{Child=content,CornerRadius=new(radius),BorderThickness=new(1),Padding=new(pad)};
         b.SetResourceReference(Border.BackgroundProperty,"GlassTile");b.SetResourceReference(Border.BorderBrushProperty,"TileEdge");return b;

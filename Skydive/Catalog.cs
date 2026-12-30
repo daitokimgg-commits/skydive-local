@@ -219,19 +219,17 @@ internal sealed class Catalog
     }
     internal static string LinkFile(string lnk)
     {
-        dynamic? shell=null, link=null;
-        try
-        {
-            shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
-            link=shell.CreateShortcut(lnk);
-            return link.TargetPath??"";
-        }
-        catch{return "";}
-        finally
-        {
-            if(link!=null)Marshal.FinalReleaseComObject(link);
-            if(shell!=null)Marshal.FinalReleaseComObject(shell);
-        }
+        // WScript.Shell can replace Unicode characters with question marks
+        // on PCs whose system code page differs from the shortcut path.
+        object? shell=null;
+        try{
+            shell=Agent.NewShellLink();
+            ((System.Runtime.InteropServices.ComTypes.IPersistFile)shell).Load(lnk,0);
+            var path=new StringBuilder(2048);
+            ((Agent.ILink)shell).GetPath(path,path.Capacity,0,0);
+            return path.ToString();
+        }catch{return "";}
+        finally{if(shell!=null)Marshal.FinalReleaseComObject(shell);}
     }
 
     internal static bool Matches(AppEntry app,Target w)

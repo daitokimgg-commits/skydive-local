@@ -83,7 +83,8 @@ internal sealed class Settings
     public bool Speak { get; set; } = false;
     public bool Glass { get; set; } = true;
     public bool DockEnabled { get; set; } = !Paths.Trial;
-    public bool DockReplacesBar { get; set; }
+    public bool DockReplacesBar { get; set; } = !Paths.Trial;
+    public bool DockAutoHide {get;set;}
     public bool DockMagnify { get; set; } = true;
     public string[]? DockPins { get; set; }
     public bool Follow { get; set; } = true;

@@ -136,7 +136,9 @@ public sealed class LiquidGlass : Grid
         if(w<20||h<18)return;
         if(w>6144||h>4096||(long)w*h>6_000_000){ShowClearPane();return;}
         var fast=Environment.TickCount64<busyUntil;
-        if(Motion.Opening(this)&&texture!=null){timer.Interval=TimeSpan.FromMilliseconds(85);return;}
+        if(texture!=null&&(Motion.Opening(this)||Window.GetWindow(this)?.Content is Grid menu&&Motion.Flowing(menu))){
+            timer.Interval=TimeSpan.FromMilliseconds(85);return;
+        }
         if(host==0)host=(PresentationSource.FromVisual(this) as HwndSource)?.Handle??0;
         if(host==0)return;
         timer.Interval=TimeSpan.FromMilliseconds(TestBackdrop!=0||TestSource!=null?95:

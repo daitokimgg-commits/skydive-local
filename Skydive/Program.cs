@@ -5,10 +5,12 @@ internal static class Program
     public static int Main(string[] args)
     {
         if(args.Any(x=>x.StartsWith("chrome-extension:",StringComparison.OrdinalIgnoreCase)))return LinkHost.Run(args);
-        if(args.Length==3&&args[0]=="--dock-parent")return TaskbarLease.Watch(args[1],args[2]);
+        if(args.Length==3&&args[0]=="--dock-parent")
+            return File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"))?2:TaskbarLease.Watch(args[1],args[2]);
         if(args.Length==1&&args[0]=="--test-fields")return Diagnostics.TestFields();
         if (args.Length==1 && args[0]=="--test-icons")return Diagnostics.IconWindow();
         if (args.Length==1 && args[0]=="--test-chat")return Diagnostics.ChatWindow();
+        if(args.Length==1&&args[0]=="--test-window-isolated")return Diagnostics.IsolatedDockDesktop()?Diagnostics.TestWindow():2;
         if (args.Length==1 && args[0]=="--test-window")return Diagnostics.TestWindow();
         if (args.Length >= 3 && args[0] == "--test")
         {
@@ -20,8 +22,8 @@ internal static class Program
         }
         Environment.CurrentDirectory=AppContext.BaseDirectory;
         Paths.Trial=args.Contains("--trial")||File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"));
-        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.6");
-        string suffix=Paths.Trial?".Trial.356":".v2";
+        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.7");
+        string suffix=Paths.Trial?".Trial.357":".v2";
         Directory.CreateDirectory(Paths.Home);
         if(args.Length==1&&args[0] is "--enable-sky-link" or "--disable-sky-link" or "--check-sky-link"){
             try{
@@ -67,7 +69,8 @@ internal static class Program
             if(args.Contains("--replace-taskbar")&&!Paths.Trial){
                 sky.Settings.DockEnabled=sky.Settings.DockReplacesBar=true;
                 sky.Studio.DockSwitch.IsChecked=sky.Studio.ReplaceBar.IsChecked=true;
-                sky.Studio.ReplaceBar.IsEnabled=sky.Studio.DockZoom.IsEnabled=true;
+                sky.Studio.ReplaceBar.IsEnabled=sky.Studio.DockZoom.IsEnabled=sky.Studio.DockHide.IsEnabled=true;
+                sky.Settings.Save();
             }
             ui.DispatcherUnhandledException+=(_,e)=>{Paths.Log("UI",e.Exception);e.Handled=true;sky.ReportError(e.Exception);};
             var request=ThreadPool.RegisterWaitForSingleObject(show,(_,_)=>ui.Dispatcher.InvokeAsync(()=>sky.Open("home")),null,-1,false);

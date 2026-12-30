@@ -12,16 +12,23 @@ internal sealed partial class SkyDock
 {
     CancellationTokenSource? showing;
     Point source;
+    Window? retiring;
+    void FinishClosing(){
+        var last=retiring;retiring=null;
+        if(last?.Content is Grid grid)Motion.StopBloom(grid);
+        last?.Close();
+    }
     internal void Toggle(string id)
     {
-        if(preview||disposed||prefs.SessionPaused||TaskbarLease.Fullscreen())return;
+        if(preview||disposed||prefs.SessionPaused||!IsVisible)return;
+        ++activation;
         if(active==id){CloseMenu();return;}
         CloseMenu(false);
         var area=SystemParameters.WorkArea;
         double maxW=Math.Max(260,area.Width-32),maxH=Math.Max(240,area.Height-118);
-        double width=id switch{"controls" or "mixer"=>374,"calendar"=>358,"windows"=>420,"devices"=>349,
+        double width=id switch{"controls" or "mixer"=>374,"calendar"=>358,"windows"=>456,"notices"=>375,"devices"=>349,
             _=>maxW>=812?Math.Min(maxW,864):Math.Min(maxW,542)};
-        double height=id switch{"controls"=>546,"mixer"=>437,"calendar"=>456,"windows"=>490,"devices"=>414,_=>526};
+        double height=id switch{"controls"=>546,"mixer"=>437,"calendar"=>456,"windows"=>500,"notices"=>404,"devices"=>414,_=>526};
         width=Math.Min(maxW,width);height=Math.Min(maxH,height);
         showing=new();
         Grid body=id switch{
@@ -29,11 +36,12 @@ internal sealed partial class SkyDock
                 Header("Звук приложений",Tool("К управлению","\uE72B",()=>Toggle("controls"),34)),Scroll(new MixerPane(prefs))}},out _),
             "controls"=>Surface(prefs.Glass,31,Controls(),out _),
             "calendar"=>Surface(prefs.Glass,31,Calendar(DateTime.Now),out _),
-            "windows"=>Surface(prefs.Glass,31,WindowList(),out _),
+            "windows"=>Surface(prefs.Glass,31,WindowList(showing.Token),out _),
+            "notices"=>Surface(prefs.Glass,31,Notices(),out _),
             "devices"=>Surface(prefs.Glass,31,Devices(showing.Token),out _),
             _=>Launcher(width,height,showing.Token)
         };
-        ShowPage(id,body,width,height,id=="mixer"?"controls":id);
+        ShowPage(id,body,width,height,id switch{"mixer"=>"controls","windows"=>"view","notices"=>"calendar",_=>id});
     }
 
     void ShowPage(string id,Grid panel,double w,double h,string anchor)
@@ -46,10 +54,10 @@ internal sealed partial class SkyDock
         active=id;bubble=panel;
         panel.Margin=new(12);
         var page=popup=new Window{
-            Title="Sky · "+(id switch{"calendar"=>"Календарь","controls"=>"Центр управления","mixer"=>"Звук приложений","devices"=>"Устройства","windows"=>"Окна",_=>"Приложения"}),
+            Title="Sky · "+(id switch{"calendar"=>"Календарь","controls"=>"Центр управления","mixer"=>"Звук приложений","devices"=>"Устройства","windows"=>"Окна","notices"=>"Уведомления",_=>"Приложения"}),
             WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,Background=Brushes.Transparent,
             ShowInTaskbar=false,Topmost=true,ShowActivated=true,WindowStartupLocation=WindowStartupLocation.Manual,
-            Left=left-12,Top=area.Bottom-89-h-12,Width=w+24,Height=h+24,Content=panel,FontFamily=Face
+            Left=left-12,Top=area.Bottom-76-h-12,Width=w+24,Height=h+24,Content=panel,FontFamily=Face
         };
         Magnify(-1000);
         page.SourceInitialized+=(_,_)=>TaskbarLease.Tool(page);
@@ -63,10 +71,18 @@ internal sealed partial class SkyDock
         page.Deactivated+=(_,_)=>{
             if(ReferenceEquals(page,popup)&&!IsMouseOver)CloseMenu();
         };
-        page.Closed+=(_,_)=>{if(ReferenceEquals(popup,page))ForgetPage();};
+        page.Closed+=(_,_)=>{
+            Motion.StopBloom(panel);
+            if(ReferenceEquals(popup,page))ForgetPage();
+            if(ReferenceEquals(retiring,page))retiring=null;
+        };
         Motion.Attach(page);
-        page.Show();page.Activate();page.UpdateLayout();
+        panel.Opacity=0;
+        page.Show();page.UpdateLayout();
+        if(popup!=page)return;
         Motion.Bloom(panel,source,null);
+        panel.Opacity=1;
+        page.Activate();
         if(id is "apps" or "search")queryBox?.Focus();
     }
     void ForgetPage()
@@ -76,13 +92,15 @@ internal sealed partial class SkyDock
     }
     void CloseMenu(bool animate=true)
     {
+        FinishClosing();
         var page=popup;var body=bubble;
         ForgetPage();
         if(page==null)return;
         if(animate&&body!=null&&page.IsVisible&&!disposed){
+            retiring=page;
             page.IsHitTestVisible=false;
             Motion.Bloom(body,source,()=>page.Close());
-        }else page.Close();
+        }else{if(body!=null)Motion.StopBloom(body);page.Close();}
     }
     static DockPanel Header(string title,params Button[] actions)
     {
@@ -106,10 +124,20 @@ internal sealed partial class SkyDock
         if(preview)return;
         CloseMenu(false);
         var list=new StackPanel();
-        foreach(var t in windows)list.Children.Add(MenuRow(t.Title,"\uE8A7",()=>SelectWindow(t)));
+        foreach(var t in windows)list.Children.Add(WindowRow(t));
+        bool parked=windows.Count==0&&Parked.FirstOrDefault(b=>b.App.Key==app.Key)!=null;
+        if(parked){
+            showing=new();
+            var entry=Parked.First(b=>b.App.Key==app.Key);
+            var status=Text("В фоне",12,false,true);status.TextWrapping=TextWrapping.Wrap;
+            list.Children.Add(status);
+            list.Children.Add(ParkedRow(entry,()=>{
+                nextBackground=nextScan=0;CloseMenu(false);
+            },status,showing.Token));
+        }
         if(windows.Count>0)list.Children.Add(Rule());
         if(app.CanRun&&app.Launch.Length>0){
-            if(windows.Count==0)list.Children.Add(MenuRow("Открыть","\uE8A7",()=>Launch(app)));
+            if(!parked)list.Children.Add(MenuRow(windows.Count==0?"Открыть":"Открыть ещё","\uE8A7",()=>Launch(app,windows.Count!=0)));
             int index=Pins.FindIndex(a=>a.Key==app.Key);
             list.Children.Add(MenuRow(index<0?"Закрепить в доке":"Убрать из дока",index<0?"\uE718":"\uE77A",()=>{
                 if(index<0)Pins.Add(app);else Pins.RemoveAt(index);CloseMenu(false);SavePins();
@@ -124,20 +152,7 @@ internal sealed partial class SkyDock
         body.Children.Add(Header(app.Name,Tool("Закрыть","\uE711",()=>CloseMenu(),32)));
         body.Children.Add(Scroll(list));
         var surface=Surface(prefs.Glass,26,body,out _);
-        double h=Math.Clamp(85+list.Children.Count*43,124,Math.Max(128,SystemParameters.WorkArea.Height-125));
+        double h=Math.Clamp(85+(parked?70:0)+list.Children.Count*43,124,Math.Max(128,SystemParameters.WorkArea.Height-125));
         ShowPage("actions",surface,Math.Min(345,SystemParameters.WorkArea.Width-36),h,anchor);
-    }
-    internal DockPanel WindowList()
-    {
-        var body=new DockPanel{Margin=new(22,20,22,18)};
-        body.Children.Add(Header("Открытые окна",Tool("Представление задач","\uE7C4",()=>SystemKey(9)),Tool("Закрыть","\uE711",()=>CloseMenu())));
-        var list=new StackPanel();
-        if(Running.Count==0)list.Children.Add(Text("Открытых окон пока нет",14,false,true));
-        foreach(var t in Running)list.Children.Add(MenuRow(t.Title,"",()=>SelectWindow(t),Icon(ForWindow(t),30)));
-        if(Pins.Count>0){
-            list.Children.Add(Rule());list.Children.Add(Text("Закреплено",15,true));
-            foreach(var app in Pins)list.Children.Add(MenuRow(app.Name,"",()=>Launch(app),Icon(app,30)));
-        }
-        body.Children.Add(Scroll(list));return body;
     }
 }

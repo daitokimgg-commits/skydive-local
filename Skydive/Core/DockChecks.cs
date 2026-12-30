@@ -63,6 +63,11 @@ internal static partial class Diagnostics
                 dock.Rebuild(width);Require(dock.Width<=width&&dock.Width>0,"fits "+width);
             }
             dock.UpdateTime(new DateTime(2026,12,30,16,30,0));
+            dock.Running=dock.Pins.Take(3).Select((app,i)=>new Target(0,200+i,
+                app.ProcessKey.Length>0?app.ProcessKey:app.Key,app.Name)).ToList();
+            dock.Parked=dock.Pins.Skip(3).Take(2).Select((app,i)=>new ParkedApp(app,400+i,0,app.Exe,0)).ToList();
+            dock.Rebuild(1920);
+            var windows=DockVisuals.Surface(true,31,dock.WindowList(default),out _);
             var launcher=dock.Launcher(864,526,default);
             var input=dock.queryBox!;
             input.Text=list.First().Name;
@@ -80,6 +85,7 @@ internal static partial class Diagnostics
             alert.Display(new("test","Telegram","Алина","Смотрим кино сегодня вечером?",true,true));
             foreach(bool light in new[]{false,true}){
                 RenderDock("apps",light,launcher,864,526,dock);
+                RenderDock("windows",light,windows,456,500,dock);
                 RenderDock("control",light,control,374,546,dock,calendar,alert);
                 RenderDock("studio",light,studio,454,636,dock,small);
             }
@@ -92,7 +98,12 @@ internal static partial class Diagnostics
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 root.UpdateLayout();
             }
-            foreach(var op in new[]{"Сон","Перезапуск","Выключить"}){
+            Require(DockChildren<Button>(launcher).Any(b=>AutomationProperties.GetName(b)=="Говорить со Sky"),"voice command from dock");
+            Press(windows,"Показать фоновые приложения");
+            Require(!DockChildren<Button>(windows).Any(b=>AutomationProperties.GetName(b).StartsWith("Закрыть окно")),"background filter hides open windows");
+            Require(DockChildren<Button>(windows).Count(b=>AutomationProperties.GetName(b).StartsWith("Закрыть фоновое приложение"))==dock.Parked.Count,"each background row offers close");
+            Press(windows,"Показать фоновые приложения");
+            foreach(var op in new[]{"Выйти из Sky","Сон","Перезапуск","Выключить"}){
                 Press(control,op);
                 Require(DockChildren<Button>(control).Any(b=>AutomationProperties.GetName(b)=="Подтвердить"),op+" waits for confirmation");
                 Press(control,"Отмена");

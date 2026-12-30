@@ -47,7 +47,7 @@ internal sealed partial class SkyDock
         var footer=new UniformGrid{Columns=2,Margin=new(0,8,0,0),Height=36};
         var now=Key("Сегодня",Text("Сегодня",13,true),()=>{month=new DateTime(today.Year,today.Month,1);Render(0);},tile:true);
         now.Margin=new(0,0,4,0);footer.Children.Add(now);
-        footer.Children.Add(Key("Центр уведомлений",Text("Уведомления",13,true),()=>SystemKey(0x4E),tile:true));
+        footer.Children.Add(Key("Центр уведомлений",Text("Уведомления",13,true),()=>Toggle("notices"),tile:true));
         DockPanel.SetDock(footer,Dock.Bottom);root.Children.Add(footer);
         root.Children.Add(table);Render(0);
         refreshPanel=()=>digits.Text=DateTime.Now.ToString("HH:mm");

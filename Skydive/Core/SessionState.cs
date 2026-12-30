@@ -40,7 +40,7 @@ internal sealed partial class Controller
         else return;
         bool pause=sessionLocked||suspended||disconnected;
         if(Settings.SessionPaused==pause)return;
-        Settings.SessionPaused=pause;
+        Settings.SessionPaused=pause;dock?.Sync();
         Agent.Link.Suspend(pause);
         if(pause)
         {

@@ -14,11 +14,11 @@ internal sealed partial class SkyDock : Window,IDisposable
 {
     readonly Controller sky;
     readonly Settings prefs;
-    readonly DispatcherTimer pulse=new(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(350)};
+    readonly DispatcherTimer pulse=new(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(220)};
     internal readonly Grid Bar;
     readonly LiquidGlass lens;
     readonly StackPanel strip=Row();
-    readonly TextBlock clock=Text("",14,true),day=Text("",11,false,true);
+    readonly TextBlock clock=Text("",13,true),day=Text("",10.5,false,true);
     readonly List<Button> tiles=[];
     readonly Dictionary<string,Button> anchors=new();
     readonly bool preview;
@@ -34,6 +34,9 @@ internal sealed partial class SkyDock : Window,IDisposable
     internal AppEntry[] All=[];
     internal List<AppEntry> Pins=[];
     internal List<Target> Running=[];
+    internal List<ParkedApp> Parked=[];
+    long nextBackground;
+    readonly List<string> displayOrder=[];
     string signature="";
     static readonly CultureInfo Russian=CultureInfo.GetCultureInfo("ru-RU");
 
@@ -43,11 +46,12 @@ internal sealed partial class SkyDock : Window,IDisposable
         WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
         AllowsTransparency=true;ShowInTaskbar=false;ShowActivated=false;Topmost=!preview;
         Background=Brushes.Transparent;WindowStartupLocation=WindowStartupLocation.Manual;
-        Title="Sky · Док";FontFamily=Face;Height=112;
-        strip.Margin=new(10,6,10,6);strip.VerticalAlignment=VerticalAlignment.Center;
-        Bar=Surface(prefs.Glass,25,strip,out lens);lens.SlowWhenIdle=true;
-        Bar.Height=68;Bar.VerticalAlignment=VerticalAlignment.Bottom;Bar.Margin=new(14,0,14,10);
+        Title="Sky · Док";FontFamily=Face;Height=88;
+        strip.Margin=new(8,4,8,4);strip.VerticalAlignment=VerticalAlignment.Center;
+        Bar=Surface(prefs.Glass,22,strip,out lens);lens.SlowWhenIdle=true;
+        Bar.Height=57;Bar.VerticalAlignment=VerticalAlignment.Bottom;Bar.Margin=new(12,0,12,8);
         Content=Bar;
+        RowGlide.Attach(this);
         SourceInitialized+=(_,_)=>TaskbarLease.Tool(this,true);
         pulse.Tick+=(_,_)=>Tick();
         PreviewMouseMove+=(_,e)=>Magnify(e.GetPosition(strip).X);
@@ -62,42 +66,138 @@ internal sealed partial class SkyDock : Window,IDisposable
         if(!preview)CatalogChanged();
     }
 
+    readonly DockVisibility visibility=new();
+    bool unavailable,foregroundGame;
+    nint foreground;
+    long nextGameCheck;
     internal void Sync()
     {
         if(disposed||preview)return;
         lens.ActiveGlass=prefs.Glass;
-        Magnify(-1000);
-        if(!prefs.DockReplacesBar||Paths.Trial){lease?.Dispose();lease=null;}
-        pulse.Start();Tick();
+        Magnify(-1000,true);
+        unavailable=false;
+        if(!prefs.DockReplacesBar||Paths.Trial||prefs.SessionPaused){
+            lease?.Dispose();lease=null;
+        }
+        if(prefs.SessionPaused){pulse.Stop();Dismiss();return;}
+        visibility.Reset();pulse.Start();Tick();
+    }
+    readonly TranslateTransform slide=new();
+    bool hiding;
+    int motionId;
+    void MoveDock(bool closing,bool animate)
+    {
+        int id=++motionId;
+        double start=IsVisible?slide.Y:19,alpha=IsVisible?Bar.Opacity:0;
+        hiding=closing;
+        Bar.IsHitTestVisible=!closing;
+        Bar.RenderTransform=slide;
+        slide.BeginAnimation(TranslateTransform.YProperty,null);
+        Bar.BeginAnimation(OpacityProperty,null);
+        slide.Y=closing?19:0;Bar.Opacity=closing?0:1;
+        if(!animate||Motion.CalmNow){
+            if(closing){Hide();hiding=false;}else if(!IsVisible)Show();
+            return;
+        }
+        var ease=new CubicEase{EasingMode=closing?EasingMode.EaseIn:EasingMode.EaseOut};
+        var duration=TimeSpan.FromMilliseconds(closing?135:185);
+        var fade=new DoubleAnimation(alpha,Bar.Opacity,duration){EasingFunction=ease,FillBehavior=FillBehavior.Stop};
+        if(closing)fade.Completed+=(_,_)=>{
+            if(disposed||id!=motionId)return;
+            Hide();hiding=false;
+        };
+        slide.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(start,slide.Y,duration){
+            EasingFunction=ease,FillBehavior=FillBehavior.Stop});
+        Bar.BeginAnimation(OpacityProperty,fade);
+        if(!closing&&!IsVisible)Show();
+    }
+    void Dismiss(bool animate=false)
+    {
+        if(popup!=null||!animate)CloseMenu(false);
+        Magnify(-1000,true);
+        if(IsVisible&&(!animate||!hiding))MoveDock(true,animate);
+    }
+    void Recover()
+    {
+        lease?.Dispose();lease=null;unavailable=true;
+        Dismiss();
+        sky.Studio.DockHint.Text="Не удалось безопасно заменить панель. Windows восстановлена. Выключи и включи док, чтобы повторить.";
+        sky.Island.Toast("Панель Windows восстановлена");
     }
     async void ReplaceBar()
     {
-        if(lease!=null||waitingBar||!prefs.DockReplacesBar||Paths.Trial||disposed)return;
+        if(lease!=null||waitingBar||!prefs.DockReplacesBar||Paths.Trial||disposed||unavailable)return;
         waitingBar=true;
         var attempt=lease=new TaskbarLease();
         try{
-            bool activeBar=await attempt.Acquire();
+            bool activeBar=await attempt.Acquire(()=>{
+                if(!Dispatcher.HasShutdownStarted)Dispatcher.InvokeAsync(()=>{
+                    if(!disposed&&lease==attempt)InvokeMenu();
+                },DispatcherPriority.Input);
+            });
             if(disposed||lease!=attempt)return;
-            if(!activeBar){
-                attempt.Dispose();lease=null;
-                prefs.DockReplacesBar=false;sky.Studio.ReplaceBar.IsChecked=false;prefs.Save();
-                sky.Studio.DockHint.Text="Windows оставила системную панель на месте. Док расположен над ней.";
-            }
-            PositionDock();
+            if(!activeBar){Recover();return;}
         }finally{waitingBar=false;}
+        Tick();
+    }
+    bool Gaming(long now)
+    {
+        nint window=Win.GetForegroundWindow();
+        if(window!=foreground||now>=nextGameCheck){
+            bool changed=foreground!=window;
+            foreground=window;nextGameCheck=now+1200;
+            if(changed)nextScan=0;
+            if(window==0||Win.Pid(window)!=Environment.ProcessId)
+                foregroundGame=TaskbarLease.Fullscreen()||DockVisibility.Game(window,All);
+        }
+        return foregroundGame;
+    }
+    internal void InvokeMenu()
+    {
+        if(preview||disposed||unavailable||prefs.SessionPaused)return;
+        if(popup!=null){
+            CloseMenu();visibility.Reset();
+            if(prefs.DockAutoHide||foregroundGame)Dismiss(true);
+            return;
+        }
+        visibility.Invoke(Environment.TickCount64);
+        Tick();
+        if(IsVisible)Toggle("apps");
+    }
+    internal void SetAutoHide()
+    {
+        if(preview||disposed)return;
+        prefs.DockAutoHide=!prefs.DockAutoHide;
+        sky.Studio.DockHide.IsChecked=prefs.DockAutoHide;
+        if(!Paths.Trial)prefs.Save();
+        visibility.Reset();CloseMenu(false);
+        if(prefs.DockAutoHide)Dismiss(true);
+        Rebuild(areaWidth);
+        if(!prefs.DockAutoHide)Tick();
     }
     void Tick()
     {
-        if(disposed)return;
-        if(prefs.SessionPaused||TaskbarLease.Fullscreen()){
-            if(IsVisible){CloseMenu(false);Hide();}
+        if(disposed||prefs.SessionPaused||unavailable)return;
+        if(prefs.DockReplacesBar&&!Paths.Trial){
+            if(lease==null){ReplaceBar();return;}
+            if(waitingBar)return;
+            if(!lease.Live){Recover();return;}
+            lease.Pulse();
+        }
+        long now=Environment.TickCount64;
+        bool game=Gaming(now);
+        bool edge=prefs.DockAutoHide&&!game&&DockVisibility.AtEdge(Win.Mouse);
+        bool show=visibility.Visible(now,prefs.DockAutoHide,game,edge,IsVisible&&!hiding&&IsMouseOver,popup!=null);
+        var interval=TimeSpan.FromMilliseconds(game?310:!show?120:220);
+        if(pulse.Interval!=interval)pulse.Interval=interval;
+        if(!show){
+            if(IsVisible||popup!=null)Dismiss(!game);
             return;
         }
         UpdateTime(DateTime.Now);
         PositionDock();
-        if(!IsVisible)Show();
-        ReplaceBar();
-        if(!busyScan&&Environment.TickCount64>=nextScan&&popup==null&&!IsMouseOver)_=ScanWindows();
+        if(!IsVisible||hiding)MoveDock(false,true);
+        if(!busyScan&&now>=nextScan&&popup==null&&!IsMouseOver)_=ScanWindows();
         refreshPanel?.Invoke();
     }
     internal void UpdateTime(DateTime now)
@@ -128,6 +228,7 @@ internal sealed partial class SkyDock : Window,IDisposable
                 !Regex.IsMatch(a.Name,@"^(?:uninstall|удал(?:ить|ение)|deinstall|skydive local|sky link)(?:\s|$)",RegexOptions.IgnoreCase))
             .DistinctBy(a=>a.Key).OrderBy(a=>a.Name,StringComparer.CurrentCultureIgnoreCase).ToArray();
         Pins=ResolvePins(All,prefs.DockPins);
+        nextBackground=nextScan=0;
         if(areaWidth>0)Rebuild(areaWidth);
     }
     internal static List<AppEntry> ResolvePins(AppEntry[] apps,string[]? saved)
@@ -157,21 +258,41 @@ internal sealed partial class SkyDock : Window,IDisposable
     {
         busyScan=true;nextScan=Environment.TickCount64+2000;
         try{
-            var results=await Task.Run(()=>Win.Windows().Where(w=>w.Bounds.Width>=40&&w.Bounds.Height>=24)
-                .Where(w=>!w.Exe.Equals("Skydive",StringComparison.OrdinalIgnoreCase)).Take(80).ToList());
-            if(disposed)return;
-            string current=string.Join(",",results.Select(x=>x.Hwnd).Order());
-            Running=results;
-            if(current!=signature){
-                signature=current;Rebuild(areaWidth);
-            }
-        }catch(Exception e){Paths.Log("dock-windows",e);}
+            var catalog=All;
+            var token=lifetime.Token;
+            var prior=signature;
+            long now=Environment.TickCount64;
+            bool needBackground=catalog.Length>0&&now>=nextBackground;
+            var data=await Task.Run(()=>{
+                var windows=DockInventory.Windows();
+                var check=needBackground||catalog.Length>0&&!prior.StartsWith(DockInventory.LayoutKey(windows)+"|",StringComparison.Ordinal);
+                return (windows,parked:check?DockInventory.BackgroundApps(catalog,windows,token):null);
+            },token);
+            if(disposed||popup!=null||catalog!=All)return;
+            if(data.parked!=null){Parked=data.parked;nextBackground=now+30000;}
+            AcceptWindows(data.windows);
+        }catch(OperationCanceledException){}
+        catch(Exception e){Paths.Log("dock-windows",e);}
         finally{busyScan=false;}
+    }
+    void AcceptWindows(List<Target> windows)
+    {
+        string current=DockInventory.LayoutKey(windows)+"|"+string.Join(",",Parked.Select(t=>t.Pid));
+        // Bringing a window to the front changes EnumWindows order. Keep the
+        // physical icons where they were even as other apps appear and close.
+        var live=windows.Select(w=>Catalog.Key(w.Exe)).Concat(Parked.Select(t=>t.App.Key))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        displayOrder.RemoveAll(key=>!live.Contains(key));
+        foreach(var key in live)if(!displayOrder.Contains(key))displayOrder.Add(key);
+        Running=windows;
+        if(current!=signature&&popup==null&&!IsMouseOver){
+            signature=current;Rebuild(areaWidth);
+        }
     }
     void Release()
     {
         if(disposed)return;
-        disposed=true;pulse.Stop();CloseMenu(false);
+        disposed=true;lifetime.Cancel();lifetime.Dispose();pulse.Stop();StopZoom();CloseMenu(false);
         lease?.Dispose();lease=null;
     }
     public void Dispose()

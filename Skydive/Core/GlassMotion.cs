@@ -38,13 +38,24 @@ internal static partial class Motion
     }
 
     internal static bool CalmNow=>LiquidGlass.Calm||!SystemParameters.ClientAreaAnimation;
-    static readonly DependencyProperty FlowKey=DependencyProperty.RegisterAttached("Flow",typeof(Action),typeof(Motion));
+    sealed class Flow
+    {
+        internal double Progress;
+        internal Action? Stop;
+    }
+    static readonly DependencyProperty FlowKey=DependencyProperty.RegisterAttached("Flow",typeof(Flow),typeof(Motion));
+    internal static bool Flowing(Grid root)=>root.GetValue(FlowKey) is Flow;
+    internal static void StopBloom(Grid root)=>(root.GetValue(FlowKey) as Flow)?.Stop?.Invoke();
     internal static void Bloom(Grid root,Point anchor,Action? whenClosed)
     {
-        (root.GetValue(FlowKey) as Action)?.Invoke();
+        var previous=root.GetValue(FlowKey) as Flow;
         bool close=whenClosed!=null;
+        double start=previous?.Progress??(close?1:0);
+        previous?.Stop?.Invoke();
         double w=root.ActualWidth,h=root.ActualHeight;
-        if(CalmNow||w<32||h<32||!root.IsVisible){whenClosed?.Invoke();return;}
+        if(CalmNow||w<32||h<32||!root.IsVisible||(close&&start<=.001)){
+            whenClosed?.Invoke();return;
+        }
         var glass=root.Children.OfType<LiquidGlass>().FirstOrDefault();
         IEnumerable<UIElement> Items(){
             foreach(UIElement x in root.Children){
@@ -58,40 +69,58 @@ internal static partial class Motion
             }
         }
         var content=Items().Select(x=>(node:x,opacity:x.Opacity)).ToArray();
-        // The contour stretches independently. Text resolves from a short blur
-        // without distorting glyphs or leaving a persistent effect on the panel.
-        if(!close)foreach(var item in content)Soften(item.node,112);
-        var border=new System.Windows.Shapes.Path{IsHitTestVisible=false,Stretch=Stretch.None,Stroke=Crystal.Rim(),StrokeThickness=2.6};
+        // A single outline clock drives both directions. Reversing while the
+        // panel opens starts at the last drawn contour, including the text fade.
+        // Do not blur the entire live tree or re-measure a changing Path each frame.
+        var border=new System.Windows.Shapes.Path{
+            Width=w,Height=h,IsHitTestVisible=false,Stretch=Stretch.None,Stroke=Crystal.Rim(),StrokeThickness=2.2
+        };
         var original=root.Clip;
         root.Children.Add(border);
-        var clock=Stopwatch.StartNew();
+        var flow=new Flow{Progress=start};
+        TimeSpan? first=null,last=null;
         bool stopped=false;
+        void Unload(object sender,RoutedEventArgs args)=>End();
         void End(){
             if(stopped)return;
             stopped=true;
             CompositionTarget.Rendering-=Step;
+            root.Unloaded-=Unload;
             root.Clip=original;
             root.Children.Remove(border);
             foreach(var item in content)item.node.Opacity=item.opacity;
             root.ClearValue(FlowKey);
         }
-        void Step(object? sender,EventArgs e)
-        {
-            double t=Clamp(clock.Elapsed.TotalMilliseconds/(close?195:365),0,1);
-            if(t>=1||!root.IsVisible){
-                End();whenClosed?.Invoke();return;
-            }
-            double p=close?1-t:t;
-            double f=Clamp((p-(close?.55:.31))/(close?.41:.52),0,1);
+        void Draw(double p){
+            flow.Progress=p;
+            double f=Clamp((p-.25)/.54,0,1);
             foreach(var item in content)item.node.Opacity=item.opacity*f*f*(3-2*f);
             root.Clip=border.Data=Drop(w,h,anchor,glass?.Corner??28,p);
             border.Opacity=Clamp((1-p)*3,0,1);
         }
-        root.SetValue(FlowKey,(Action)End);
+        void Step(object? sender,EventArgs e)
+        {
+            if(stopped)return;
+            var at=((RenderingEventArgs)e).RenderingTime;
+            if(last==at)return;
+            last=at;
+            first??=at;
+            double elapsed=Max(0,(at-first.Value).TotalMilliseconds);
+            double p=start+(close?-elapsed/205:elapsed/340);
+            if((close?p<=0:p>=1)||!root.IsVisible||CalmNow){
+                End();whenClosed?.Invoke();return;
+            }
+            if(p!=flow.Progress)Draw(p);
+        }
+        flow.Stop=End;
+        root.SetValue(FlowKey,flow);
+        root.Unloaded+=Unload;
+        Draw(start);
         CompositionTarget.Rendering+=Step;
-        Step(null,EventArgs.Empty);
     }
 
+    static readonly (double X,double Y)[] directions=Enumerable.Range(0,160)
+        .Select(i=>(Cos(i*(2*PI/160)),Sin(i*(2*PI/160)))).ToArray();
     // Smooth union of the trigger circle and a growing rounded panel. Solve only the outline.
     internal static Geometry Drop(double w,double h,Point origin,double radius,double t)
     {
@@ -116,8 +145,8 @@ internal static partial class Motion
         }
         var shape=new StreamGeometry();
         using(var path=shape.Open()){
-            for(int i=0;i<160;i++){
-                double angle=i*(2*PI/160),ux=Cos(angle),uy=Sin(angle);
+            for(int i=0;i<directions.Length;i++){
+                var (ux,uy)=directions[i];
                 double near=0,far=w+h;
                 for(int j=0;j<15;j++){
                     double mid=(near+far)*.5;

@@ -219,6 +219,12 @@ internal sealed partial class Controller
         }
         return watch.Interpret(line,Environment.TickCount64);
     }
+    internal ChatNotice[] DockNotices()=>Settings.ChatAlerts?historyFeed.Recent(Environment.TickCount64):[];
+    internal void FromDock(ChatNotice item)
+    {
+        if(Studio.IsVisible)Collapse();
+        OpenFromHistory(item);
+    }
     void OpenFromHistory(ChatNotice item)
     {
         if(Island.IsEditing||Busy||!historyFeed.Recent(Environment.TickCount64).Contains(item))return;

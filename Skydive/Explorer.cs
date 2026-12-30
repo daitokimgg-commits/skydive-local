@@ -5,14 +5,16 @@ namespace Skydive;
 internal sealed partial class Agent
 {
     [ComImport,Guid("000214F9-0000-0000-C000-000000000046"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface ILink
+    internal interface ILink
     {
-        void GetPath();void GetIDList();void SetIDList();void GetDescription();void SetDescription();
+        void GetPath([Out,MarshalAs(UnmanagedType.LPWStr)]StringBuilder path,int count,nint data,uint flags);
+        void GetIDList();void SetIDList();void GetDescription();void SetDescription();
         void GetWorkingDirectory();void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)]string directory);
-        void GetArguments();void SetArguments();void GetHotkey();void SetHotkey();void GetShowCmd();void SetShowCmd();
+        void GetArguments();void SetArguments([MarshalAs(UnmanagedType.LPWStr)]string args);void GetHotkey();void SetHotkey();void GetShowCmd();void SetShowCmd();
         void GetIconLocation();void SetIconLocation();void SetRelativePath();void Resolve();
         void SetPath([MarshalAs(UnmanagedType.LPWStr)]string path);
     }
+    internal static object NewShellLink()=>Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"))!)!;
     static string? KnownDirectory(string text)
     {
         string k=Catalog.Key(text);
@@ -154,7 +156,7 @@ internal sealed partial class Agent
             string dest=WorkspaceFiles.Child(FileSandbox??WorkspaceFiles.Desktop,Path.GetFileNameWithoutExtension(src)+".lnk");
             CheckSandbox(dest);if(WorkspaceFiles.Exists(dest))return "Такой ярлык уже есть.";
             await Win.Sta(()=>{
-                var shell=Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"))!)!;
+                var shell=NewShellLink();
                 try{
                     ((ILink)shell).SetPath(src);((ILink)shell).SetWorkingDirectory(Path.GetDirectoryName(src)!);
                     ((IPersistFile)shell).Save(dest,true);

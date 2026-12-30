@@ -19,7 +19,9 @@ internal sealed partial class SkyDock
     internal FrameworkElement Controls()
     {
         var stack=new StackPanel();
-        stack.Children.Add(Header("Управление",Tool("Микшер приложений","\uE9E9",()=>Toggle("mixer"),34),Tool("Панель Windows","\uE713",()=>SystemKey(0x41),34)));
+        var power=new UniformGrid{Rows=1,Columns=4,Height=73,Margin=new(-4,8,-4,0)};
+        var safe=new Grid{Height=81};safe.Children.Add(power);
+        stack.Children.Add(Header("Управление",Tool("Выйти из Sky","\uE8AC",()=>Request("quit","Выйти из Sky и вернуть панель Windows?"),34),Tool("Микшер приложений","\uE9E9",()=>Toggle("mixer"),34),Tool("Параметры Sky","\uE713",()=>{CloseMenu(false);sky.Open("settings");},34)));
         var upper=new UniformGrid{Rows=1,Columns=2,Height=132};
         var netMark=Glyph("\uE701",27);netMark.Foreground=Brushes.White;
         var netTitle=Text("Сеть",14,true);var netStatus=Text("Проверяю…",11.5,false,true);
@@ -113,9 +115,8 @@ internal sealed partial class SkyDock
         var mixer=Key("Громкость по приложениям",Text("Микшер приложений    ›",14,true),()=>Toggle("mixer"),h:37,tile:true);
         mixer.Margin=new(0,0,0,9);stack.Children.Add(mixer);
         stack.Children.Add(new Border{Height=1,Background=Ink("42FFFFFF")});
-        var power=new UniformGrid{Rows=1,Columns=4,Height=73,Margin=new(-4,8,-4,0)};
-        var safe=new Grid{Height=81};safe.Children.Add(power);
         void Request(string kind,string question){
+            if(safe.Children.Count>1)safe.Children.RemoveAt(1);
             var confirm=new StackPanel{Margin=new(0,9,0,0)};
             var buttons=new UniformGrid{Rows=1,Columns=2,Margin=new(0,8,0,0)};
             buttons.Children.Add(Key("Отмена",Text("Отмена",13,true),()=>{
@@ -124,12 +125,13 @@ internal sealed partial class SkyDock
             buttons.Children.Add(Key("Подтвердить",Text("Подтвердить",13,true),async ()=>{
                 if(preview)return;
                 CloseMenu(false);
+                if(kind=="quit"){sky.Quit();return;}
                 try{var result=await Device.Power(kind,default);sky.Island.Toast(result);}
                 catch(Exception e){Paths.Log("dock-power",e);sky.Island.Toast("Windows отклонила команду");}
             },double.NaN,36,true));
             confirm.Children.Add(Text(question,15,true));confirm.Children.Add(buttons);
             power.Visibility=Visibility.Collapsed;
-            safe.Children.Add(confirm);Motion.Appear(confirm);
+            safe.Children.Add(confirm);confirm.BringIntoView();Motion.Appear(confirm);
         }
         power.Children.Add(Quick("Блокировка","\uE72E",()=>{if(!preview){CloseMenu(false);LockWorkStation();}}));
         power.Children.Add(Quick("Сон","\uE708",()=>Request("sleep","Перейти в спящий режим?")));

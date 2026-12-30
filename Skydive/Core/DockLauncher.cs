@@ -37,6 +37,8 @@ internal sealed partial class SkyDock
         var top=new DockPanel{Margin=new(0,0,0,11)};
         var more=Tool("Центр управления","\uE712",()=>Toggle("controls"),43);
         more.Margin=new(9,0,0,0);DockPanel.SetDock(more,Dock.Right);top.Children.Add(more);
+        var mic=Tool("Говорить со Sky","\uE720",()=>{if(!preview){CloseMenu(false);sky.DockVoice();}},43);
+        mic.Margin=new(9,0,0,0);DockPanel.SetDock(mic,Dock.Right);top.Children.Add(mic);
         var field=new DockPanel{Margin=new(13,0,12,0)};
         var search=Glyph("\uE721",17);search.Margin=new(0,0,10,0);field.Children.Add(search);
         var x=new Grid();
@@ -52,17 +54,18 @@ internal sealed partial class SkyDock
         var bottom=new DockPanel{Margin=new(0,12,0,0)};
         var actions=Row();
         foreach(var b in new[]{
-            Key("Меню Пуск Windows",WindowsMark(),()=>SystemKey(0),38,38,true),
-            Tool("Поиск Windows","\uE721",()=>SystemKey(0x53)),
+            Tool(prefs.DockAutoHide?"Закрепить панель":"Скрыть панель",prefs.DockAutoHide?"\uE718":"\uE70D",SetAutoHide),
+            Tool("Уведомления Sky","\uE7F4",()=>Toggle("notices")),
             Tool("Открытые окна","\uE7C4",()=>Toggle("windows")),
             Tool("Устройства Bluetooth","\uE702",()=>Toggle("devices")),
             Tool("Параметры Sky","\uE713",()=>{CloseMenu(false);sky.Open("settings");}),
             Tool("Питание","\uE7E8",()=>Toggle("controls"))
         }){
-            b.Margin=new(5,0,0,0);actions.Children.Add(b);
+            b.Margin=new(5,0,0,0);if(w<470)b.Width=31;actions.Children.Add(b);
         }
         DockPanel.SetDock(actions,Dock.Right);bottom.Children.Add(actions);
         var ask=Key("Спросить Sky  ·  Shift + Enter",Row(Glyph("\uE945",17),Text("  Спросить Sky",13,true)),()=>AskSky(input.Text),double.NaN,38,true);
+        if(w<410)ask.Content=Glyph("\uE945",17);
         ask.Margin=new(0,0,4,0);bottom.Children.Add(ask);
         var footer=new StackPanel();
         footer.Children.Add(new Border{Height=1,Background=Ink("40FFFFFF"),Margin=new(0,7,0,0)});footer.Children.Add(bottom);
@@ -91,7 +94,7 @@ internal sealed partial class SkyDock
                 btn.Margin=new(1,1,1,1);
                 btn.PreviewMouseRightButtonUp+=(_,e)=>{
                     e.Handled=true;
-                    AppActions(app,Running.Where(t=>Catalog.Matches(app,t)).ToList(),"apps");
+                    AppActions(app,Running.Where(t=>DockInventory.Matches(app,t)).ToList(),"apps");
                 };
                 grid.Children.Add(btn);
             }
@@ -107,7 +110,7 @@ internal sealed partial class SkyDock
             var shown=typing?Filter(All,q):allApps?All:Pins.ToArray();
             title.Text=typing?"Найдено  ·  "+shown.Length:allApps?"Приложения":"Закреплено";
             best=shown.FirstOrDefault();
-            if(shown.Length==0)list.Children.Add(Text(typing?"Ничего не найдено. Спроси Sky или открой поиск Windows.":"Обновляю список приложений…",13,false,true));
+            if(shown.Length==0)list.Children.Add(Text(typing?"Попробуй другое название или спроси Sky.":"Обновляю список приложений…",13,false,true));
             int offset=0;
             void Append(){
                 int count=cols*5;

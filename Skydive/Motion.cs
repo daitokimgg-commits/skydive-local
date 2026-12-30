@@ -26,6 +26,7 @@ internal static partial class Motion
     }
     internal static void Attach(Window window)
     {
+        RowGlide.Attach(window);
         Button? hovered=null;
         window.PreviewMouseMove+=(_,e)=>{
             var next=Owner(e.OriginalSource);if(ReferenceEquals(next,hovered))return;

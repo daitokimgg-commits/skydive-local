@@ -171,7 +171,7 @@ internal sealed partial class Controller:IDisposable
         if(msg is 0x2b1 or 0x218)UpdateSession(msg,(int)w);
         if(msg!=0x0312||Settings.SessionPaused)return 0;
         handled=true;
-        if(w==54){dock?.Toggle("apps");return 0;}
+        if(w==54){dock?.InvokeMenu();return 0;}
         if(w==53){DesktopHotkey();return 0;}
         if(w==51){if(Busy)Stop();else Toggle();}
         if(w==52&&!held)
@@ -268,7 +268,7 @@ internal sealed partial class Controller:IDisposable
         result.Row("\uE7F4","Панель Sky",()=>{
             Settings.DockEnabled=!Settings.DockEnabled;
             Studio.DockSwitch.IsChecked=Settings.DockEnabled;
-            Studio.DockZoom.IsEnabled=Settings.DockEnabled;
+            Studio.DockHide.IsEnabled=Studio.DockZoom.IsEnabled=Settings.DockEnabled;
             Studio.ReplaceBar.IsEnabled=Settings.DockEnabled&&!Paths.Trial;
             Apply();
         },Settings.DockEnabled);
@@ -342,6 +342,7 @@ internal sealed partial class Controller:IDisposable
         if(!Settings.Listen){MoodOf(Mood.Idle);AudioStatus("Микрофон выключен",false);}
         else AudioStatus("Подключаю…",false);
     }
+    internal void DockVoice(){if(!testing&&!Settings.SessionPaused&&!Busy)StudioVoice();}
     void StudioVoice()
     {
         if(Busy||desktopCapture!=null||desktopDraft!=null){Stop();return;}

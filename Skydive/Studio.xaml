@@ -241,10 +241,11 @@
                     <StackPanel>
                         <Border Style="{StaticResource card}"><StackPanel>
                             <TextBlock Style="{StaticResource title}" Text="Панель Sky"/>
-                            <CheckBox x:Name="DockSwitch" Content="Показывать док с приложениями"/>
-                            <CheckBox x:Name="ReplaceBar" Content="Скрывать панель задач Windows"/>
+                            <CheckBox x:Name="DockSwitch" Content="Панель приложений Sky"/>
+                            <CheckBox x:Name="ReplaceBar" Content="Заменять панель задач и меню Win"/>
+                            <CheckBox x:Name="DockHide" Content="Скрывать док, когда он не нужен"/>
                             <CheckBox x:Name="DockZoom" Content="Увеличивать значки под курсором"/>
-                            <TextBlock x:Name="DockHint" Style="{StaticResource small}" Margin="1,6,0,3" Text="Подведи мышь к краю экрана, чтобы увидеть панель Windows. При выходе из Sky она вернётся."/>
+                            <TextBlock x:Name="DockHint" Style="{StaticResource small}" Margin="1,6,0,3" Text="Win или Ctrl + Alt + D открывает Sky. В игре док скрывается. На рабочем столе подведи курсор к середине нижнего края. При выходе из Sky вернётся панель Windows."/>
                         </StackPanel></Border>
                         <Border Style="{StaticResource card}"><StackPanel>
                             <TextBlock Style="{StaticResource title}" Text="Остров и Скай"/>
