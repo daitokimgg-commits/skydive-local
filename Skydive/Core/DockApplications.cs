@@ -14,7 +14,7 @@ internal sealed partial class SkyDock
     {
         if(preview||disposed)return;
         ++activation;
-        CloseMenu(false);
+        CloseMenu();
         try{
             if(!await DockInventory.Activate(target,minimize,lifetime.Token)&&!disposed)
                 sky.Island.Toast(target.Alive?"Windows не вывела окно на передний план":"Окно уже закрыто");
@@ -36,18 +36,19 @@ internal sealed partial class SkyDock
         using var process=Process.Start(spec);
         return process?.Id??0;
     }
-    async void Launch(AppEntry app,bool another=false)
+    async void Launch(AppEntry app,bool another=false,FrameworkElement? mark=null)
     {
         if(preview||disposed||!launching.Add(app.Key))return;
         int ticket=++activation;
         var cancel=lifetime.Token;
-        CloseMenu(false);
+        Lift(app,mark);
+        CloseMenu();
         try{
             var before=await Task.Run(DockInventory.Windows);
             if(cancel.IsCancellationRequested)return;
             var open=before.Where(w=>DockInventory.Matches(app,w)).ToArray();
             if(!another&&open.Length>0&&app.Key!="youtube"){
-                if(ticket==activation)SelectWindow(open[0]);return;
+                if(ticket==activation)await DockInventory.Activate(open[0],false,cancel);return;
             }
             if(app.Source==SourceKind.Running||string.IsNullOrEmpty(app.Launch)){
                 sky.Island.Toast("Окно закрыто. Открой приложение из списка Sky.");return;
@@ -75,7 +76,7 @@ internal sealed partial class SkyDock
                 sky.Island.Toast("Запуск передан «"+app.Name+"». Проверь «Окна и фон».");
         }catch(OperationCanceledException){}
         catch(Exception e){Paths.Log("dock-launch",e);if(!disposed)sky.Island.Toast("Не удалось открыть «"+app.Name+"»");}
-        finally{launching.Remove(app.Key);nextScan=nextBackground=0;}
+        finally{launching.Remove(app.Key);nextScan=0;}
     }
 
     DockPanel WindowRow(Target target,Action? refresh=null)
@@ -83,16 +84,33 @@ internal sealed partial class SkyDock
         var row=new DockPanel{Margin=new(0,2,0,2)};
         var close=Tool("Закрыть окно · "+target.Title,"\uE711",()=>{},32);
         var title=MenuRow(target.Title,"",()=>SelectWindow(target),Icon(ForWindow(target),30));
+        bool needsAdmin=false;
         async void CloseOne(){
             if(preview||disposed||!close.IsEnabled)return;
-            if(!DockInventory.RequestClose(target)){sky.Island.Toast("Окно изменилось или закрытие недоступно");refresh?.Invoke();return;}
+            if(needsAdmin){
+                close.IsEnabled=false;CloseMenu(false);
+                var result=await CloseWindow.Ask(target);
+                if(!disposed){sky.Island.Toast(result);nextScan=0;}
+                return;
+            }
+            if(!CloseWindow.Try(target,out bool denied)){
+                if(denied){
+                    needsAdmin=true;
+                    close.Content=Row(Glyph("\uE72E",15),Text("  С правами",12,true));
+                    close.Width=123;
+                    close.ToolTip="Подтвердить в Windows закрытие только этого окна";
+                    System.Windows.Automation.AutomationProperties.SetName(close,"Запросить права для закрытия "+target.Title);
+                    sky.Island.Toast("Windows требует подтверждения. Нажми «С правами».");
+                }else{sky.Island.Toast("Окно изменилось или закрытие недоступно");refresh?.Invoke();}
+                return;
+            }
             close.IsEnabled=false;nextScan=0;
             if(refresh==null){CloseMenu(false);return;}
             await Task.Delay(350);
             if(!disposed&&row.IsLoaded){close.IsEnabled=true;refresh();}
         }
         close.Click+=(_,_)=>CloseOne();
-        title.PreviewMouseDown+=(_,e)=>{if(e.ChangedButton==MouseButton.Middle){e.Handled=true;CloseOne();}};
+        title.PreviewMouseDown+=(_,e)=>{if(!needsAdmin&&e.ChangedButton==MouseButton.Middle){e.Handled=true;CloseOne();}};
         DockPanel.SetDock(close,Dock.Right);row.Children.Add(close);row.Children.Add(title);
         return row;
     }
@@ -121,18 +139,19 @@ internal sealed partial class SkyDock
         }catch(Exception e){Paths.Log("dock-desktop",e);}
         finally{switchingDesktop=false;nextScan=0;}
     }
-    internal DockPanel WindowList(CancellationToken cancel)
+    internal DockPanel WindowList(CancellationToken cancel,bool onlyBackground=false)
     {
         var body=new DockPanel{Margin=new(18,18,18,15)};
         var list=new StackPanel();
         var status=Text("Проверяю приложения…",12,false,true);status.TextWrapping=TextWrapping.Wrap;
         var scroll=Scroll(list);
-        bool busy=false,onlyBackground=false;
-        var filter=Text("Только фон",12,true);
+        bool busy=false,readFailed=false;
+        var filter=Text(onlyBackground?"К окнам":"В фоне",12,true);
         var switcher=Key("Показать фоновые приложения",filter,()=>{},94,32,true);
         var refresh=Tool("Обновить список","\uE72C",()=>{},32);
         var desktop=Tool(minimizedByDock.Count>0?"Вернуть окна":"Показать рабочий стол","\uE7F4",ToggleDesktop,32);
-        body.Children.Add(Header("Окна и фон",switcher,desktop,refresh,Tool("Закрыть меню","\uE711",()=>CloseMenu(),32)));
+        var head=Header(onlyBackground?"В фоне":"Окна",switcher,desktop,refresh,Tool("Закрыть меню","\uE711",()=>CloseMenu(),32));
+        body.Children.Add(head);
         DockPanel.SetDock(status,Dock.Bottom);status.Margin=new(6,7,6,0);body.Children.Add(status);body.Children.Add(scroll);
         List<ParkedApp> background=Parked;
         List<Target> windows=Running;
@@ -141,14 +160,17 @@ internal sealed partial class SkyDock
             header.Margin=new(6,10,0,4);list.Children.Add(header);
         }
         void Render(){
+            status.Text=readFailed?"Не удалось обновить весь список.":onlyBackground?"Открыть программу или запросить закрытие кнопкой ×":"Выбери окно или нажми × для закрытия.";
             list.Children.Clear();
             if(!onlyBackground){
+                if(windows.Count==0)list.Children.Add(Text("Нет открытых окон",13,false,true));
                 foreach(var group in windows.GroupBy(w=>Win.IsIconic(w.Hwnd)).OrderBy(x=>x.Key)){
                     Section(group.Key?"Свёрнуты":"Открыты",group.Count());
                     foreach(var window in group)list.Children.Add(WindowRow(window,Reload));
                 }
+                return;
             }
-            Section("В фоне",background.Count);
+            Section("Приложения",background.Count);
             if(background.Count==0){
                 var empty=Text(busy?"Проверяю…":"Нет фоновых приложений из каталога",13,false,true);
                 empty.Margin=new(6,7,0,4);list.Children.Add(empty);
@@ -157,7 +179,7 @@ internal sealed partial class SkyDock
         }
         async void Reload(){
             if(busy||cancel.IsCancellationRequested)return;
-            busy=true;refresh.IsEnabled=false;
+            busy=true;readFailed=false;refresh.IsEnabled=false;
             try{
                 var installed=All;
                 var data=await Task.Run(()=>{
@@ -165,18 +187,17 @@ internal sealed partial class SkyDock
                     return (found,DockInventory.BackgroundApps(installed,found,cancel));
                 },cancel);
                 if(cancel.IsCancellationRequested||disposed)return;
-                (windows,background)=data;Parked=background;nextBackground=Environment.TickCount64+30000;AcceptWindows(windows);
-                status.Text="Выбери окно, чтобы вернуться.  ×  — запросить закрытие.";
+                (windows,background)=data;Parked=background;AcceptWindows(windows);
             }catch(OperationCanceledException){}
-            catch(Exception e){Paths.Log("dock-tasks",e);status.Text="Не удалось обновить весь список.";}
+            catch(Exception e){Paths.Log("dock-tasks",e);readFailed=true;}
             finally{busy=false;refresh.IsEnabled=true;if(!cancel.IsCancellationRequested)Render();}
         }
         switcher.Click+=(_,_)=>{
-            onlyBackground=!onlyBackground;filter.Text=onlyBackground?"Все окна":"Только фон";
+            onlyBackground=!onlyBackground;filter.Text=onlyBackground?"К окнам":"В фоне";
+            head.Children.OfType<TextBlock>().First().Text=onlyBackground?"В фоне":"Окна";
             Render();scroll.ScrollToTop();
         };
         refresh.Click+=(_,_)=>Reload();
-        if(preview)status.Text="Выбери окно, чтобы вернуться.  ×  — запросить закрытие.";
         if(preview||background.Count!=0||windows.Count!=0)Render();
         if(!preview)Reload();
         return body;

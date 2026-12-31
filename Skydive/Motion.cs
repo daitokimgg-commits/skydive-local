@@ -16,7 +16,7 @@ internal static partial class Motion
     }
     static void Scale(Button? b,double factor,int ms=165)
     {
-        if(b==null||LiquidGlass.Calm||!b.IsEnabled)return;
+        if(b==null||CalmNow||!b.IsEnabled||b.Parent is FrameworkElement{Name:"TabRow"})return;
         if(b.RenderTransform is not ScaleTransform zoom||zoom.IsFrozen){
             b.RenderTransformOrigin=new Point(.5,.5);
             b.RenderTransform=zoom=new ScaleTransform();

@@ -136,9 +136,10 @@ internal sealed class TaskbarLease : IDisposable
                     bool hidden=bars.Length>0;
                     foreach(var h in bars){
                         if(!Win.IsWindowVisible(h))continue;
+                        if(Win.Pid(h)!=shellPid||Win.Class(h) is not ("Shell_TrayWnd" or "Shell_SecondaryTrayWnd"))continue;
                         hidden=false;Win.ShowWindowAsync(h,0);
                     }
-                    if(!started&&hidden){started=true;ready.Set();timer.Interval=230;}
+                    if(!started&&hidden){started=true;ready.Set();timer.Interval=110;}
                 }catch{pump.ExitThread();}
             }
             try{
@@ -179,11 +180,11 @@ internal sealed class TaskbarLease : IDisposable
         return bounds.Left<=screen.Left+1&&bounds.Right>=screen.Right-1&&
             bounds.Top<=screen.Top+1&&bounds.Bottom>=screen.Bottom-1;
     }
-    internal static void Tool(Window window,bool noFocus=false)
+    internal static void Tool(Window window,bool noFocus=false,bool clickThrough=false)
     {
         var handle=new WindowInteropHelper(window).Handle;
         var style=(long)GetWindowLongPtrW(handle,-20);
-        SetWindowLongPtrW(handle,-20,(nint)(style|0x80L|(noFocus?0x08000000L:0)));
+        SetWindowLongPtrW(handle,-20,(nint)(style|0x80L|(clickThrough?0x20L:0L)|(noFocus?0x08000000L:0)));
     }
     internal static bool Fullscreen()
     {

@@ -5,14 +5,15 @@ using Windows.Storage.Streams;
 
 namespace Skydive;
 
-internal sealed record WirelessItem(string Key,string Name,bool Connected,int? Charge,bool LowEnergy=false)
+internal sealed record WirelessItem(string Key,string Name,bool Connected,int? Charge,bool LowEnergy=false,string Link="Bluetooth",int? Previous=null)
 {
     internal string Icon=>Regex.IsMatch(Name,"mouse|мыш|mx master|g502|g pro",RegexOptions.IgnoreCase)?"\uE962":
         Regex.IsMatch(Name,"клав|keyboard|keys|keychron",RegexOptions.IgnoreCase)?"\uE765":
         Regex.IsMatch(Name,"head|buds|pods|науш|гарнит|ear|tws|wh-|freeclip|cloud",RegexOptions.IgnoreCase)?"\uE7F6":
         Regex.IsMatch(Name,"phone|honor|iphone|galaxy s|pixel |xiaomi",RegexOptions.IgnoreCase)?"\uE8EA":
         Regex.IsMatch(Name,"controller|gamepad|xbox|dualsense",RegexOptions.IgnoreCase)?"\uE7FC":"\uE702";
-    internal string Detail=>!Connected?"Не подключено":Charge is int percent?percent+"%":"Заряд недоступен";
+    internal string Detail=>!Connected?Previous is {} old?"Отключено · было "+old+"%":"Не подключено":Link!="Bluetooth"?Link+(Charge is {} n?"  ·  "+n+"%":"  ·  заряд недоступен"):
+        Charge is int percent?percent+"%":"Заряд недоступен";
 }
 
 internal static class DockDevices
@@ -40,7 +41,7 @@ internal static class DockDevices
         .GroupBy(d=>d.Key,StringComparer.OrdinalIgnoreCase)
         .Select(group=>{
             var best=group.OrderByDescending(x=>x.Connected).ThenByDescending(x=>x.Charge!=null).First();
-            return best with{Charge=best.Connected?group.Where(x=>x.Connected).Select(x=>Percent(x.Charge)).FirstOrDefault(n=>n.HasValue):null};
+            return best with{Previous=best.Connected?null:group.Select(x=>Percent(x.Charge)).FirstOrDefault(n=>n.HasValue),Charge=best.Connected?group.Where(x=>x.Connected).Select(x=>Percent(x.Charge)).FirstOrDefault(n=>n.HasValue):null};
         }).OrderByDescending(x=>x.Connected).ThenBy(x=>x.Name,StringComparer.CurrentCultureIgnoreCase).ToArray();
 
     static async Task<DeviceInformation[]> Find(string selector,DeviceInformationKind kind,CancellationToken cancel)
@@ -85,28 +86,36 @@ internal static class DockDevices
         var ct=limit.Token;
         var classic=Find(BluetoothDevice.GetDeviceSelectorFromPairingState(true),DeviceInformationKind.AssociationEndpoint,ct);
         var low=Find(BluetoothLEDevice.GetDeviceSelectorFromPairingState(true),DeviceInformationKind.AssociationEndpoint,ct);
-        var nodes=Find("",DeviceInformationKind.Device,ct);
-        var byContainer=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
-        foreach(var node in await nodes)
-            if(Percent(Property(node,Battery)) is int p&&ContainerOf(node) is {Length:>0} key)byContainer[key]=p;
+        var active=Find(BluetoothDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected),DeviceInformationKind.AssociationEndpoint,ct);
+        var activeLe=Find(BluetoothLEDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected),DeviceInformationKind.AssociationEndpoint,ct);
+        var native=Task.Run(DeviceInventory.Classic,cancel);
+        var parts=DeviceInventory.Parts(cancel);
+        var byAddress=parts.Where(p=>p.Address!="").GroupBy(p=>p.Address).ToDictionary(g=>g.Key,g=>g.First().Group);
+        var battery=parts.Where(p=>p.Level!=null).GroupBy(p=>p.Group).ToDictionary(g=>g.Key,g=>g.First().Level);
         var found=new List<WirelessItem>();
-        foreach(var pair in new[]{(list:await classic,le:false),(list:await low,le:true)}){
+        foreach(var part in parts.Where(p=>p.Address!=""&&p.Name!=""))
+            found.Add(new(part.Group,part.Name,false,null));
+        foreach(var d in await native){
+            string key=byAddress.GetValueOrDefault(d.Key,d.Key);
+            found.Add(d with{Key=key,Charge=battery.GetValueOrDefault(key)});
+        }
+        foreach(var pair in new[]{(list:await activeLe,le:true,on:true),(list:await active,le:false,on:true),
+                                    (list:await low,le:true,on:false),(list:await classic,le:false,on:false)}){
             foreach(var info in pair.list){
                 cancel.ThrowIfCancellationRequested();
-                bool connected=Property(info,Connected) is true;
+                bool connected=pair.on||Property(info,Connected) is true;
                 string container=ContainerOf(info);
-                string deviceKey=container.Length>0?container:Property(info,Address)?.ToString()??info.Id;
-                int? percent=Percent(Property(info,Battery));
-                if(!percent.HasValue&&byContainer.TryGetValue(container,out int known))percent=known;
-                if(live&&pair.le&&connected&&percent==null&&!ct.IsCancellationRequested)
-                {
+                string address=Regex.Replace(Property(info,Address)?.ToString()??"","[^0-9A-Fa-f]","").ToUpperInvariant();
+                string key=byAddress.GetValueOrDefault(address,container.Length>0?container:address.Length>0?address:info.Id);
+                int? percent=Percent(Property(info,Battery))??battery.GetValueOrDefault(key);
+                if(live&&pair.le&&connected&&percent==null&&!ct.IsCancellationRequested&&!found.Any(x=>x.Key==key&&x.Charge!=null)){
                     using var read=CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    read.CancelAfter(1700);
+                    read.CancelAfter(1400);
                     percent=await GattCharge(info.Id,read.Token);
                 }
-                found.Add(new(deviceKey,info.Name.Trim(),connected,percent,pair.le));
+                found.Add(new(key,info.Name.Trim(),connected,percent,pair.le));
             }
         }
-        return Merge(found);
+        return Merge(found.Concat(DeviceInventory.Receivers(parts)));
     }
 }

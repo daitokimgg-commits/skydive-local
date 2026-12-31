@@ -7,7 +7,7 @@ using System.Windows.Shapes;
 using static Skydive.Paint;
 namespace Skydive;
 
-internal sealed class GlassMenu:Window
+internal sealed partial class GlassMenu:Window
 {
     readonly StackPanel items=new();
     readonly Point origin;
@@ -39,9 +39,9 @@ internal sealed class GlassMenu:Window
         rows.Children.Add(new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,CanContentScroll=false,Content=items});
         panel.Child=rows;root.Children.Add(panel);Content=root;
         Motion.Attach(this);LocationChanged+=(_,_)=>Optic.Schedule();
-        Deactivated+=(_,_)=>{if(shown&&IsVisible)Close();};
+        Deactivated+=(_,_)=>{if(shown&&IsVisible)DismissGlass();};
         PreviewKeyDown+=(_,e)=>{
-            if(e.Key==Key.Escape){Close();e.Handled=true;}
+            if(e.Key==Key.Escape){DismissGlass();e.Handled=true;}
             else if(e.Key is Key.Up or Key.Down){
                 var direction=e.Key==Key.Up?FocusNavigationDirection.Previous:FocusNavigationDirection.Next;
                 (Keyboard.FocusedElement as UIElement??this).MoveFocus(new TraversalRequest(direction));e.Handled=true;
@@ -92,9 +92,10 @@ internal sealed class GlassMenu:Window
         Left=Math.Clamp(p.X+(p.X+Width>high.X?-Width+16:-16),low.X,Math.Max(low.X,high.X-Width));
         Top=Math.Clamp(p.Y+(flip?-height+15:-15),low.Y,Math.Max(low.Y,high.Y-height));
         if(!live){ShowActivated=false;Topmost=false;}
-        Show();
+        root.Opacity=0;
+        Show();UpdateLayout();
         if(live){Activate();shown=true;}
         Motion.Reveal(root,new Point(Math.Clamp((p.X-Left)/Width,0,1),flip?.95:.05));
-        Optic.Schedule();
+        root.Opacity=1;Optic.Schedule();
     }
 }

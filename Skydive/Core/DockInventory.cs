@@ -128,7 +128,10 @@ internal static class DockInventory
                 }catch(Exception e)when(e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ArgumentException){}
             }
         }finally{foreach(var p in processes)p.Dispose();}
-        return result.Values.OrderBy(x=>x.App.Name,StringComparer.CurrentCultureIgnoreCase).ToList();
+        var open=visible.Select(n=>DockSearch.Canon(Catalog.Key(n))).ToHashSet(Names);
+        return result.Values.Where(x=>!open.Contains(DockSearch.Id(x.App)))
+            .OrderByDescending(x=>x.Window!=0).ThenBy(x=>x.Started).DistinctBy(x=>DockSearch.Id(x.App))
+            .OrderBy(x=>x.App.Name,StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     internal static bool SameProcess(ParkedApp row,Process p)=>p.Id==row.Pid&&p.Id!=Environment.ProcessId&&

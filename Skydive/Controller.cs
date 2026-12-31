@@ -85,7 +85,7 @@ internal sealed partial class Controller:IDisposable
         Agent.RevealPlayer=()=>{if(Studio.IsVisible)Collapse();Island.BringPlayer();};
         Island.OpenPanel=()=>Open("home");
         Island.CancelJob=Stop;
-        Island.Popup=ShowMenu;
+        Island.Popup=()=>ShowMenu(true);
         Island.SpeakNow=StudioVoice;
         Island.Meter=()=>voice.Level;
         Island.Moved=SavePosition;
@@ -287,10 +287,11 @@ internal sealed partial class Controller:IDisposable
         result.Row("\uE7E8","Выйти",Quit,warning:true);
         return result;
     }
-    void ShowMenu()
+    void ShowMenu(bool fromIsland=false)
     {
         if(menu?.IsVisible==true){menu.Close();return;}
-        menu=BuildMenu(Win.Mouse);menu.Display();
+        menu=BuildMenu(Win.Mouse);
+        if(!fromIsland||!menu.DisplayJoined(Island))menu.Display();
     }
     void Toggle(){if(Studio.IsVisible)Collapse();else Open("home");}
     internal void Open(string page)

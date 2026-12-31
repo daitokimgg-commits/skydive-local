@@ -67,18 +67,32 @@ internal sealed partial class SkyDock
             }
         }
         bool reading=false;long nextRead=0;
+        bool dirty=false;
+        System.Windows.Interop.HwndSource? host=null;
+        nint OnChange(nint hwnd,int message,nint w,nint lp,ref bool handled){
+            if(message==0x219){dirty=true;nextRead=Environment.TickCount64+400;}
+            return 0;
+        }
+        if(!preview){
+            root.Loaded+=(_,_)=>{
+                host=PresentationSource.FromVisual(root) as System.Windows.Interop.HwndSource;
+                host?.AddHook(OnChange);
+            };
+            root.Unloaded+=(_,_)=>{if(host!=null&&!host.IsDisposed)host.RemoveHook(OnChange);host=null;};
+        }
+        WirelessItem[]? shown=null;
         async Task Refresh(){
             if(reading||cancel.IsCancellationRequested)return;
-            retry.IsEnabled=false;reading=true;
+            retry.IsEnabled=false;reading=true;dirty=false;
             try{
                 var items=ExampleDevices??await Task.Run(()=>DockDevices.Read(cancel),cancel);
-                if(!cancel.IsCancellationRequested)Render(items);
+                if(!cancel.IsCancellationRequested&&(shown==null||!shown.SequenceEqual(items))){Render(items);shown=items;}
             }catch(OperationCanceledException){}
             catch(Exception e){
                 if(!cancel.IsCancellationRequested){summary.Text="Не удалось обновить Bluetooth";Paths.Log("dock-devices",e);}
             }finally{
                 retry.IsEnabled=true;reading=false;
-                nextRead=Environment.TickCount64+45000;
+                nextRead=Environment.TickCount64+(dirty?450:9000);
             }
         }
         retry.Click+=async (_,_)=>await Refresh();

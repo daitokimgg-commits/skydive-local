@@ -21,9 +21,9 @@ internal static partial class Motion
         move.BeginAnimation(TranslateTransform.XProperty,null);
         lens.BeginAnimation(FrameworkElement.WidthProperty,null);
         move.X=x;
-        if(!animate||CalmNow||Abs(x-from)<.5)return;
+        if(!animate||CalmNow||Abs(x-from)<.5&&Abs(width-old)<.5)return;
         // Front edge flows first. Catch up with the trailing edge without stretching the labels.
-        double stretch=Min(width*.45,Abs(x-from)*.34);
+        double stretch=Min(width*.42,Abs(x-from)*.3+Abs(width-old)*.24);
         var left=new DoubleAnimationUsingKeyFrames{FillBehavior=FillBehavior.Stop};
         var size=new DoubleAnimationUsingKeyFrames{FillBehavior=FillBehavior.Stop};
         void Frame(double t,double offset,double w){
@@ -31,8 +31,8 @@ internal static partial class Motion
             left.KeyFrames.Add(new SplineDoubleKeyFrame(offset,TimeSpan.FromMilliseconds(t),ease));
             size.KeyFrames.Add(new SplineDoubleKeyFrame(w,TimeSpan.FromMilliseconds(t),ease));
         }
-        Frame(0,from,old);Frame(132,(x+from)*.5-stretch*.5,width+stretch);
-        Frame(249,x+Sign(x-from)*1.6,width*.982);Frame(350,x,width);
+        Frame(0,from,old);Frame(114,(x+from)*.5-stretch*.5,width+stretch);
+        Frame(211,x+Sign(x-from)*1.3,width*.988);Frame(297,x,width);
         move.BeginAnimation(TranslateTransform.XProperty,left);
         lens.BeginAnimation(FrameworkElement.WidthProperty,size);
     }
@@ -78,7 +78,8 @@ internal static partial class Motion
         var original=root.Clip;
         root.Children.Add(border);
         var flow=new Flow{Progress=start};
-        TimeSpan? first=null,last=null;
+        TimeSpan? last=null;
+        double elapsed=0;
         bool stopped=false;
         void Unload(object sender,RoutedEventArgs args)=>End();
         void End(){
@@ -103,9 +104,8 @@ internal static partial class Motion
             if(stopped)return;
             var at=((RenderingEventArgs)e).RenderingTime;
             if(last==at)return;
+            elapsed+=Clamp((at-(last??at)).TotalMilliseconds,0,45);
             last=at;
-            first??=at;
-            double elapsed=Max(0,(at-first.Value).TotalMilliseconds);
             double p=start+(close?-elapsed/205:elapsed/340);
             if((close?p<=0:p>=1)||!root.IsVisible||CalmNow){
                 End();whenClosed?.Invoke();return;

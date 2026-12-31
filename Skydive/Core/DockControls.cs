@@ -141,10 +141,41 @@ internal sealed partial class SkyDock
         var scroll=Scroll(stack);scroll.Margin=new(20,19,20,16);return scroll;
     }
 
+    int soundDelta;bool nudging,flipMute;
+    async void NudgeSound(int delta)
+    {
+        if(disposed||preview)return;
+        if(delta==0)flipMute=!flipMute;else soundDelta=Clamp(soundDelta+delta,-100,100);
+        if(nudging)return;
+        nudging=true;
+        try{
+            string result="";
+            while((soundDelta!=0||flipMute)&&!disposed){
+                var change=soundDelta;var flip=flipMute;
+                soundDelta=0;flipMute=false;
+                result=await Task.Run(()=>{
+                    using var enumerator=new MMDeviceEnumerator();
+                    using var dev=enumerator.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia);
+                    var level=dev.AudioEndpointVolume;
+                    if(change!=0){
+                        level.MasterVolumeLevelScalar=Clamp(level.MasterVolumeLevelScalar+change/100f,0,1);
+                        if(change>0)level.Mute=false;
+                    }
+                    if(flip)level.Mute=!level.Mute;
+                    return level.Mute?"Без звука":"Громкость  "+Round(level.MasterVolumeLevelScalar*100)+"%";
+                });
+                await Task.Delay(45);
+            }
+            if(!disposed&&result.Length>0)sky.Island.Toast(result);
+        }catch{if(!disposed)sky.Island.Toast("Нет устройства вывода");}
+        finally{nudging=false;}
+    }
+    internal static double LevelAt(double y,double height)=>height>0?Clamp(100-y/height*100,0,100):0;
     Border Level(bool brightness,out Action<int?> update)
     {
         var root=new Grid{Margin=new(1)};
-        var fill=new Border{Background=Brushes.White,VerticalAlignment=VerticalAlignment.Bottom,Height=0};
+        var scale=new ScaleTransform(1,0);
+        var fill=new Border{Background=Brushes.White,RenderTransformOrigin=new Point(.5,1),RenderTransform=scale};
         var label=Text("—",13,true);label.HorizontalAlignment=HorizontalAlignment.Center;label.VerticalAlignment=VerticalAlignment.Top;label.Margin=new(0,13,0,0);
         var icon=Glyph(brightness?"\uE706":"\uE767",22);
         icon.VerticalAlignment=VerticalAlignment.Bottom;icon.Margin=new(0,0,0,15);
@@ -152,10 +183,12 @@ internal sealed partial class SkyDock
             SmallChange=1,LargeChange=5,Opacity=.001,Cursor=System.Windows.Input.Cursors.Hand};
         AutomationProperties.SetName(slider,brightness?"Яркость":"Громкость");
         root.Children.Add(fill);root.Children.Add(label);root.Children.Add(icon);root.Children.Add(slider);
-        bool read=false;int? current=null;
-        void PaintValue(int? n){
-            current=n;label.Text=n.HasValue?n+"%":"—";
-            fill.Height=(n??0)*root.ActualHeight/100;
+        bool read=false;double? current=null;
+        void PaintValue(double? n){
+            current=n;
+            string text=n.HasValue?Round(n.Value)+"%":"—";
+            if(label.Text!=text)label.Text=text;
+            scale.ScaleY=(n??0)/100;
             if(n>=85)label.Foreground=Ink("202024");else label.SetResourceReference(TextBlock.ForegroundProperty,"GlassInk");
             if(n>=16)icon.Foreground=Ink("202024");else icon.SetResourceReference(TextBlock.ForegroundProperty,"GlassInk");
         }
@@ -163,22 +196,53 @@ internal sealed partial class SkyDock
             root.Clip=new RectangleGeometry(new Rect(0,0,root.ActualWidth,root.ActualHeight),18,18);
             PaintValue(current);
         };
-        var wait=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(brightness?210:55)};
-        wait.Tick+=async (_,_)=>{
+        // Keep rendering tied to the pointer, not to the audio endpoint or DDC response.
+        bool pending=false,writing=false,drag=false;
+        long localUntil=0;
+        var wait=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(brightness?110:32)};
+        async void Flush(){
             wait.Stop();
-            if(preview||!root.IsVisible)return;
+            if(preview||!pending||writing)return;
+            int n=(int)Round(slider.Value);
+            pending=false;writing=true;
             try{
-                int n=(int)Round(slider.Value);
                 if(brightness)await Device.Brightness(new("brightness",n),Win.Mouse,default);
-                else Device.Sound(new("volume",n));
-            }catch{sky.Island.Toast("Не удалось изменить уровень");}
-        };
+                else await Task.Run(()=>Device.Sound(new("volume",n)));
+            }catch{
+                if(!disposed&&root.IsVisible&&!pending)sky.Island.Toast("Не удалось изменить уровень");
+            }finally{
+                writing=false;localUntil=Environment.TickCount64+400;
+                if(pending&&!disposed)wait.Start();
+            }
+        }
+        wait.Tick+=(_,_)=>Flush();
         slider.ValueChanged+=(_,_)=>{
-            PaintValue((int)Round(slider.Value));
-            if(!read&&!preview){wait.Stop();wait.Start();}
+            PaintValue(slider.Value);
+            if(read||preview)return;
+            pending=true;
+            if(!writing&&!wait.IsEnabled)wait.Start();
         };
+        void PointAt(double y)=>slider.Value=LevelAt(y,slider.ActualHeight);
+        slider.PreviewMouseLeftButtonDown+=(_,e)=>{
+            e.Handled=true;slider.Focus();drag=slider.CaptureMouse();
+            PointAt(e.GetPosition(slider).Y);
+        };
+        slider.PreviewMouseMove+=(_,e)=>{
+            if(!drag||!slider.IsMouseCaptured)return;
+            e.Handled=true;PointAt(e.GetPosition(slider).Y);
+        };
+        slider.PreviewMouseLeftButtonUp+=(_,e)=>{
+            if(!drag)return;
+            e.Handled=true;PointAt(e.GetPosition(slider).Y);
+            slider.ReleaseMouseCapture();drag=false;Flush();
+        };
+        slider.LostMouseCapture+=(_,_)=>{drag=false;Flush();};
+        slider.PreviewMouseWheel+=(_,e)=>{
+            e.Handled=true;slider.Value=Clamp(slider.Value+Sign(e.Delta)*2,0,100);
+        };
+        slider.Unloaded+=(_,_)=>{wait.Stop();if(!disposed)Flush();};
         update=n=>{
-            if(wait.IsEnabled||slider.IsMouseCaptureWithin)return;
+            if(pending||writing||drag||slider.IsMouseCaptureWithin||Environment.TickCount64<localUntil)return;
             read=true;slider.Value=n??0;read=false;PaintValue(n);
         };
         return Tile(root,20);

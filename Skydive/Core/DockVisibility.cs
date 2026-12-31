@@ -32,9 +32,11 @@ internal sealed class DockVisibility
         if(System.Windows.Forms.Screen.PrimaryScreen is not {} screen)return false;
         var b=screen.Bounds;
         if(game)return GameEdge(at,b);
-        return at.Y>=b.Bottom-4&&at.Y<b.Bottom&&Math.Abs(at.X-(b.Left+b.Width*.5))<=b.Width*.30;
+        return DesktopEdge(at,b);
     }
 
+    internal static bool DesktopEdge(Point at,System.Drawing.Rectangle b)=>
+        at.X>=b.Left&&at.X<b.Right&&at.Y>=b.Bottom-5&&at.Y<b.Bottom;
     internal static bool GameEdge(Point at,System.Drawing.Rectangle b)=>
         at.X>=b.Left&&at.X<b.Right&&at.Y>=b.Bottom-2&&at.Y<b.Bottom;
 

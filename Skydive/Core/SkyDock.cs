@@ -35,7 +35,6 @@ internal sealed partial class SkyDock : Window,IDisposable
     internal List<AppEntry> Pins=[];
     internal List<Target> Running=[];
     internal List<ParkedApp> Parked=[];
-    long nextBackground;
     readonly List<string> displayOrder=[];
     string signature="";
     static readonly CultureInfo Russian=CultureInfo.GetCultureInfo("ru-RU");
@@ -68,6 +67,8 @@ internal sealed partial class SkyDock : Window,IDisposable
 
     readonly DockVisibility visibility=new();
     bool unavailable,foregroundGame;
+    int retries;
+    long retryAt,healthySince;
     nint foreground;
     long nextGameCheck;
     internal void Sync()
@@ -75,7 +76,7 @@ internal sealed partial class SkyDock : Window,IDisposable
         if(disposed||preview)return;
         lens.ActiveGlass=prefs.Glass;
         Magnify(-1000,true);
-        unavailable=false;
+        unavailable=false;retryAt=0;retries=0;
         if(!prefs.DockReplacesBar||Paths.Trial||prefs.SessionPaused){
             lease?.Dispose();lease=null;
         }
@@ -119,8 +120,13 @@ internal sealed partial class SkyDock : Window,IDisposable
     }
     void Recover()
     {
-        lease?.Dispose();lease=null;unavailable=true;
+        lease?.Dispose();lease=null;healthySince=0;
         Dismiss();
+        if(!disposed&&prefs.DockReplacesBar&&retries<3){
+            retryAt=Environment.TickCount64+(700L<<retries++);
+            return;
+        }
+        unavailable=true;
         sky.Studio.DockHint.Text="Не удалось безопасно заменить панель. Windows восстановлена. Выключи и включи док, чтобы повторить.";
         sky.Island.Toast("Панель Windows восстановлена");
     }
@@ -179,16 +185,18 @@ internal sealed partial class SkyDock : Window,IDisposable
     {
         if(disposed||prefs.SessionPaused||unavailable)return;
         if(prefs.DockReplacesBar&&!Paths.Trial){
-            if(lease==null){ReplaceBar();return;}
+            if(lease==null){if(Environment.TickCount64>=retryAt)ReplaceBar();return;}
             if(waitingBar)return;
             if(!lease.Live){Recover();return;}
             lease.Pulse();
+            if(healthySince==0)healthySince=Environment.TickCount64;
+            if(Environment.TickCount64-healthySince>=20000)retries=0;
         }
         long now=Environment.TickCount64;
         bool game=Gaming(now);
         bool edge=(game||prefs.DockAutoHide)&&DockVisibility.AtEdge(Win.Mouse,game);
         bool show=visibility.Visible(now,prefs.DockAutoHide,game,edge,IsVisible&&!hiding&&IsMouseOver,popup!=null);
-        var interval=TimeSpan.FromMilliseconds(game?85:!show?120:220);
+        var interval=TimeSpan.FromMilliseconds(game?85:!show?72:220);
         if(pulse.Interval!=interval)pulse.Interval=interval;
         if(!show){
             if(IsVisible||popup!=null)Dismiss(!game);
@@ -207,10 +215,11 @@ internal sealed partial class SkyDock : Window,IDisposable
         clock.Text=now.ToString("HH:mm");
         day.Text=now.ToString("ddd, d MMM",Russian).TrimEnd('.');
     }
+    Rect DockArea=>lease?.Live==true?new Rect(0,0,SystemParameters.PrimaryScreenWidth,SystemParameters.PrimaryScreenHeight):SystemParameters.WorkArea;
     void PositionDock()
     {
         if(preview||disposed)return;
-        Rect area=SystemParameters.WorkArea;
+        Rect area=DockArea;
         if(area.IsEmpty||area.Width<1)return;
         if(Math.Abs(areaWidth-area.Width)>.5){areaWidth=area.Width;Rebuild(areaWidth);}
         double left=Math.Round(area.Left+(area.Width-Width)/2),top=Math.Round(area.Bottom-Height);
@@ -228,13 +237,13 @@ internal sealed partial class SkyDock : Window,IDisposable
                 !Regex.IsMatch(a.Name,@"^(?:uninstall|удал(?:ить|ение)|deinstall|skydive local|sky link)(?:\s|$)",RegexOptions.IgnoreCase))
             .DistinctBy(a=>a.Key).OrderBy(a=>a.Name,StringComparer.CurrentCultureIgnoreCase).ToArray();
         Pins=ResolvePins(All,prefs.DockPins);
-        nextBackground=nextScan=0;
+        nextScan=0;
         if(areaWidth>0)Rebuild(areaWidth);
     }
     internal static List<AppEntry> ResolvePins(AppEntry[] apps,string[]? saved)
     {
         var list=new List<AppEntry>();
-        void AddPin(AppEntry? app){if(app!=null&&!list.Any(a=>a.Key==app.Key))list.Add(app);}
+        void AddPin(AppEntry? app){if(app!=null&&!list.Any(a=>DockSearch.Id(a)==DockSearch.Id(app)))list.Add(app);}
         if(saved!=null){
             foreach(var key in saved.Take(30))AddPin(apps.FirstOrDefault(a=>a.Key==key));
             return list;
@@ -260,27 +269,19 @@ internal sealed partial class SkyDock : Window,IDisposable
         try{
             var catalog=All;
             var token=lifetime.Token;
-            var prior=signature;
-            long now=Environment.TickCount64;
-            bool needBackground=catalog.Length>0&&now>=nextBackground;
-            var data=await Task.Run(()=>{
-                var windows=DockInventory.Windows();
-                var check=needBackground||catalog.Length>0&&!prior.StartsWith(DockInventory.LayoutKey(windows)+"|",StringComparison.Ordinal);
-                return (windows,parked:check?DockInventory.BackgroundApps(catalog,windows,token):null);
-            },token);
+            var windows=await Task.Run(DockInventory.Windows,token);
             if(disposed||popup!=null||catalog!=All)return;
-            if(data.parked!=null){Parked=data.parked;nextBackground=now+30000;}
-            AcceptWindows(data.windows);
+            AcceptWindows(windows);
         }catch(OperationCanceledException){}
         catch(Exception e){Paths.Log("dock-windows",e);}
         finally{busyScan=false;}
     }
     void AcceptWindows(List<Target> windows)
     {
-        string current=DockInventory.LayoutKey(windows)+"|"+string.Join(",",Parked.Select(t=>t.Pid));
+        string current=DockInventory.LayoutKey(windows);
         // Bringing a window to the front changes EnumWindows order. Keep the
         // physical icons where they were even as other apps appear and close.
-        var live=windows.Select(w=>Catalog.Key(w.Exe)).Concat(Parked.Select(t=>t.App.Key))
+        var live=windows.Select(w=>Catalog.Key(w.Exe))
             .Distinct(StringComparer.Ordinal).ToArray();
         displayOrder.RemoveAll(key=>!live.Contains(key));
         foreach(var key in live)if(!displayOrder.Contains(key))displayOrder.Add(key);
@@ -292,7 +293,7 @@ internal sealed partial class SkyDock : Window,IDisposable
     void Release()
     {
         if(disposed)return;
-        disposed=true;lifetime.Cancel();lifetime.Dispose();pulse.Stop();StopZoom();CloseMenu(false);
+        disposed=true;lift?.Close();lifetime.Cancel();lifetime.Dispose();pulse.Stop();StopZoom();CloseMenu(false);
         lease?.Dispose();lease=null;
     }
     public void Dispose()

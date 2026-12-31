@@ -46,6 +46,13 @@ public sealed class LiquidGlass : Grid
     internal FrameworkElement? InkTarget {get;set;}
     internal bool Light {get;private set;}
     internal bool SlowWhenIdle {get;set;}
+    Geometry? outline;
+    internal void Contour(Geometry? shape)
+    {
+        outline=shape;
+        if(shape==null)FitClip();else clip.Clip=shape;
+        InvalidateVisual();finish.InvalidateVisual();
+    }
     private bool paletteReady;
     internal void MatchInk(int[] pixels)
     {
@@ -97,6 +104,7 @@ public sealed class LiquidGlass : Grid
     }
     void FitClip()
     {
+        if(outline!=null){clip.Clip=outline;return;}
         if(ActualWidth<=2||ActualHeight<=2)return;
         double round=Min(radius,Min(ActualWidth,ActualHeight)*.5);
         clip.Clip=new RectangleGeometry(new Rect(.8,.8,ActualWidth-1.6,ActualHeight-1.6),round,round);
@@ -210,6 +218,10 @@ public sealed class LiquidGlass : Grid
         if(w<10||h<10)return;
         double r=Min(radius,Min(w,h)*.5);
         var rect=new Rect(.8,.8,w-1.6,h-1.6);
+        if(outline!=null){
+            if(!enabled||texture==null)dc.DrawGeometry(Ink(enabled?"79111317":"F0212226"),null,outline);
+            return;
+        }
         for(int i=6;i>0;i--)
         {
             double d=i*1.3;
@@ -229,6 +241,14 @@ public sealed class LiquidGlass : Grid
         double r=Min(radius,Min(w,h)*.5);
         var rect=new Rect(.8,.8,w-1.6,h-1.6);
         double clear=Clamp(Clarity,0,1);
+        if(outline!=null){
+            dc.PushOpacity((Light?.15:.1)+(1-clear)*.32);
+            dc.DrawGeometry(Light?Brushes.White:Ink("08090C"),null,outline);
+            dc.Pop();
+            dc.DrawGeometry(Mix(102,(0,"12FFFFFF"),(.4,"01FFFFFF"),(1,"10FFFFFF")),new Pen(Ink("24FFFFFF"),4.1),outline);
+            dc.DrawGeometry(Glow(sheen*.78+.11,-.26,.62,(0,"21FFFFFF"),(1,"00FFFFFF")),new Pen(Crystal.Rim(),1.7),outline);
+            return;
+        }
         // Transparent, colour-neutral centre. Only the backing supplies hue.
         if(texture!=null){
             dc.PushOpacity(Light?.18+(1-clear)*.38:(InkTarget==null?.25:.09)+(1-clear)*.32);

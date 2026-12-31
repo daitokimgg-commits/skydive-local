@@ -127,6 +127,7 @@ public partial class Studio:Window
         ReplaceBar.IsChecked=prefs.DockReplacesBar&&!Paths.Trial;
         DockHide.IsEnabled=DockZoom.IsEnabled=prefs.DockEnabled;ReplaceBar.IsEnabled=prefs.DockEnabled&&!Paths.Trial;
         if(Paths.Trial)DockHint.Text="В пробной версии панель Windows остаётся на месте.";
+        BindTabDrag();
         TabRow.SizeChanged+=(_,_)=>PlaceLens(false);
         Preload.IsChecked=prefs.Warm;Compact.IsChecked=prefs.Compact;
         if(Paths.Trial){Title="Skydive 3.5 · отдельный профиль";Startup.IsChecked=false;Startup.IsEnabled=false;Startup.Content="Пробная версия · без автозапуска";}
@@ -259,7 +260,7 @@ public partial class Studio:Window
 
     void PlaceLens(bool animate)
     {
-        int index=Array.IndexOf(new[]{"home","apps","library","voice","personal"},Page);
+        int index=Array.IndexOf(TabPages,Page);
         TabLens.Visibility=index<0?Visibility.Collapsed:Visibility.Visible;
         if(index>=0&&TabRow.ActualWidth>0)Motion.MoveLens(TabLens,index,TabRow.ActualWidth/5,animate);
     }
@@ -319,7 +320,7 @@ public partial class Studio:Window
         if(Page!="apps")return;
         int rev=++searchRevision;
         SearchHint.Visibility=string.IsNullOrEmpty(Search.Text)?Visibility.Visible:Visibility.Collapsed;
-        var rows=agent.Apps.Search(Search.Text,2000);
+        var rows=DockSearch.Find(agent.Apps.Entries,Search.Text,2000).ToList();
         AppList.Children.Clear();Count.Text=$"Найдено {rows.Count}   ·   Доступно {rows.Count(a=>a.CanRun)}";
         var iconsToFetch=new List<(AppEntry,Image)>();
         foreach(var a in rows.Take(limit))

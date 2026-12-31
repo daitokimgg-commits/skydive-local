@@ -31,7 +31,7 @@ internal static partial class Diagnostics
         Require(devices.Single(x=>x.Key=="kbd").Charge==null&&devices.Single(x=>x.Key=="empty").Charge==null,"no stale or out-of-range charge");
         Require(DockDevices.Percent((byte)30)==30&&DockDevices.Percent(101)==null&&DockDevices.Percent(-1)==null&&DockDevices.Percent(null)==null,"battery input");
         var live=await Task.Run(()=>DockDevices.Read(default,false)).WaitAsync(TimeSpan.FromSeconds(12));
-        Note("Bluetooth paired="+live.Length+" connected="+live.Count(x=>x.Connected)+" charge="+live.Count(x=>x.Charge!=null));
+        Note("BT summary radios="+live.Count(x=>x.Link=="Bluetooth")+" connected="+live.Count(x=>x.Connected&&x.Link=="Bluetooth")+" charge="+live.Count(x=>x.Charge!=null)+" lastKnown="+live.Count(x=>x.Previous!=null)+" receivers="+live.Count(x=>x.Link=="Приёмник USB")+" keyboards="+live.Count(x=>x.Icon=="\uE765"));
         Require(live.All(x=>x.Charge is null or >=0 and <=100),"read Windows Bluetooth inventory");
         var start=Motion.Drop(800,490,new(.05,1),30,0);
         var half=Motion.Drop(800,490,new(.05,1),30,.4);

@@ -113,7 +113,7 @@
                         <GradientStop Color="#66FFFFFF" Offset="0"/><GradientStop Color="#29FFFFFF" Offset=".45"/><GradientStop Color="#43FFFFFF" Offset="1"/>
                     </LinearGradientBrush></Border.Background>
                 </Border>
-                <UniformGrid x:Name="TabRow" Rows="1">
+                <UniformGrid x:Name="TabRow" Rows="1" Background="Transparent" Cursor="Hand">
                     <Button x:Name="Talk" Content="Диалог" Style="{StaticResource tab}"/>
                     <Button x:Name="Programs" Content="Программы" FontSize="11.7" Padding="1,7" Style="{StaticResource tab}"/>
             <Button x:Name="LibraryTab" Content="Моё кино" FontSize="12" Padding="2,7" Style="{StaticResource tab}"/>
@@ -245,7 +245,7 @@
                             <CheckBox x:Name="ReplaceBar" Content="Заменять панель задач и меню Win"/>
                             <CheckBox x:Name="DockHide" Content="Скрывать док, когда он не нужен"/>
                             <CheckBox x:Name="DockZoom" Content="Увеличивать значки под курсором"/>
-                            <TextBlock x:Name="DockHint" Style="{StaticResource small}" Margin="1,6,0,3" Text="Win или Ctrl + Alt + D открывает Sky. В игре задержи курсор у нижнего края на четверть секунды. На рабочем столе подведи его к середине нижнего края. При выходе из Sky вернётся панель Windows."/>
+                            <TextBlock x:Name="DockHint" Style="{StaticResource small}" Margin="1,6,0,3" Text="Win или Ctrl + Alt + D открывает Sky. В игре задержи курсор у нижнего края на четверть секунды. На рабочем столе подведи его к нижнему краю в любом месте. При выходе из Sky вернётся панель Windows."/>
                         </StackPanel></Border>
                         <Border Style="{StaticResource card}"><StackPanel>
                             <TextBlock Style="{StaticResource title}" Text="Остров и Скай"/>

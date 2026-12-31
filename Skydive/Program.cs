@@ -5,6 +5,7 @@ internal static class Program
     public static int Main(string[] args)
     {
         if(args.Any(x=>x.StartsWith("chrome-extension:",StringComparison.OrdinalIgnoreCase)))return LinkHost.Run(args);
+        if(args.Length>0&&args[0]=="--close-one-window")return CloseWindow.Approved(args);
         if(args.Length==3&&args[0]=="--dock-parent")
             return File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"))?2:TaskbarLease.Watch(args[1],args[2]);
         if(args.Length==1&&args[0]=="--test-fields")return Diagnostics.TestFields();
@@ -22,8 +23,8 @@ internal static class Program
         }
         Environment.CurrentDirectory=AppContext.BaseDirectory;
         Paths.Trial=args.Contains("--trial")||File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"));
-        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.8");
-        string suffix=Paths.Trial?".Trial.358":".v2";
+        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.9");
+        string suffix=Paths.Trial?".Trial.359":".v2";
         Directory.CreateDirectory(Paths.Home);
         if(args.Length==1&&args[0] is "--enable-sky-link" or "--disable-sky-link" or "--check-sky-link"){
             try{

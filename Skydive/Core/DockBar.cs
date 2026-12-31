@@ -19,11 +19,11 @@ internal sealed partial class SkyDock
         foreach(var t in new[]{clock,day})if(t.Parent is Panel old)old.Children.Remove(t);
         const int pitch=45;
         bool narrow=width<640;
-        void Add(string id,string label,UIElement mark,Action action,bool running=false,Action? more=null,bool parked=false){
+        void Add(string id,string label,UIElement mark,Action action,bool running=false,Action? more=null){
             var grid=new Grid();
             grid.Children.Add(mark);
-            if(running||parked)grid.Children.Add(new Ellipse{Width=parked?5:4,Height=parked?5:4,VerticalAlignment=VerticalAlignment.Bottom,
-                Margin=new(0,0,0,-1),Fill=Ink(parked?"20000000":"FFF7F9FF"),Stroke=Ink(parked?"ECFFFFFF":"65000000"),StrokeThickness=parked?1.1:.6});
+            if(running)grid.Children.Add(new Ellipse{Width=4,Height=4,VerticalAlignment=VerticalAlignment.Bottom,
+                Margin=new(0,0,0,-1),Fill=Ink("FFF7F9FF"),Stroke=Ink("65000000"),StrokeThickness=.6});
             var tile=Key(label,grid,action,pitch,46);
             tile.RenderTransformOrigin=new Point(.5,.91);
             tile.RenderTransform=new TransformGroup{Children={new ScaleTransform(),new TranslateTransform()}};
@@ -41,37 +41,36 @@ internal sealed partial class SkyDock
         if(!narrow)Add("search","Поиск приложений",Glyph("\uE721",19),()=>Toggle("search"));
         Add("view","Окна и фоновые приложения",Glyph("\uE7C4",19),()=>Toggle("windows"),false,ToggleDesktop);
         anchors["view"].ToolTip="Окна и фон  /  правая кнопка — свернуть или вернуть окна";
-        int extra=(narrow?3:4)*pitch+24+16+15+45+68+30;
+        int extra=(narrow?3:4)*pitch+24+16+15+45+68+30+32;
         int available=Math.Max(0,Math.Min(11,(int)(width-extra-16)/pitch));
-        var included=new HashSet<nint>();
         void App(AppEntry item,List<Target> windows){
             string id="app/"+item.Key;
-            foreach(var t in windows)included.Add(t.Hwnd);
-            bool parked=windows.Count==0&&Parked.Any(t=>t.App.Key==item.Key);
-            Add(id,parked?item.Name+" · в фоне":item.Name,Icon(item,39),()=>{
+            Add(id,item.Name,Icon(item,39),()=>{
                 var current=Running.Where(t=>windows.Any(w=>w.Pid==t.Pid&&w.Hwnd==t.Hwnd)&&t.Alive).ToList();
                 if(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)&&item.Launch.Length!=0){Launch(item,true);return;}
                 if(current.Count>1){AppActions(item,current,id);return;}
-                if(current.Count==1){SelectWindow(current[0],true);return;}
+                if(current.Count==1){
+                    if(Win.IsIconic(current[0].Hwnd)||current[0].Hwnd!=Win.GetForegroundWindow())Lift(item);
+                    SelectWindow(current[0],true);return;
+                }
                 Launch(item);
-            },windows.Count>0,()=>AppActions(item,Running.Where(t=>DockInventory.Matches(item,t)).ToList(),id),parked);
+            },windows.Count>0,()=>AppActions(item,Running.Where(t=>windows.Any(w=>w.Pid==t.Pid&&w.Hwnd==t.Hwnd)||DockInventory.Matches(item,t)).ToList(),id));
         }
-        var groups=Running.GroupBy(w=>w.Exe,StringComparer.OrdinalIgnoreCase).ToList();
-        var loose=groups.Where(g=>!Pins.Any(a=>DockInventory.Matches(a,g.First()))).ToArray();
-        var extras=loose.Select(g=>(order:displayOrder.IndexOf(Catalog.Key(g.Key)),app:ForWindow(g.First()),windows:g.ToList()))
-            .Concat(Parked.Select(t=>t.App).Where(app=>!Pins.Any(pin=>pin.Key==app.Key))
-                .Select(app=>(order:displayOrder.IndexOf(app.Key),app,windows:new List<Target>())))
-            .DistinctBy(x=>x.app.Key).OrderBy(x=>x.order).ToArray();
-        bool overflow=Pins.Count+extras.Length>available;
+        var entries=GroupApps(Pins,Running.OrderBy(w=>displayOrder.IndexOf(Catalog.Key(w.Exe))),ForWindow);
+        bool overflow=entries.Count>available;
         int capacity=Math.Max(0,available-(overflow?1:0));
-        foreach(var app in Pins.Take(capacity))App(app,Running.Where(w=>DockInventory.Matches(app,w)).ToList());
-        foreach(var extraApp in extras.Take(Math.Max(0,capacity-Pins.Count))){
-            var list=extraApp.windows.Where(w=>!included.Contains(w.Hwnd)).ToList();
-            if(list.Count>0||extraApp.windows.Count==0)App(extraApp.app,list);
-        }
+        foreach(var entry in entries.Take(capacity))App(entry.App,entry.Windows);
         if(overflow||narrow&&available>0)Add("windows","Все окна и закреплённые",Glyph("\uE712",20),()=>Toggle("windows"));
         strip.Children.Add(Rule(true));
+        var background=Key("Фоновые приложения",Glyph("\uE70E",15),()=>Toggle("background"),32,42);
+        strip.Children.Add(background);anchors["background"]=background;
         Add("controls","Центр управления",Glyph("\uE9E9",20),()=>Toggle("controls"),false,()=>Toggle("mixer"));
+        var soundButton=anchors["controls"];
+        soundButton.ToolTip="Управление · правая кнопка — микшер · колесо — громкость · средняя — без звука";
+        soundButton.PreviewMouseWheel+=(_,e)=>{e.Handled=true;NudgeSound(Math.Sign(e.Delta)*2);};
+        soundButton.PreviewMouseDown+=(_,e)=>{
+            if(e.ChangedButton==MouseButton.Middle){e.Handled=true;NudgeSound(0);}
+        };
         clock.TextAlignment=day.TextAlignment=TextAlignment.Center;
         var date=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Children={clock,day}};
         var time=Key("Календарь",date,()=>Toggle("calendar"),68,45);
@@ -85,6 +84,29 @@ internal sealed partial class SkyDock
         Width=Math.Min(width,full);
         if(full>width)Bar.LayoutTransform=new ScaleTransform(width/full,width/full);else Bar.LayoutTransform=Transform.Identity;
         hoverX=double.NaN;
+        if(!preview&&IsVisible&&popup==null)PositionDock();
+    }
+    internal sealed record DockGroup(AppEntry App,List<Target> Windows);
+    internal static List<DockGroup> GroupApps(IEnumerable<AppEntry> pins,IEnumerable<Target> running,Func<Target,AppEntry> resolve)
+    {
+        var groups=pins.DistinctBy(DockSearch.Id).Select(x=>new DockGroup(x,[])).ToList();
+        var byId=groups.ToDictionary(x=>DockSearch.Id(x.App));
+        foreach(var windows in running.DistinctBy(w=>(w.Hwnd,w.Pid)).GroupBy(w=>DockSearch.Canon(Catalog.Key(w.Exe)))){
+            var first=windows.First();
+            if(!byId.TryGetValue(windows.Key,out var group)){
+                group=groups.FirstOrDefault(x=>DockInventory.Matches(x.App,first));
+                if(group==null){
+                    var app=resolve(first);
+                    string key=DockSearch.Id(app);
+                    if(!byId.TryGetValue(key,out group)){
+                        group=new(app,[]);groups.Add(group);byId[key]=group;
+                    }
+                }
+                byId[windows.Key]=group;
+            }
+            group.Windows.AddRange(windows);
+        }
+        return groups;
     }
     internal AppEntry ForWindow(Target target)
     {

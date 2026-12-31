@@ -23,12 +23,12 @@ internal sealed partial class SkyDock
         if(preview||disposed||prefs.SessionPaused||!IsVisible)return;
         ++activation;
         if(active==id){CloseMenu();return;}
-        CloseMenu(false);
-        var area=SystemParameters.WorkArea;
+        CloseMenu();
+        var area=DockArea;
         double maxW=Math.Max(260,area.Width-32),maxH=Math.Max(240,area.Height-118);
-        double width=id switch{"controls" or "mixer"=>374,"calendar"=>358,"windows"=>456,"notices"=>375,"devices"=>349,
+        double width=id switch{"controls" or "mixer"=>374,"calendar"=>358,"windows" or "background"=>456,"notices"=>375,"devices"=>349,
             _=>maxW>=812?Math.Min(maxW,864):Math.Min(maxW,542)};
-        double height=id switch{"controls"=>546,"mixer"=>437,"calendar"=>456,"windows"=>500,"notices"=>404,"devices"=>414,_=>526};
+        double height=id switch{"controls"=>546,"mixer"=>437,"calendar"=>456,"windows"=>500,"background"=>Math.Clamp(170+Parked.Count*46,315,500),"notices"=>404,"devices"=>414,_=>526};
         width=Math.Min(maxW,width);height=Math.Min(maxH,height);
         showing=new();
         Grid body=id switch{
@@ -36,7 +36,7 @@ internal sealed partial class SkyDock
                 Header("Звук приложений",Tool("К управлению","\uE72B",()=>Toggle("controls"),34)),Scroll(new MixerPane(prefs))}},out _),
             "controls"=>Surface(prefs.Glass,31,Controls(),out _),
             "calendar"=>Surface(prefs.Glass,31,Calendar(DateTime.Now),out _),
-            "windows"=>Surface(prefs.Glass,31,WindowList(showing.Token),out _),
+            "windows" or "background"=>Surface(prefs.Glass,31,WindowList(showing.Token,id=="background"),out _),
             "notices"=>Surface(prefs.Glass,31,Notices(),out _),
             "devices"=>Surface(prefs.Glass,31,Devices(showing.Token),out _),
             _=>Launcher(width,height,showing.Token)
@@ -46,7 +46,7 @@ internal sealed partial class SkyDock
 
     void ShowPage(string id,Grid panel,double w,double h,string anchor)
     {
-        var area=SystemParameters.WorkArea;
+        var area=DockArea;
         var at=anchors.GetValueOrDefault(anchor)??anchors["apps"];
         double x=Left+at.TranslatePoint(new Point(at.ActualWidth*.5,0),this).X;
         double left=Math.Clamp(x-w*.5,area.Left+12,Math.Max(area.Left+12,area.Right-w-12));
@@ -54,7 +54,7 @@ internal sealed partial class SkyDock
         active=id;bubble=panel;
         panel.Margin=new(12);
         var page=popup=new Window{
-            Title="Sky · "+(id switch{"calendar"=>"Календарь","controls"=>"Центр управления","mixer"=>"Звук приложений","devices"=>"Устройства","windows"=>"Окна","notices"=>"Уведомления",_=>"Приложения"}),
+            Title="Sky · "+(id switch{"calendar"=>"Календарь","controls"=>"Центр управления","mixer"=>"Звук приложений","devices"=>"Устройства","windows"=>"Окна","background"=>"В фоне","notices"=>"Уведомления",_=>"Приложения"}),
             WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,Background=Brushes.Transparent,
             ShowInTaskbar=false,Topmost=true,ShowActivated=true,WindowStartupLocation=WindowStartupLocation.Manual,
             Left=left-12,Top=area.Bottom-76-h-12,Width=w+24,Height=h+24,Content=panel,FontFamily=Face
@@ -62,6 +62,18 @@ internal sealed partial class SkyDock
         Magnify(-1000);
         page.SourceInitialized+=(_,_)=>TaskbarLease.Tool(page);
         page.PreviewKeyDown+=(_,e)=>{
+            if(e.Key==System.Windows.Input.Key.Tab&&Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){
+                e.Handled=true;
+                string[] sections=["apps","windows","background","controls","calendar"];
+                int idx=Math.Max(0,Array.IndexOf(sections,id));
+                int step=Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)?-1:1;
+                Toggle(sections[(idx+step+sections.Length)%sections.Length]);return;
+            }
+            if(e.Key==System.Windows.Input.Key.F&&Keyboard.Modifiers==ModifierKeys.Control){
+                e.Handled=true;
+                if(queryBox!=null){queryBox.Focus();queryBox.SelectAll();}else Toggle("search");
+                return;
+            }
             if(e.Key==System.Windows.Input.Key.Escape){
                 if(queryBox is { Text.Length: > 0 })queryBox.Clear();else CloseMenu();
                 e.Handled=true;
@@ -99,6 +111,7 @@ internal sealed partial class SkyDock
         if(animate&&body!=null&&page.IsVisible&&!disposed){
             retiring=page;
             page.IsHitTestVisible=false;
+            TaskbarLease.Tool(page,true,true);
             Motion.Bloom(body,source,()=>page.Close());
         }else{if(body!=null)Motion.StopBloom(body);page.Close();}
     }
@@ -132,13 +145,22 @@ internal sealed partial class SkyDock
             var status=Text("В фоне",12,false,true);status.TextWrapping=TextWrapping.Wrap;
             list.Children.Add(status);
             list.Children.Add(ParkedRow(entry,()=>{
-                nextBackground=nextScan=0;CloseMenu(false);
+                nextScan=0;Parked.Clear();CloseMenu(false);
             },status,showing.Token));
         }
         if(windows.Count>0)list.Children.Add(Rule());
         if(app.CanRun&&app.Launch.Length>0){
             if(!parked)list.Children.Add(MenuRow(windows.Count==0?"Открыть":"Открыть ещё","\uE8A7",()=>Launch(app,windows.Count!=0)));
-            int index=Pins.FindIndex(a=>a.Key==app.Key);
+            if(Path.IsPathFullyQualified(app.Exe)&&!app.Exe.StartsWith(@"\\")&&File.Exists(app.Exe)){
+                list.Children.Add(MenuRow("Показать в папке","\uE8B7",()=>{
+                    CloseMenu();
+                    try{
+                        using var folder=Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe")){
+                            UseShellExecute=false,ArgumentList={"/select,",app.Exe}});
+                    }catch{sky.Island.Toast("Не удалось открыть папку");}
+                }));
+            }
+            int index=Pins.FindIndex(a=>DockSearch.Id(a)==DockSearch.Id(app));
             list.Children.Add(MenuRow(index<0?"Закрепить в доке":"Убрать из дока",index<0?"\uE718":"\uE77A",()=>{
                 if(index<0)Pins.Add(app);else Pins.RemoveAt(index);CloseMenu(false);SavePins();
             }));

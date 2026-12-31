@@ -15,12 +15,7 @@ internal sealed partial class SkyDock
     internal WirelessItem[]? ExampleDevices;
     internal static AppEntry[] Filter(AppEntry[] source,string query)
     {
-        string key=Catalog.Key(query),alias=Catalog.Alias(query);
-        if(key.Length==0)return source;
-        return source.Where(a=>a.Key.Contains(key)||a.ProcessKey.Contains(key)||
-                alias.Length!=0&&(a.Key==alias||a.ProcessKey==alias))
-            .OrderBy(a=>a.Key==key?0:a.Key.StartsWith(key)?1:a.ProcessKey==key?2:3)
-            .ThenBy(a=>a.Name.Length).ToArray();
+        return DockSearch.Find(source,query);
     }
     void AskSky(string text)
     {
@@ -89,7 +84,7 @@ internal sealed partial class SkyDock
                 var label=Text(app.Name,11.8);label.TextAlignment=TextAlignment.Center;
                 label.Margin=new(2,5,2,0);
                 tile.Children.Add(mark);tile.Children.Add(label);
-                var btn=Key(app.Name,tile,()=>Launch(app),double.NaN,83);
+                var btn=Key(app.Name,tile,()=>Launch(app,mark:mark),double.NaN,83);
                 btn.HorizontalContentAlignment=HorizontalAlignment.Stretch;
                 btn.Margin=new(1,1,1,1);
                 btn.PreviewMouseRightButtonUp+=(_,e)=>{

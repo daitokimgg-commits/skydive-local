@@ -77,7 +77,8 @@ public partial class Island:Window
         Pet.Margin=on?new Thickness((Width-69)*.5,40,0,0):new Thickness(10,6,0,0);
         Pet.Width=Pet.Height=on?69:70;
         Heading.FontSize=on?14:19;
-        Sub.MaxWidth=on?Math.Max(52,Width-92):Math.Max(62,Width-151);
+        Sub.MaxWidth=on?Math.Max(52,Width-92):Math.Max(62,Width-144);
+        Sub.FontSize=!on&&Width<255?10.9:11.5;
         Bottom.Visibility=on?Visibility.Collapsed:Visibility.Visible;
         Body.ColumnDefinitions[0].Width=new GridLength(on?5:61);
         Body.ColumnDefinitions[2].Width=new GridLength(on?32:39);

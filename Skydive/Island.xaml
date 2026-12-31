@@ -57,7 +57,7 @@
     </Window.Resources>
     <Grid x:Name="Root">
         <sky:LiquidGlass x:Name="Optic" Midnight="True" Margin="12,11,12,13" Corner="38">
-            <Grid>
+            <Grid x:Name="CapsuleFace">
             <Grid x:Name="Body" Margin="4,0,7,0">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="68"/><ColumnDefinition/><ColumnDefinition Width="47"/></Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="1,0,2,0" x:Name="Caption" Background="Transparent">
