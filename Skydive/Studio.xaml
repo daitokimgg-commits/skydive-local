@@ -245,7 +245,7 @@
                             <CheckBox x:Name="ReplaceBar" Content="Заменять панель задач и меню Win"/>
                             <CheckBox x:Name="DockHide" Content="Скрывать док, когда он не нужен"/>
                             <CheckBox x:Name="DockZoom" Content="Увеличивать значки под курсором"/>
-                            <TextBlock x:Name="DockHint" Style="{StaticResource small}" Margin="1,6,0,3" Text="Win или Ctrl + Alt + D открывает Sky. В игре док скрывается. На рабочем столе подведи курсор к середине нижнего края. При выходе из Sky вернётся панель Windows."/>
+                            <TextBlock x:Name="DockHint" Style="{StaticResource small}" Margin="1,6,0,3" Text="Win или Ctrl + Alt + D открывает Sky. В игре задержи курсор у нижнего края на четверть секунды. На рабочем столе подведи его к середине нижнего края. При выходе из Sky вернётся панель Windows."/>
                         </StackPanel></Border>
                         <Border Style="{StaticResource card}"><StackPanel>
                             <TextBlock Style="{StaticResource title}" Text="Остров и Скай"/>

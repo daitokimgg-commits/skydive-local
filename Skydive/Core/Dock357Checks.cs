@@ -39,9 +39,16 @@ internal static partial class Diagnostics
         Require(Show(100,edge:true)&&Show(400)&&Show(900,inside:true)&&Show(1490,menu:true)&&!Show(2250),"edge, pointer and menu delay hiding");
         Require(!Show(2260,false,true,true,true,true),"games override edge and pinned mode");
         mode.Invoke(2300);
-        Require(Show(2301,game:true)&&Show(2460,game:true,menu:true)&&!Show(2800,game:true,edge:true),"Win temporarily opens over a game and returns to play");
-        mode.Invoke(3000);
-        Require(Show(3100,edge:true)&&Show(3950,inside:true)&&!Show(4150,game:true,inside:true),"old hover cannot defeat a subsequent game");
+        Require(Show(2301,game:true)&&Show(2460,game:true,menu:true)&&!Show(3300,game:true),"Win temporarily opens over a game and returns to play");
+        mode.Reset();
+        var monitor=new System.Drawing.Rectangle(0,0,1920,1080);
+        Require(DockVisibility.GameEdge(new(0,1079),monitor)&&DockVisibility.GameEdge(new(1919,1078),monitor)&&
+            !DockVisibility.GameEdge(new(150,1077),monitor)&&!DockVisibility.GameEdge(new(1920,1079),monitor),"bottom two pixels across primary monitor only");
+        Require(!Show(10,game:true,edge:true)&&!Show(95,game:true)&&!Show(320,game:true,edge:true),"quick brush does not open or accumulate");
+        Require(!Show(490,game:true,edge:true)&&Show(575,game:true,edge:true),"dwell at bottom during gameplay reveals dock");
+        Require(Show(985,game:true,inside:true)&&Show(1650,game:true,menu:true)&&!Show(2500,game:true),"dock stays for pointer and menu then retreats");
+        mode.Reset();mode.Invoke(3000);
+        Require(Show(3100,edge:true)&&Show(3950,inside:true)&&!Show(4150,game:true),"old hover cannot defeat a subsequent game");
         Require(DockVisibility.GameName("cs2",[])&&DockVisibility.GameName("RobloxPlayerBeta",[])&&
             !DockVisibility.GameName("Steam",[])&&!DockVisibility.GameName("chrome",[]),"recognize games without hiding over their launchers");
         Require(DockVisibility.GameName("customGame",[new("Game","game.exe","customGame.exe",SourceKind.Epic)]),"catalog based game recognition");

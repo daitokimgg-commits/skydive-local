@@ -6,26 +6,37 @@ internal sealed class DockVisibility
 {
     long retreatAt,invokedUntil;
     bool invoked;
-    internal void Reset(){retreatAt=0;invoked=false;}
+    long edgeSince=-1;
+    internal void Reset(){retreatAt=0;invoked=false;edgeSince=-1;}
     internal void Invoke(long now){invoked=true;invokedUntil=retreatAt=now+1000;}
     internal bool Visible(long now,bool autoHide,bool game,bool edge,bool inside,bool menu)
     {
-        if(invoked&&menu)invokedUntil=now+220;
+        if(!game||!edge)edgeSince=-1;
+        else{
+            if(edgeSince<0)edgeSince=now;
+            if(now-edgeSince>=220)Invoke(now);
+        }
+        if(invoked&&game&&(inside||menu||edge))invokedUntil=now+780;
+        else if(invoked&&menu)invokedUntil=now+220;
         if(invoked&&now>=invokedUntil)invoked=false;
         if(game){
             if(invoked)return true;
-            Reset();return false;
+            retreatAt=0;return false;
         }
         if(!autoHide)return true;
         if(edge||inside||menu)retreatAt=now+680;
         return retreatAt>now;
     }
-    internal static bool AtEdge(Point at)
+    internal static bool AtEdge(Point at,bool game=false)
     {
         if(System.Windows.Forms.Screen.PrimaryScreen is not {} screen)return false;
         var b=screen.Bounds;
+        if(game)return GameEdge(at,b);
         return at.Y>=b.Bottom-4&&at.Y<b.Bottom&&Math.Abs(at.X-(b.Left+b.Width*.5))<=b.Width*.30;
     }
+
+    internal static bool GameEdge(Point at,System.Drawing.Rectangle b)=>
+        at.X>=b.Left&&at.X<b.Right&&at.Y>=b.Bottom-2&&at.Y<b.Bottom;
 
     internal static bool GameName(string exe,AppEntry[] installed)
     {

@@ -186,9 +186,9 @@ internal sealed partial class SkyDock : Window,IDisposable
         }
         long now=Environment.TickCount64;
         bool game=Gaming(now);
-        bool edge=prefs.DockAutoHide&&!game&&DockVisibility.AtEdge(Win.Mouse);
+        bool edge=(game||prefs.DockAutoHide)&&DockVisibility.AtEdge(Win.Mouse,game);
         bool show=visibility.Visible(now,prefs.DockAutoHide,game,edge,IsVisible&&!hiding&&IsMouseOver,popup!=null);
-        var interval=TimeSpan.FromMilliseconds(game?310:!show?120:220);
+        var interval=TimeSpan.FromMilliseconds(game?85:!show?120:220);
         if(pulse.Interval!=interval)pulse.Interval=interval;
         if(!show){
             if(IsVisible||popup!=null)Dismiss(!game);
