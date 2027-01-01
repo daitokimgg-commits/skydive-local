@@ -3,21 +3,22 @@
   <p><strong>Make your desktop feel like your own.</strong></p>
   <p>Liquid Glass · Dynamic Island · Sky Link &nbsp;|&nbsp; Windows 10/11 x64</p>
   <p><a href="README.md">Русский README</a> · <a href="https://github.com/daitokimgg-commits/skydive-local">Official repository</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a></p>
-  <h3><a href="https://github.com/daitokimgg-commits/skydive-local/releases">↓ Downloads pending · Releases</a></h3>
-  <p><sub>Version 3.5.10 has been prepared. No public installers yet.</sub></p>
+  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe"><img src="docs/assets/download-en.svg" width="320" alt="Download Sky for Windows (EXE)"></a></p>
+  <p><strong><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe">Download Sky for Windows (EXE)</a></strong> · 3.5.10 · x64 · 276 MiB</p>
+  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi">Offline MSI</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Link.zip">Sky Link ZIP</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10">All release files</a> · <a href="https://daitokimgg-commits.github.io/skydive-local/">Sky website</a></p>
   <img src="docs/assets/sky-dock.png" width="100%" alt="Sky interface preview: glass dock, Dynamic Island, and expanded menu">
   <p><sub>Interface preview — Dynamic Island, glass menu, and dock.</sub></p>
 </div>
 
 **Sky** is a desktop assistant for Windows, combining a glass dock, app controls, local voice commands and browser integration via Sky Link.
 
-## Quick install (after release publication)
+## Quick install
 
-1. Open [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) and select the official published version.
-2. Download `Sky Offline.msi` or `Skydive Setup.exe`, once available. Check the SHA-256 against the release manifest.
+1. [Download Sky for Windows (EXE)](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe) or choose the [offline MSI](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi).
+2. Check the SHA-256 against the [release manifest](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/manifest.json).
 3. Install and launch Sky from Start. Choose whether to replace the taskbar and enable Sky Link in Settings.
 
-Releases is currently empty. The local 3.5.10 build is not ready for public downloads pending verification of third-party distribution rights and notices, privacy review and, if required, rebuilding. The local build manifest marks the installers as unsigned. [Full installation and verification instructions](#install-after-release-publication).
+Version **3.5.10** is published. Installers are unsigned; do not disable Windows security. [All release files](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10).
 
 ## Features
 
@@ -47,18 +48,18 @@ Releases is currently empty. The local 3.5.10 build is not ready for public down
 
 Windows 10 build 19041+ or Windows 11, x64. The Sky Link manifest specifies Chrome 116+; Edge uses the Chromium extension loading flow. Some features require WebView2, optional local models or installed desktop Office applications. Compatibility is not guaranteed across every PC configuration.
 
-## Install (after release publication)
+## Install
 
-1. Open [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) and choose a published version. No release is listed at the time of writing; do not download unverified copies.
-2. For 3.5.10 the locally prepared installers are `Sky Offline.msi` (offline) and `Skydive Setup.exe` (interactive).
-3. Verify the SHA-256 against the published manifest. The checksums of the locally prepared files are listed in the [Russian README](README.md#контрольные-суммы-локальной-сборки-3510).
+1. Open [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) and choose a published version. The current release is [3.5.10](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10).
+2. Download [Skydive.Setup.exe](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe) (interactive) or [Sky.Offline.msi](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi) (offline).
+3. Verify the SHA-256 against the published manifest. The published checksums match the [Russian README](README.md#контрольные-суммы-релиза-3510). GitHub replaces spaces with dots in asset names.
 4. Read the installer options, install, then launch Skydive Local. Taskbar replacement and extra connections are configurable. Extra components may require internet access and disk space.
 
 Do not bypass Windows security; the prepared installers are unsigned. A checksum does not replace a digital signature.
 
 ## Sky Link (Chrome and Edge)
 
-1. Enable Sky Link in Sky's settings and open its extension folder, or extract the corresponding `Sky Link.zip` from Releases.
+1. Enable Sky Link in Sky's settings and open its extension folder, or extract the corresponding `Sky.Link.zip` from Releases.
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
 3. Enable Developer Mode and use **Load unpacked**. Select the directory containing `manifest.json`.
 4. Pin the extension. Open an HTTPS site and use Sky Link's menu to grant access to the relevant features. Reload the extension after an update.
@@ -83,8 +84,8 @@ The [Russian README](README.md#сборка-из-исходников) explains 
 - **How do I fix Sky Link?** Check that local Sky is running, both versions match, site access is enabled and the extension has been reloaded.
 - **Why is battery data missing?** Windows can only report data supplied by a compatible device or driver.
 
-The detailed guide is included in the repository (`installer/guide.txt`) and requires anonymization review before distribution. Open a bug report in **Issues** with your Windows version/build, Sky version, steps, and expected versus actual behavior. Never include unreviewed diagnostic logs, secrets or private information. For vulnerabilities, please follow [SECURITY.md](SECURITY.md).
+The detailed guide is included in the repository (`installer/guide.txt`) and contains anonymized demonstration examples. Open a bug report in **Issues** with your Windows version/build, Sky version, steps, and expected versus actual behavior. Never include unreviewed diagnostic logs, secrets or private information. For vulnerabilities, please follow [SECURITY.md](SECURITY.md).
 
 ## License
 
-The project's first-party code is licensed under the [MIT License](LICENSE). Third-party dependencies and assets can have separate licenses and attribution requirements; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [art credits](Skydive/Assets/ArtCredits.txt) and [intent model credits](Skydive/Assets/IntentCredits.txt). The MIT license for the project's own code does not override third-party terms; the binary release remains pending provenance, redistribution and notice review.
+The project's first-party code is licensed under the [MIT License](LICENSE). Third-party dependencies and assets can have separate licenses and attribution requirements; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [art credits](Skydive/Assets/ArtCredits.txt) and [intent model credits](Skydive/Assets/IntentCredits.txt). The MIT license for the project's own code does not override third-party terms; the binary release includes the relevant notices.

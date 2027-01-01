@@ -3,21 +3,22 @@
   <p><strong>Рабочий стол, который ощущается твоим.</strong></p>
   <p>Liquid Glass · Dynamic Island · Sky Link &nbsp;|&nbsp; Windows 10/11 x64</p>
   <p><a href="README.en.md">English</a> · <a href="https://github.com/daitokimgg-commits/skydive-local">Официальный репозиторий</a> · <a href="CONTRIBUTING.md">Участие в разработке</a> · <a href="SECURITY.md">Безопасность</a></p>
-  <h3><a href="https://github.com/daitokimgg-commits/skydive-local/releases">↓ Скачивание в ожидании публикации · Releases</a></h3>
-  <p><sub>Подготовлена версия 3.5.10. Публичных установщиков пока нет.</sub></p>
+  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe"><img src="docs/assets/download-ru.svg" width="320" alt="Скачать Sky для Windows (EXE)"></a></p>
+  <p><strong><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe">Скачать Sky для Windows (EXE)</a></strong> · 3.5.10 · x64 · 276 MiB</p>
+  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi">Офлайн MSI</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Link.zip">Sky Link ZIP</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10">Все файлы релиза</a> · <a href="https://daitokimgg-commits.github.io/skydive-local/">Сайт Sky</a></p>
   <img src="docs/assets/sky-dock.png" width="100%" alt="Предпросмотр Sky: стеклянный док, Dynamic Island и раскрытое меню">
   <p><sub>Предпросмотр интерфейса — Dynamic Island, стеклянное меню и док.</sub></p>
 </div>
 
 **Sky** — настольный помощник для Windows, который объединяет док, управление приложениями, голосовые команды и браузерное расширение Sky Link.
 
-## Быстрый старт после публикации
+## Быстрый старт
 
-1. Открой [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) и выбери официальную версию.
-2. Скачай `Sky Offline.msi` или `Skydive Setup.exe`, если они опубликованы. Сверь SHA-256 по манифесту.
+1. Нажми [Скачать Sky для Windows (EXE)](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe) или выбери [офлайн MSI](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi).
+2. Сверь SHA-256 скачанного файла по [манифесту](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/manifest.json).
 3. Установи Sky и открой его из меню «Пуск». В настройках можно включить Sky Link и выбрать, заменять ли панель задач.
 
-Сейчас Releases пуст. Локальная сборка 3.5.10 ещё не готова для публичного скачивания: необходимо завершить проверку прав на распространение сторонних компонентов, их лицензий и уведомлений, проверить обезличивание, а при необходимости пересобрать пакеты. Подготовленные установщики не подписаны — это указано в манифесте сборки. [Подробнее об установке и проверке файлов](#установка-после-публикации-релиза).
+Версия **3.5.10** опубликована. Установщики не подписаны: не отключай защиту Windows. [Все файлы и инструкция](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10).
 
 ## Возможности
 
@@ -56,14 +57,14 @@
 
 Поддерживаемые версии Windows указаны в конфигурации проекта и установщика; это не гарантия работы на любой конфигурации ПК.
 
-## Установка (после публикации релиза)
+## Установка
 
-1. Открой [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) и выбери опубликованную версию. На момент подготовки инструкции релизов нет; не скачивай неподтверждённые копии.
-2. Для версии 3.5.10 предусмотрены следующие артефакты: `Sky Offline.msi` (офлайн-установка) или `Skydive Setup.exe` (интерактивная установка с дополнительными компонентами).
+1. Открой [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) и выбери опубликованную версию. Актуальная версия — [3.5.10](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10).
+2. Скачай [Skydive.Setup.exe](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe) (интерактивная установка с дополнительными компонентами) или [Sky.Offline.msi](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi) (офлайн-установка).
 3. Сверь SHA-256 скачанного файла с опубликованным `manifest.json`. Например, в PowerShell:
 
    ```powershell
-   Get-FileHash -LiteralPath '.\Sky Offline.msi' -Algorithm SHA256
+   Get-FileHash -LiteralPath '.\Sky.Offline.msi' -Algorithm SHA256
    ```
 
 4. Запусти выбранный установщик, прочитай его настройки. Дополнительные компоненты могут потребовать интернет и место на диске.
@@ -73,21 +74,21 @@
 
 Если Windows предупреждает о неподписанном приложении, не отключай защиту: сначала проверь источник и контрольную сумму. Сама по себе контрольная сумма не заменяет цифровую подпись.
 
-### Контрольные суммы локального кандидата 3.5.10
+### Контрольные суммы релиза 3.5.10
 
-Хеши ниже проверены для финального локального кандидата из коммита 2678e66048dc990614f5e25863aca9c054c4fb2d. Пока он не опубликован. После публикации сверяй их с манифестом в Releases.
+Хеши ниже совпадают с опубликованными GitHub SHA-256 для сборки из коммита 2678e66048dc990614f5e25863aca9c054c4fb2d. Сверяй их с [манифестом](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/manifest.json) или [SHA256SUMS.txt](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/SHA256SUMS.txt). GitHub заменил пробелы в исходных именах файлов точками.
 
 | Файл | SHA-256 |
 | --- | --- |
-| Sky Offline.msi | `166cc4e7d6e85d4d1de8fde4d021bf46861e7c4fd777b95519c1dfacfbba3594` |
-| Skydive Setup.exe | `bd28d4ae4b9cfd82d5ec18b2b26b7a69691bd877107f29928b2766f2ce35ac8d` |
-| Sky Link.zip | `f32eeec70cbb6e86d8534712e4cda16e5270ed4ebf0a704ecbaca049b704af77` |
+| Sky.Offline.msi | `166cc4e7d6e85d4d1de8fde4d021bf46861e7c4fd777b95519c1dfacfbba3594` |
+| Skydive.Setup.exe | `bd28d4ae4b9cfd82d5ec18b2b26b7a69691bd877107f29928b2766f2ce35ac8d` |
+| Sky.Link.zip | `f32eeec70cbb6e86d8534712e4cda16e5270ed4ebf0a704ecbaca049b704af77` |
 
 ## Установка Sky Link
 
 Расширение распространяется как распаковываемый пакет Manifest V3, а не как подтверждённая публикация в магазине браузера.
 
-1. В настройках Sky включи **Sky Link** и нажми **Папка Sky Link**. Это откроет папку с `manifest.json`. Альтернативно распакуй `Sky Link.zip` соответствующей версии из Releases; для связи с компьютером всё равно нужен работающий Sky с включённым Sky Link.
+1. В настройках Sky включи **Sky Link** и нажми **Папка Sky Link**. Это откроет папку с `manifest.json`. Альтернативно распакуй `Sky.Link.zip` соответствующей версии из Releases; для связи с компьютером всё равно нужен работающий Sky с включённым Sky Link.
 2. В Chrome открой `chrome://extensions`, в Edge — `edge://extensions`.
 3. Включи режим разработчика и нажми «Загрузить распакованное расширение» (Load unpacked). Выбери папку, где лежит `manifest.json`.
 4. Закрепи Sky Link на панели расширений. Открой нужный HTTPS-сайт и через меню расширения предоставь доступ только к тем функциям, которые нужны.
@@ -154,4 +155,4 @@ Get-ChildItem .\Skydive\SkyLink -Recurse -Filter *.js | ForEach-Object {
 
 ## Лицензия
 
-Авторский код проекта распространяется на условиях [MIT](LICENSE). У включённых сторонних компонентов и ассетов могут действовать отдельные условия и требования к атрибуции: см. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [ArtCredits.txt](Skydive/Assets/ArtCredits.txt) и [IntentCredits.txt](Skydive/Assets/IntentCredits.txt). MIT для авторского кода не заменяет эти лицензии; публикация сборок ожидает проверки происхождения и условий распространения каждого компонента.
+Авторский код проекта распространяется на условиях [MIT](LICENSE). У включённых сторонних компонентов и ассетов могут действовать отдельные условия и требования к атрибуции: см. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [ArtCredits.txt](Skydive/Assets/ArtCredits.txt) и [IntentCredits.txt](Skydive/Assets/IntentCredits.txt). MIT для авторского кода не заменяет условия лицензирования сторонних компонентов. В сборке 3.5.10 включены соответствующие уведомления.

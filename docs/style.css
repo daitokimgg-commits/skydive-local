@@ -174,3 +174,5 @@ footer a { margin-left: auto; flex: 0 0 auto; font-size: .82rem; }
   *, *::before, *::after { animation-duration: .001ms !important; scroll-behavior: auto !important; transition-duration: .001ms !important; }
   .button:hover { transform: none; }
 }
+
+.download-card > .button { margin: 0.9rem 0 0.7rem; width: 100%; }
