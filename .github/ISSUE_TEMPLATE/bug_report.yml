@@ -1,0 +1,63 @@
+name: Ошибка / Bug report
+description: Сообщить о воспроизводимой ошибке Sky или Sky Link
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт! Для уязвимостей используйте приватный канал из SECURITY.md, не открытое обсуждение.
+        Не прикладывайте diagnostic.log без предварительной проверки на личные данные. Удалите токены, ключи, почту, персональные пути, данные профиля и содержимое частных файлов.
+  - type: input
+    id: sky-version
+    attributes:
+      label: Версия Sky
+      placeholder: "3.5.10"
+    validations:
+      required: true
+  - type: input
+    id: system-version
+    attributes:
+      label: Версия и сборка Windows
+      placeholder: "Windows 11 x64, номер сборки из winver"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Браузер и версия Sky Link (если применимо)
+      placeholder: "Chrome/Edge, версия браузера и расширения"
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Шаги для воспроизведения
+      description: Укажите режим Sky, минимальные действия и используйте тестовые данные вместо личных.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемый результат
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактический результат
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Дополнительный контекст
+      description: Необязательно. Обезличенные скриншоты/фрагмент ошибки, повторяемость и возможный обходной путь.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Проверка данных
+      options:
+        - label: Я проверил(а) материалы и не отправляю личные данные, токены, ключи и непроверенный diagnostic.log.
+          required: true

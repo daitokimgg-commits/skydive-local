@@ -21,7 +21,7 @@
     <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.22.1" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
-    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="1.13.8" />
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
     <PackageReference Include="System.Speech" Version="8.0.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <EmbeddedResource Include="ShopPage.js" />
@@ -32,5 +32,6 @@
     <EmbeddedResource Include="CinemaAccess.js" />
     <Content Include="SkyLink\**\*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\*.*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="ThirdPartyLicenses\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

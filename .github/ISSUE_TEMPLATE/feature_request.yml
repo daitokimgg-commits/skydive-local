@@ -1,0 +1,31 @@
+name: Идея / Feature request
+description: Предложить новую функцию или улучшение интерфейса
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Опишите задачу пользователя, а не только внешний вид кнопки. Не прикладывайте личные данные или секреты.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую проблему нужно решить?
+      description: Что сейчас неудобно или невозможно сделать?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+      description: Опишите желаемый сценарий и результат.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Рассмотренные варианты
+  - type: textarea
+    id: extra
+    attributes:
+      label: Контекст
+      description: Необязательно — версия Sky, ограничения, обезличенный эскиз или ссылка на референс.

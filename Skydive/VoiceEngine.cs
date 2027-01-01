@@ -46,8 +46,8 @@ internal sealed class StreamingVoice
         while (!vad.IsEmpty())
         {
             var segment = vad.Front();
-            int start = Math.Max(lastEnd, segment.Start-7168);
-            int end = Math.Min(written, segment.Start+segment.Samples.Length+2000);
+            int start = (int)Math.Clamp(segment.Start-7168, lastEnd, written);
+            int end = (int)Math.Clamp(segment.Start+segment.Samples.Length+2000, start, written);
             var samples = Slice(start,end);
             vad.Pop();
             var timer=Stopwatch.StartNew();

@@ -1,0 +1,124 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sky-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # Hosted, disposable Windows runner only. Never use self-hosted machines.
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Install .NET SDK (release baseline)
+        uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: '8.0.426'
+
+      - name: Install Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Restore locked dependencies and compile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Use the pinned SDK even if the runner has newer SDKs installed.
+          dotnet new globaljson --sdk-version 8.0.426 --roll-forward disable
+          if ($LASTEXITCODE -ne 0) { throw 'SDK selection failed' }
+          if ((dotnet --version) -ne '8.0.426') { throw 'Unexpected SDK' }
+          dotnet restore Skydive/Skydive.csproj --locked-mode
+          if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
+          dotnet build Skydive/Skydive.csproj -c Release --no-restore -p:ContinuousIntegrationBuild=true
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+
+      - name: Synthetic Windows diagnostics
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path 'Skydive/bin/Release/net8.0-windows10.0.19041.0/win-x64/Skydive.exe').Path
+          $runRoot = Join-Path $env:RUNNER_TEMP 'sky-diagnostics'
+          $models = Join-Path $runRoot 'no-user-models'
+          New-Item -ItemType Directory -Path $models -Force | Out-Null
+          # Each check receives its own empty home; no default profile or model cache.
+          # symbols generates sample bitmaps; desktop-dictation checks text and an unpublished draft panel.
+          foreach ($check in @('symbols','desktop-dictation')) {
+            $homeDir = Join-Path $runRoot $check
+            New-Item -ItemType Directory -Path $homeDir -Force | Out-Null
+            $p = Start-Process -FilePath $exe -ArgumentList @('--test', ('"' + $models + '"'), ('"' + $homeDir + '"'), $check) -WorkingDirectory $homeDir -WindowStyle Hidden -PassThru
+            if (!$p.WaitForExit(60000)) { $p.Kill(); throw "Diagnostic timed out: $check" }
+            $report = Join-Path $homeDir 'tests.txt'
+            if (!(Test-Path -LiteralPath $report)) { throw "Missing diagnostic report: $check" }
+            Get-Content -LiteralPath $report -Encoding UTF8
+            if ($p.ExitCode -ne 0 -or !(Select-String -LiteralPath $report -Quiet -SimpleMatch 'ALL PASS')) { throw "Diagnostic failed: $check" }
+          }
+
+      - name: Verify Sky Link manifest and JavaScript syntax
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem -LiteralPath Skydive/SkyLink -File -Filter '*.js' -Recurse | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax: $($_.Name)" }
+          }
+          Get-ChildItem -LiteralPath release/link -File -Filter '*.cjs' | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax: $($_.Name)" }
+          }
+          $m = Get-Content -LiteralPath Skydive/SkyLink/manifest.json -Raw | ConvertFrom-Json
+          [xml]$csproj = Get-Content -LiteralPath Skydive/Skydive.csproj -Raw
+          if ($m.manifest_version -ne 3 -or $m.version -ne $csproj.Project.PropertyGroup.Version -or $m.incognito -ne 'not_allowed' -or $m.host_permissions -or $m.content_scripts) {
+            throw 'Unexpected MV3 permissions or version'
+          }
+          if (@($m.optional_host_permissions).Count -ne 1 -or $m.optional_host_permissions[0] -ne 'https://*/*') { throw 'Unexpected optional host permissions' }
+          foreach ($f in @($m.background.service_worker, $m.action.default_popup, $m.side_panel.default_path) + @($m.icons.PSObject.Properties.Value)) {
+            if (!(Test-Path -LiteralPath (Join-Path 'Skydive/SkyLink' $f) -PathType Leaf)) { throw "Missing extension file: $f" }
+          }
+
+      - name: Prepare disposable browser test environment
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Exact version already used by the release fixture; no real browser profile.
+          $deps = Join-Path $env:RUNNER_TEMP 'sky-link-tools'
+          New-Item -ItemType Directory -Path $deps -Force | Out-Null
+          npm install --prefix $deps --no-audit --no-fund --ignore-scripts --save-exact playwright@1.67.0-alpha-2026-12-17
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright installation failed' }
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $deps 'chromium'
+          node (Join-Path $deps 'node_modules/playwright/cli.js') install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium installation failed' }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "NODE_PATH=$(Join-Path $deps 'node_modules')"
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "PLAYWRIGHT_BROWSERS_PATH=$env:PLAYWRIGHT_BROWSERS_PATH"
+
+      - name: Sky Link native messaging on local fixtures only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # check.cjs intercepts all page network requests, fulfills synthetic pages and aborts others.
+          # Its transient QA-only native host and fresh profile are scoped to this disposable runner.
+          # Do not run live-offers.cjs, public.cjs, reader.cjs or installer tests here.
+          New-Item -ItemType Directory -Path 'work' -Force | Out-Null
+          $app = (Resolve-Path 'Skydive/bin/Release/net8.0-windows10.0.19041.0/win-x64').Path
+          node release/link/check.cjs 'ci-fixtures' $app
+          if ($LASTEXITCODE -ne 0) { throw 'Sky Link fixture failed' }
+          $results = @(Get-Content -LiteralPath 'work/ci-fixtures/results.json' -Raw | ConvertFrom-Json)
+          if ($results.Count -lt 50 -or @($results | Where-Object { !$_.pass }).Count -ne 0) { throw 'Missing or failed fixture assertions' }
+          Write-Host "Fixture assertions: $($results.Count) passed."
+
+# Installers are release-only; CI never executes an installer.
+# release/build.ps1 requires separately verified redistributable model assets and
+# the exact signed WebView2 bootstrapper, Inno Setup and WiX 4.0.6.

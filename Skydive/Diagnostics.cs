@@ -289,8 +289,8 @@ if(args.Contains("session34"))RunUI(SessionChecks);
             while (!models.Vad.IsEmpty())
             {
                 var segment = models.Vad.Front();
-                int st = Math.Max(0, segment.Start - 6400);
-                Note($"VAD {segment.Start} (+{segment.Samples.Length}) -> " + models.Decode(padded[st..Math.Min(padded.Length,segment.Start + segment.Samples.Length + 1600)]));
+                int st = (int)Math.Clamp(segment.Start - 6400, 0, padded.Length);
+                Note($"VAD {segment.Start} (+{segment.Samples.Length}) -> " + models.Decode(padded[st..(int)Math.Clamp(segment.Start + segment.Samples.Length + 1600, st, padded.Length)]));
                 models.Vad.Pop();
             }
         }

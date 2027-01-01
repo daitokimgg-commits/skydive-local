@@ -2,3 +2,4 @@
 Skydive/Assets/intent.onnx -text
 Skydive/Assets/intent.vocab text eol=lf
 Skydive/Assets/intent.labels text eol=crlf
+Skydive/ThirdPartyLicenses/** -text
