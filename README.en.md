@@ -83,7 +83,7 @@ The [Russian README](README.md#сборка-из-исходников) explains 
 - **How do I fix Sky Link?** Check that local Sky is running, both versions match, site access is enabled and the extension has been reloaded.
 - **Why is battery data missing?** Windows can only report data supplied by a compatible device or driver.
 
-The detailed guide remains in the local working copy (`installer/guide.txt`) and requires anonymization review before distribution. Open a bug report in **Issues** with your Windows version/build, Sky version, steps, and expected versus actual behavior. Never include unreviewed diagnostic logs, secrets or private information. For vulnerabilities, please follow [SECURITY.md](SECURITY.md).
+The detailed guide is included in the repository (`installer/guide.txt`) and requires anonymization review before distribution. Open a bug report in **Issues** with your Windows version/build, Sky version, steps, and expected versus actual behavior. Never include unreviewed diagnostic logs, secrets or private information. For vulnerabilities, please follow [SECURITY.md](SECURITY.md).
 
 ## License
 
