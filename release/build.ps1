@@ -1,15 +1,22 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.5.9',
+    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.5.10',
     [string]$Models,
+    [string]$Wix,
     [string]$WebviewSetup,
     [string]$Compiler=(Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe')
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 if(!$Models){$Models=Join-Path $root 'Models'}
+if(!$Wix){$Wix=Join-Path $root 'work\tools\wix-4.0.6\wix.exe'}
+if(!(Test-Path -LiteralPath $Wix)){
+    dotnet tool install wix --version 4.0.6 --tool-path (Split-Path -Parent $Wix)
+    if($LASTEXITCODE -ne 0){throw 'Install the WiX 4.0.6 .NET tool and pass -Wix.'}
+}
+$Wix=(Resolve-Path -LiteralPath $Wix).Path
 if(!$WebviewSetup){$WebviewSetup=Join-Path $root 'work\MicrosoftEdgeWebview2Setup.exe'}
-$version='3.5.9'
+$version='3.5.10'
 function Get-SkyDigest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
@@ -82,6 +89,9 @@ try {
     & $Compiler '/Q' (Join-Path $stage 'installer\Skydive.iss')
     Confirm-SkyExit 'Inno Setup'
     $installer=Join-Path $output 'Skydive Setup.exe'
+    $msi=Join-Path $output 'Sky Offline.msi'
+    python -X utf8 (Join-Path $stage 'release\package-msi.py') $app $msi $version $Wix
+    Confirm-SkyExit 'Offline MSI'
     # Keep trial isolation out of the installed payload.
     Set-Content -LiteralPath (Join-Path $app 'trial.flag') -Value $version -Encoding ASCII
     Set-Content -LiteralPath (Join-Path $output 'Try Sky.cmd') -Encoding ASCII -Value @('@echo off','start "" "%~dp0app\Skydive.exe" --trial')

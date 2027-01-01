@@ -15,6 +15,7 @@ namespace Skydive;
 internal static class Paths
 {
     internal static bool Trial;
+    internal static bool Recovery;
     internal static string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SkydiveLocal");
     internal static string Models = Path.Combine(AppContext.BaseDirectory, "Models");
     internal static string Data(string name) => Path.Combine(Home, name);
@@ -62,6 +63,7 @@ internal sealed class Settings
     public int ConsentVersion {get;set;}
     internal static Settings Load()
     {
+        if(Paths.Recovery)return new Settings{Listen=false,Speak=false,Glass=false,Follow=false,ReducedMotion=true,DockEnabled=false,DockReplacesBar=false,ShowWeather=false,TravelWeather=false,Warm=false};
         var settings=Paths.Read("sky-settings.json",Paths.Trial?new Settings{Listen=false,Warm=false,ShowWeather=false}:new Settings());
         // Prior versions enabled monitoring by default. A stored true flag is not an opt-in.
         if(settings.ConsentVersion<1)
@@ -108,6 +110,7 @@ internal sealed class Settings
     internal bool UsesLocation => TravelWeather && (ShowWeather || ShowClock);
     public bool ChatAlerts { get; set; }
     public bool PrivateAlerts { get; set; }
+    public bool Winter { get; set; }
     public bool ReducedMotion { get; set; }
     public int? Left { get; set; }
     public int? Top { get; set; }
@@ -115,6 +118,7 @@ internal sealed class Settings
     public string VoiceLanguage { get; set; } = "ru";
     internal void Save()
     {
+        if(Paths.Recovery)return;
         try { Paths.Save("sky-settings.json", this); }
         catch (Exception ex) { Paths.Log("save-settings", ex); }
     }

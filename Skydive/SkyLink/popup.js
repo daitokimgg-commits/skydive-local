@@ -114,3 +114,7 @@ $('profileForm').onsubmit=async e=>{
   if(check(await send({type:'profile',value:$('profile').value.trim()}))){note('Имя сохранено.');setTimeout(render,600);}
 };
 render();
+(async()=>{
+  const v=await send({type:'view'});
+  if(!v.online&&!v.paused&&v.allowed){await send({type:'connect'});await render();}
+})();

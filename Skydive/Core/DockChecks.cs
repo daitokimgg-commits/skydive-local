@@ -125,7 +125,8 @@ internal static partial class Diagnostics
 
     static void RenderDock(string title,bool light,Grid panel,int w,int h,SkyDock dock,Grid? right=null,Island? alert=null)
     {
-        const int W=1180,H=784;
+        const int W=1180;
+        int H=Math.Max(784,h+136);
         var scene=new DrawingVisual();
         using(var dc=scene.RenderOpen()){
             dc.DrawRectangle(light?Mix(90,(0,"E7F5FF"),(.68,"DEE6F5"),(1,"F3D0C3")):Mix(100,(0,"0C0D11"),(.61,"17181B"),(1,"100F12")),null,new Rect(0,0,W,H));

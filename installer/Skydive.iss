@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=Skydive.Local.Public.2
 AppName=Skydive Local
-AppVersion=3.5.9
+AppVersion=3.5.10
 AppPublisher=Skydive Local
 DefaultDirName={localappdata}\SkydiveLocal\Sky
 DefaultGroupName=Skydive Local
@@ -19,7 +19,7 @@ MinVersion=10.0.19041
 SetupIconFile=..\Skydive\Sky.ico
 UninstallDisplayIcon={app}\Skydive.exe
 WizardStyle=modern
-OutputDir=..\dist\3.5.9
+OutputDir=..\dist\3.5.10
 OutputBaseFilename=Skydive Setup
 Compression=lzma2/fast
 SolidCompression=yes
@@ -45,11 +45,12 @@ Name: "startup"; Description: "Запускать Skydive при входе в W
 Name: "{app}\Models"
 [Files]
 Source: "..\work\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: webview; Check: NeedWebView
-Source: "..\dist\3.5.9\app\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\dist\3.5.10\app\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "guide.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{userdesktop}\Skydive Local"; Filename: "{app}\Skydive.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Skydive.exe"; Tasks: desktopicon; Check: StandardInstall
 Name: "{userprograms}\Skydive Local"; Filename: "{app}\Skydive.exe"; WorkingDir: "{app}"; Tasks: startmenu; Check: StandardInstall
+Name: "{userprograms}\Sky — диагностика"; Filename: "{app}\Skydive.exe"; Parameters: "--safe"; WorkingDir: "{app}"; Tasks: startmenu; Check: StandardInstall
 Name: "{userdesktop}\Sky Link"; Filename: "{app}\Skydive.exe"; Parameters: "--settings"; WorkingDir: "{app}"; Check: HasSkyLink
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Skydive Local"; ValueData: """{app}\Skydive.exe"" --startup"; Flags: uninsdeletevalue; Tasks: startup; Check: StandardInstall
@@ -59,7 +60,7 @@ Filename: "{tmp}\OllamaSetup.exe"; Parameters: "/VERYSILENT /NORESTART /SUPPRESS
 Filename: "{app}\Skydive.exe"; Parameters: "--prepare-models"; StatusMsg: "Проверяю локальные модели Qwen…"; Tasks: models; Check: HaveOllama; Flags: waituntilterminated
 Filename: "{app}\Skydive.exe"; Parameters: "--prepare-media"; StatusMsg: "Настраиваю редактор фото и видео…"; Tasks: media; Check: InteractiveInstall; Flags: waituntilterminated
 Filename: "{app}\Skydive.exe"; Parameters: "--prepare-art"; StatusMsg: "Настраиваю рисование…"; Tasks: illustrator; Check: InteractiveInstall; Flags: waituntilterminated
-Filename: "{app}\Skydive.exe"; Description: "Запустить Skydive Local"; Check: StandardInstall; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Skydive.exe"; Parameters: "--installed"; WorkingDir: "{app}"; Description: "Запустить Skydive Local"; Check: StandardInstall; Flags: nowait postinstall skipifsilent
 [UninstallRun]
 Filename: "{app}\Skydive.exe"; Parameters: "--disable-sky-link"; Flags: runhidden waituntilterminated skipifdoesntexist
 Filename: "{app}\Skydive.exe"; Parameters: "--exit"; Flags: runhidden waituntilterminated skipifdoesntexist
@@ -169,14 +170,21 @@ begin
   OldLink := ExpandConstant('{userdesktop}\Sky Link 3.5.lnk');
   StableLink := ExpandConstant('{userdesktop}\Sky Link.lnk');
   OldLinkOwned := IsSkyShortcut(OldLink);
-  if FileExists(Exe) then
+  if FileExists(Exe) and CheckForMutexes('Local\Skydive.Local.v2') then
     if not Exec(Exe,'--exit','',SW_HIDE,ewWaitUntilTerminated,Code) or (Code <> 0) then
       Result := 'Закрой Skydive через меню в трее и повтори установку.';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var CheckCode: Integer;
 begin
   if CurStep <> ssPostInstall then Exit;
+  CheckCode := -1;
+  if not Exec(ExpandConstant('{app}\Skydive.exe'), '--check-install', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, CheckCode) or (CheckCode <> 0) then begin
+    Log(Format('Sky startup check failed: %d', [CheckCode]));
+    RaiseException(Format('Windows не смогла выполнить проверку Sky (код %d). Проверь целостность файла или используй пакет MSI. Журнал: %s', [CheckCode, ExpandConstant('{log}')]));
+  end;
+  Log('Sky runtime and installed files verified');
   if not StandardInstall then begin
     if not SaveStringToFile(ExpandConstant('{app}\trial.flag'), '{#SetupSetting("AppVersion")}', False) then
       RaiseException('Не удалось создать профиль пробной версии.');

@@ -30,12 +30,14 @@ async function fixture(options,run){
  try{
    await waitFile('ready');
    let extension=src;
-   if(options.origins?.length){
+   {
      // QA only. The release manifest retains optional permissions, never these fixtures.
      extension=path.join(root,'isolated-extension');
      fs.cpSync(src,extension,{recursive:true});
      const m=JSON.parse(fs.readFileSync(path.join(extension,'manifest.json'),'utf8'));
-     m.host_permissions=options.origins.map(x=>new URL(x).origin+'/*');
+     const access=path.join(extension,'access.js');
+     fs.writeFileSync(access,fs.readFileSync(access,'utf8').replace("HOST='com.skydive.sky_link'","HOST='com.skydive.sky_link_qa'"));
+     if(options.origins?.length)m.host_permissions=options.origins.map(x=>new URL(x).origin+'/*');
      fs.writeFileSync(path.join(extension,'manifest.json'),JSON.stringify(m));
    }
    const browser=await open(extension,path.join(root,'browser'));

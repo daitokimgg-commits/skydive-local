@@ -10,7 +10,7 @@
     <RootNamespace>Skydive</RootNamespace>
     <AssemblyName>Skydive</AssemblyName>
     <AssemblyTitle>Skydive Local</AssemblyTitle>
-    <Version>3.5.9</Version>
+    <Version>3.5.10</Version>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <ApplicationManifest>app.manifest</ApplicationManifest>

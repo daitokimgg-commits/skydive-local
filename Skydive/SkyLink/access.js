@@ -92,6 +92,12 @@ function closeBridge(){
   if(old)try{old.disconnect();}catch{}
   clearTimeout(heartbeat);invalidate();
 }
+let backoff=0, retryBridge;
+function reconnectAfterDrop(){
+  clearTimeout(retryBridge);
+  if(paused||backoff>=5)return;
+  retryBridge=setTimeout(()=>refreshState(true),[1200,2400,5000,8500,14000][backoff++]);
+}
 function connect(){
   if(port||connecting||paused)return;
   connecting=true;lastAttempt=Date.now();
@@ -101,25 +107,25 @@ function connect(){
     p.onDisconnect.addListener(()=>{
       void chrome.runtime.lastError;
       if(p!==port)return;
-      closeBridge();updateBadge('offline');
+      closeBridge();updateBadge('offline');reconnectAfterDrop();
     });
     p.onMessage.addListener(msg=>{
       if(port!==p||msg?.v!==1)return;
       if(msg.type==='answer'){finishReader(msg);return;}
       if(msg.type==='welcome'){
-        suspended=false;online=true;core=clean(msg.version,18);clearTimeout(heartbeat);
+        clearTimeout(retryBridge);backoff=0;suspended=false;online=true;core=clean(msg.version,18);clearTimeout(heartbeat);
         refreshState(false);
       }else if(msg.type==='request'&&online)routeNative(msg,p);
       else if(msg.type==='cancel'&&busyId===msg.id)invalidate();
       else if(msg.type==='suspend'){invalidate();suspended=true;updateBadge('paused');}
       else if(msg.type==='resume'){suspended=false;refreshState(false);}
     });
-    heartbeat=setTimeout(()=>{if(port===p&&!online){closeBridge();updateBadge('offline');}},4500);
+    heartbeat=setTimeout(()=>{if(port===p&&!online){closeBridge();updateBadge('offline');reconnectAfterDrop();}},8000);
     profile().then(name=>{if(port===p)post({type:'hello',version:VERSION,profile:name,client:/Edg\//.test(navigator.userAgent)?'Edge':'Chrome'});});
   }catch{closeBridge();}finally{connecting=false;}
 }
 let suspended=false,lastAttempt=0;
-function allowReconnect(){return Date.now()-lastAttempt>60000;}
+function allowReconnect(){return Date.now()-lastAttempt>15000;}
 function updateBadge(code){
   const good=code==='ready',stop=code==='paused';
   chrome.action.setBadgeBackgroundColor({color:good?'#00786D':stop?'#9A681D':'#464F65'}).catch(()=>{});
@@ -133,7 +139,7 @@ async function refreshState(reconnect){
     if(token!==lastChange)return;
     const code=paused||suspended?'paused':info.error||'ready';
     lastOrigin=info.flags?info.origin:'';
-    if((reconnect||info.permanent&&allowReconnect())&&code==='ready'&&!port)connect();
+    if((reconnect||info.flags&&allowReconnect())&&code==='ready'&&!port)connect();
     signal(code);updateBadge(online||code!=='ready'?code:'offline');
   }catch{updateBadge('offline');}
 }

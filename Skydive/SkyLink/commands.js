@@ -66,7 +66,7 @@ async function scan(req){
   if(req.mode==='compare'){
     const pages=[a];
     const stores=(await tabsInScope(t,g)).filter(({grant})=>grant.permanent&&SkyRules.profile(grant.origin)?.[0]==='product');
-    for(const {tab,grant} of stores.slice(0,5)){
+    for(const {tab,grant} of stores.slice(0,10)){
       const data=await inspectPage(tab,grant,req).catch(()=>fail('unavailable'));
       const now=await chrome.tabs.get(tab.id).catch(()=>null);
       if(data.ok&&now?.url===tab.url&&(await inspect(now)).session===grant.session)pages.push(data);

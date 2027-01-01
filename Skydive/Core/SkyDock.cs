@@ -293,7 +293,7 @@ internal sealed partial class SkyDock : Window,IDisposable
     void Release()
     {
         if(disposed)return;
-        disposed=true;lift?.Close();lifetime.Cancel();lifetime.Dispose();pulse.Stop();StopZoom();CloseMenu(false);
+        disposed=true;orbitTick?.Stop();flight?.Close();lift?.Close();lifetime.Cancel();lifetime.Dispose();pulse.Stop();StopZoom();CloseMenu(false);
         lease?.Dispose();lease=null;
     }
     public void Dispose()

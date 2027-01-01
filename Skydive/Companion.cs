@@ -73,7 +73,7 @@ public sealed class Companion : FrameworkElement
         var interval=TimeSpan.FromMilliseconds(Reduced?(Follow?180:450):still?(now-lastMove>56000?240:110):resting?36:24);
         if(timer.Interval!=interval)timer.Interval=interval;
         var pose=now<until?fleeting:Playback??State;
-        if(Reduced&&painted&&pose==lastMood&&SkySculpture.Choice==lastVariant&&resting)return;
+        if(Reduced&&painted&&lastHat==WinterScene.Hats&&pose==lastMood&&SkySculpture.Choice==lastVariant&&resting)return;
         painted=true;lastMood=pose;lastVariant=SkySculpture.Choice;
         InvalidateVisual();
     }
@@ -81,6 +81,7 @@ public sealed class Companion : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
+        lastHat=WinterScene.Hats;
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         var now = Environment.TickCount64;
         var mood = now < until && State is not (Mood.Work or Mood.Listen or Mood.Think or Mood.Drag) ? fleeting : State;
@@ -112,6 +113,7 @@ public sealed class Companion : FrameworkElement
         dc.Pop(); dc.Pop(); dc.Pop();
     }
 
+    bool lastHat;
     private readonly SkySculpture renderer = new(156);
     public static void Draw(DrawingContext dc, Mood mood, double t, double gazeX = 0, double gazeY = 0, double level = 0, SkySculpture? instance = null)
     {
@@ -125,6 +127,7 @@ public sealed class Companion : FrameworkElement
         Ellipse(dc, Shade, 64, 117, 43 + hop, 8);
         var bmp = (instance ?? new SkySculpture(320)).Frame(mood,(float)t,(float)gazeX,(float)gazeY,(float)level,instance!=null);
         dc.DrawImage(bmp, new Rect(0,hop,128,128));
+        if(WinterScene.Hats)WinterScene.Hat(dc,hop,t);
         if(mood==Mood.Dance){for(int i=0;i<2;i++)Trinket(dc,Spark,Star,15+i*97,28+7*Sin(t*3+i*2),.4+.22*level,t*23);}
         else if (work)
         {

@@ -25,7 +25,7 @@ internal sealed partial class Controller:IDisposable
     }
     void RefreshDock()
     {
-        if(testing||disposed||hwnd==0)return;
+        if(testing||Paths.Recovery||disposed||hwnd==0)return;
         if(!Settings.DockEnabled){
             if(dockHotkey)Win.UnregisterHotKey(hwnd,54);
             dockHotkey=false;dock?.Dispose();dock=null;return;
@@ -120,12 +120,12 @@ internal sealed partial class Controller:IDisposable
 
     internal void Boot(string? page=null)
     {
-        if(!File.Exists(Paths.Data("sky-settings.json")))
+        if(!Paths.Recovery&&!File.Exists(Paths.Data("sky-settings.json")))
         {
             var legacy=Paths.Read("island-layout.json",new Dictionary<string,JsonElement>());
             if(legacy.TryGetValue("mini",out var mini))Settings.Compact=mini.ValueKind==JsonValueKind.True;
-            if(legacy.TryGetValue("x",out var x)&&x.TryGetInt32(out int px))Settings.Left=px;
-            if(legacy.TryGetValue("y",out var y)&&y.TryGetInt32(out int py))Settings.Top=py;
+            if(legacy.TryGetValue("x",out var x)&&x.ValueKind==JsonValueKind.Number&&x.TryGetInt32(out int px))Settings.Left=px;
+            if(legacy.TryGetValue("y",out var y)&&y.ValueKind==JsonValueKind.Number&&y.TryGetInt32(out int py))Settings.Top=py;
             Studio.Compact.IsChecked=Settings.Compact;
         }
         Apply();
@@ -136,26 +136,29 @@ internal sealed partial class Controller:IDisposable
         Island.Activity(false,"Подключаю…");
         Island.Show();hwnd=new WindowInteropHelper(Island).Handle;
         Island.Pet.React(Mood.Watch,1700);
-        if(!testing)
+        if(!testing&&!Paths.Recovery)
         {
             HwndSource.FromHwnd(hwnd)?.AddHook(Hotkey);
             registered=Win.RegisterHotKey(hwnd,51,0x4006,0x20);
             talkRegistered=Win.RegisterHotKey(hwnd,52,0x4003,0x20);
             if(!registered||!talkRegistered)Studio.Hotkeys.Text=(registered?"Ctrl + Shift + Пробел — открыть. ":"Открывай через ярлык. ")+(talkRegistered?"Ctrl + Alt + Пробел — говорить.":"Комбинация речи занята. Используй кнопку микрофона.");
-            RegisterDictation();
-            desktopEvents=new DesktopEvents();BeginSessionEvents();
-        if(LinkHost.Registered)Agent.Link.Start();
-            if(Settings.ProjectConnected&&Settings.AllowFileSearch)Agent.Project.Restore();
-            tray.Icon=icon;tray.Text="Skydive Local";
-            tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();else if(e.Button==Forms.MouseButtons.Right)ShowMenu();};
-            tray.Visible=true;
+            StartupCheck.Optional("dictation",RegisterDictation);
+            StartupCheck.Optional("desktop-events",()=>desktopEvents=new DesktopEvents());
+            StartupCheck.Optional("session",BeginSessionEvents);
+            StartupCheck.Optional("link",()=>{if(LinkHost.Registered){Agent.Link.Start();_=Task.Run(()=>StartupCheck.Optional("link-sync",LinkHost.SyncLegacy));}});
+            if(Settings.ProjectConnected&&Settings.AllowFileSearch)StartupCheck.Optional("project",()=>Agent.Project.Restore());
+            StartupCheck.Optional("tray",()=>{
+                tray.Icon=icon;tray.Text="Skydive Local";
+                tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();else if(e.Button==Forms.MouseButtons.Right)ShowMenu();};
+                tray.Visible=true;
+            });
             RefreshDock();
         }
-        timer.Start();
-        _=Scan();
+        if(!Paths.Recovery){timer.Start();_=Scan();}
         Profile();
         Resume();
-        if(!testing){_=RefreshWeather();_=Task.Run(()=>LanguageNet.Read("открой блокнот"));_=Agent.Model.Warm(Settings.Warm);}
+        if(!testing&&!Paths.Recovery){_=RefreshWeather();_=Task.Run(()=>LanguageNet.Read("открой блокнот"));_=Agent.Model.Warm(Settings.Warm);}
+        if(Settings.Winter&&!testing&&!Paths.Recovery)SetWinter(true);
         if(page!=null)Open(page);
     }
     internal async Task Scan()
@@ -273,6 +276,7 @@ internal sealed partial class Controller:IDisposable
             Apply();
         },Settings.DockEnabled);
         if(Settings.DeskEnabled)result.Row("\uE7F4","Мини-ПК Ская",()=>Agent.OpenDesk());
+        result.Row("\uE9CA","Новый год",()=>SetWinter(!Settings.Winter),Settings.Winter);
         result.Row("\uE9D9","Мой голос",()=>Open("voice"));
         result.Row("\uE77B","Мои данные",()=>Open("personal"));
         result.Row("\uE713","Настройки",()=>Open("settings"));
@@ -495,7 +499,7 @@ internal sealed partial class Controller:IDisposable
     internal void Quit(){dock?.Dispose();dock=null;Studio.ClosingNow=true;Stop();Application.Current.Shutdown();}
     public void Dispose()
     {
-        if(disposed)return;disposed=true;Agent.Link.Dispose();EndSessionEvents();desktopEvents?.Dispose();Agent.Project.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
+        if(disposed)return;disposed=true;snow?.Stop();Agent.Link.Dispose();EndSessionEvents();desktopEvents?.Dispose();Agent.Project.Dispose();Agent.InvalidateSources();timer.Stop();job?.Cancel();
         if(dockHotkey)Win.UnregisterHotKey(hwnd,54);
         dock?.Dispose();dock=null;
         CloseDesktopDraft(false);

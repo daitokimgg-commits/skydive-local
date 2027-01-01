@@ -26,12 +26,13 @@ internal sealed partial class SkyDock
         CloseMenu();
         var area=DockArea;
         double maxW=Math.Max(260,area.Width-32),maxH=Math.Max(240,area.Height-118);
-        double width=id switch{"controls" or "mixer"=>374,"calendar"=>358,"windows" or "background"=>456,"notices"=>375,"devices"=>349,
+        double width=id switch{"orbit"=>384,"controls" or "mixer"=>374,"calendar"=>358,"windows" or "background"=>456,"notices"=>375,"devices"=>349,
             _=>maxW>=812?Math.Min(maxW,864):Math.Min(maxW,542)};
-        double height=id switch{"controls"=>546,"mixer"=>437,"calendar"=>456,"windows"=>500,"background"=>Math.Clamp(170+Parked.Count*46,315,500),"notices"=>404,"devices"=>414,_=>526};
+        double height=id switch{"orbit"=>535,"controls"=>546,"mixer"=>437,"calendar"=>456,"windows"=>500,"background"=>Math.Clamp(170+Parked.Count*46,315,500),"notices"=>404,"devices"=>414,_=>526};
         width=Math.Min(maxW,width);height=Math.Min(maxH,height);
         showing=new();
         Grid body=id switch{
+            "orbit"=>Surface(prefs.Glass,31,Orbit(),out _),
             "mixer"=>Surface(prefs.Glass,31,new DockPanel{Margin=new(20),Children={
                 Header("Звук приложений",Tool("К управлению","\uE72B",()=>Toggle("controls"),34)),Scroll(new MixerPane(prefs))}},out _),
             "controls"=>Surface(prefs.Glass,31,Controls(),out _),
@@ -54,7 +55,7 @@ internal sealed partial class SkyDock
         active=id;bubble=panel;
         panel.Margin=new(12);
         var page=popup=new Window{
-            Title="Sky · "+(id switch{"calendar"=>"Календарь","controls"=>"Центр управления","mixer"=>"Звук приложений","devices"=>"Устройства","windows"=>"Окна","background"=>"В фоне","notices"=>"Уведомления",_=>"Приложения"}),
+            Title="Sky · "+(id switch{"orbit"=>"Орбита","calendar"=>"Календарь","controls"=>"Центр управления","mixer"=>"Звук приложений","devices"=>"Устройства","windows"=>"Окна","background"=>"В фоне","notices"=>"Уведомления",_=>"Приложения"}),
             WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,Background=Brushes.Transparent,
             ShowInTaskbar=false,Topmost=true,ShowActivated=true,WindowStartupLocation=WindowStartupLocation.Manual,
             Left=left-12,Top=area.Bottom-76-h-12,Width=w+24,Height=h+24,Content=panel,FontFamily=Face
@@ -64,7 +65,7 @@ internal sealed partial class SkyDock
         page.PreviewKeyDown+=(_,e)=>{
             if(e.Key==System.Windows.Input.Key.Tab&&Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){
                 e.Handled=true;
-                string[] sections=["apps","windows","background","controls","calendar"];
+                string[] sections=["apps","windows","background","orbit","controls","calendar"];
                 int idx=Math.Max(0,Array.IndexOf(sections,id));
                 int step=Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)?-1:1;
                 Toggle(sections[(idx+step+sections.Length)%sections.Length]);return;

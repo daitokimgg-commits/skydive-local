@@ -12,9 +12,10 @@ namespace Skydive;
 internal static class LinkHost
 {
     internal const string Id="ldbmegahnhfaakmloeonleioelbceeke";
-    internal const string Name="com.skydive.sky_link";
+    internal static string Name { get; private set; }="com.skydive.sky_link";
+    internal static void UseTestRegistration()=>Name="com.skydive.sky_link_qa";
     internal const string Origin="chrome-extension://"+Id+"/";
-    internal const string Version="3.5.9";
+    internal const string Version="3.5.10";
     internal const int Maximum=256*1024;
     internal static string Extension=>Path.Combine(AppContext.BaseDirectory,"SkyLink");
     internal static bool ProtocolCompatible(string? peer)
@@ -67,6 +68,30 @@ internal static class LinkHost
     internal static bool Registered
     {
         get{try{return PointsHere()&&Roots.All(r=>Own(Registration(r)));}catch{return false;}}
+    }
+    // Previous unpacked installs in Chrome and Edge keep their original folder.
+    // Only migrate our own, older, signed-by-key manifest and never browser preferences.
+    internal static void SyncLegacy(){
+        if(Paths.Trial||Paths.Recovery)return;
+        var legacy=Paths.Data(Path.Combine("Sky35","app","SkyLink"));
+        var file=Path.Combine(legacy,"manifest.json");
+        if(!File.Exists(file)||legacy.Equals(Extension,StringComparison.OrdinalIgnoreCase))return;
+        using var prior=JsonDocument.Parse(File.ReadAllBytes(file));
+        using var current=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Extension,"manifest.json")));
+        if(prior.RootElement.GetProperty("key").GetString()!=current.RootElement.GetProperty("key").GetString()||
+            !System.Version.TryParse(prior.RootElement.GetProperty("version").GetString(),out var old)||
+            old>=System.Version.Parse(Version))return;
+        foreach(var item in Directory.EnumerateFiles(Extension,"*",SearchOption.AllDirectories)
+            .OrderBy(x=>Path.GetFileName(x)=="manifest.json"?1:0)){
+            var dest=Path.Combine(legacy,Path.GetRelativePath(Extension,item));
+            var folder=Path.GetDirectoryName(dest)!;
+            for(var d=new DirectoryInfo(folder);d!=null&&d.FullName.Length>=Paths.Home.Length;d=d.Parent)
+                if(d.Exists&&d.Attributes.HasFlag(FileAttributes.ReparsePoint))return;
+            Directory.CreateDirectory(folder);
+            var temp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try{File.Copy(item,temp);File.Move(temp,dest,true);}
+            finally{if(File.Exists(temp))File.Delete(temp);}
+        }
     }
     internal static void Register()
     {
@@ -157,7 +182,7 @@ internal static class LinkHost
         if(!AcceptArgs(args))return 2;
         try{
             using var pipe=new NamedPipeClientStream(".",PipeName,PipeDirection.InOut,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly,TokenImpersonationLevel.Identification);
-            pipe.Connect(1800);
+            pipe.Connect(4200);
             if(!Trusted(pipe,false))return 3;
             using var input=Console.OpenStandardInput();
             using var output=Console.OpenStandardOutput();

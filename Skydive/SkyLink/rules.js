@@ -75,6 +75,8 @@ const SkyRules = (() => {
   function modelTokens(value) {
     // Match G-102, G102 and G 102, without accepting G1020 or 16 GB as 16 TB.
     const normalized=clean(value,320).normalize('NFKC').toLowerCase()
+      .replace(/мыш(?:ку|ка|ки|ь|и)(?=\s|$)/gu,'мышь').replace(/клавиатур[уаы](?=\s|$)/gu,'клавиатура')
+      .replace(/(?:логитек|лоджитеч)/gu,'logitech').replace(/эйрподс|аирподс/gu,'airpods').replace(/плейстейшн/gu,'playstation')
       .replace(/айфон(?:а|ы)?/gu,'iphone').replace(/логитеч|лоджитек/gu,'logitech')
       .replace(/самсунг/gu,'samsung').replace(/сяоми/gu,'xiaomi')
       .replace(/гб/gu,'gb').replace(/тб/gu,'tb');
@@ -82,15 +84,15 @@ const SkyRules = (() => {
   }
   function shopping(value,limit=0){
     let hint=clean(value,110).replace(/^(?:сравни(?: цены)?(?: на)?|найди(?: товар)?|покажи(?: цены)?(?: на)?|купить)\s+/iu,'');
-    const m=hint.match(/\s+(?:до|не дороже|дешевле|максимум)\s*(\d[\d ]{0,10})\s*(тыс(?:яч[иу]?)?\.?|к|k)?\s*(?:₽|руб(?:лей|\.)?)?$/iu);
+    const m=hint.match(/\s+(?:до|не дороже|дешевле|максимум)\s*(\d[\d ]{0,10}(?:[.,]\d{1,2})?)\s*(тыс(?:яч[иу]?)?\.?|к|k)?\s*(?:₽|руб(?:лей|\.)?)?$/iu);
     if(m){
-      const amount=Number(m[1].replaceAll(' ',''))*(m[2]?1000:1);
+      const amount=Number(m[1].replaceAll(' ','').replace(',','.'))*(m[2]?1000:1);
       if(amount>0&&amount<=100000000){limit=limit>0?Math.min(limit,amount):amount;hint=hint.slice(0,m.index).trim();}
     }
     return {hint,limit};
   }
   function prices(label) {
-    const matches=String(label).replace(/[\u202f\u00a0\u2009\u2007]/g,' ').replace(/ +/g,' ').matchAll(/(?:^|[^\d.,])(\d{1,3}(?: \d{3})+|\d{1,8})(?:[,.](\d{1,2}))?\s*(?:₽|руб(?:\.|лей|ля|ль)?|RUB)(?![а-яa-z])/giu);
+    const matches=String(label).replace(/(\d{1,3})[.,](\d{3})(?=\s*(?:₽|руб|RUB))/giu,'$1 $2').replace(/[\u202f\u00a0\u2009\u2007]/g,' ').replace(/ +/g,' ').matchAll(/(?:^|[^\d.,])(\d{1,3}(?: \d{3})+|\d{1,8})(?:[,.](\d{1,2}))?\s*(?:₽|руб(?:\.|лей|ля|ль)?|RUB)(?![а-яa-z])/giu);
     return [...new Set([...matches].map(m=>Number(m[1].replaceAll(' ','')+'.'+(m[2]||0))).filter(x=>x>0&&x<=100000000))];
   }
   // Do not infer price from a card containing several prices, old prices or instalments.

@@ -33,6 +33,7 @@ async function routeNative(msg,p){
 async function ui(msg){
   const tab=await currentTab(), info=await inspect(tab);
   if(msg.type==='view'){
+    if(!paused&&!suspended&&!port&&!info.error&&allowReconnect())connect();
     const sites=await getLocal('sites')||{};
     return {ok:true,tab:tab?.id,window:tab?.windowId,origin:info.origin||'',access:info.error||'ready',
       allowed:!!info.flags,permanent:!!info.permanent,flags:info.flags||traits(),online,paused,core,
@@ -42,7 +43,7 @@ async function ui(msg){
   if(msg.type==='connect'){
     if(paused)return fail('paused');
     if(!online)connect();
-    for(let i=0;i<38&&port&&!online;i++)await wait(100);
+    for(let i=0;i<74&&port&&!online;i++)await wait(100);
     return online?{ok:true}:fail('offline');
   }
   if(msg.type==='profile'){

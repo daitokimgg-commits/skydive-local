@@ -4,6 +4,16 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        try{return Run(args);}
+        catch(Exception ex){
+            Paths.Log("entry",ex);
+            if(args.Length==0||args.Contains("--safe")||args.Contains("--installed"))
+                StartupCheck.Failure(ex);
+            return 1;
+        }
+    }
+    static int Run(string[] args)
+    {
         if(args.Any(x=>x.StartsWith("chrome-extension:",StringComparison.OrdinalIgnoreCase)))return LinkHost.Run(args);
         if(args.Length>0&&args[0]=="--close-one-window")return CloseWindow.Approved(args);
         if(args.Length==3&&args[0]=="--dock-parent")
@@ -22,9 +32,13 @@ internal static class Program
             return Diagnostics.Run(args.Skip(3).ToArray());
         }
         Environment.CurrentDirectory=AppContext.BaseDirectory;
+        if(args.Length==1&&args[0]=="--check-install")return StartupCheck.Check();
+        Paths.Recovery=args.Length==1&&args[0]=="--safe";
+        if(Paths.Recovery)
+            System.Windows.Media.RenderOptions.ProcessRenderMode=System.Windows.Interop.RenderMode.SoftwareOnly;
         Paths.Trial=args.Contains("--trial")||File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"));
-        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.9");
-        string suffix=Paths.Trial?".Trial.359":".v2";
+        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.10");
+        string suffix=Paths.Trial?".Trial.3510":".v2";
         Directory.CreateDirectory(Paths.Home);
         if(args.Length==1&&args[0] is "--enable-sky-link" or "--disable-sky-link" or "--check-sky-link"){
             try{
@@ -59,6 +73,7 @@ internal static class Program
         }
         if(!primary){
             if(!args.Contains("--startup"))(args.Contains("--settings")?settings:show).Set();
+            if(Paths.Recovery)System.Windows.MessageBox.Show("Sky уже запущен. Для диагностики закрой Sky через меню острова и снова открой этот ярлык.","Sky");
             return 0;
         }
         AppDomain.CurrentDomain.UnhandledException+=(_,e)=>{if(e.ExceptionObject is Exception ex)Paths.Log("fatal",ex);};
@@ -79,6 +94,10 @@ internal static class Program
             var exit=ThreadPool.RegisterWaitForSingleObject(close,(_,_)=>ui.Dispatcher.InvokeAsync(sky.Quit),null,-1,false);
             sky.Boot(args.Contains("--startup")||args.Contains("--settings")?null:args.Contains("--voice")?"voice":"home");
             if(args.Contains("--settings"))sky.OpenLinkSettings();
+            if(Paths.Recovery){
+                sky.Studio.Title="Sky · Диагностика";
+                sky.Studio.Foot.Text="Диагностика · без ускорения, микрофона и панели. Настройки сохранены.";
+            }
             int result=ui.Run();
             request.Unregister(null);configure.Unregister(null);exit.Unregister(null);
             return result;
@@ -86,7 +105,7 @@ internal static class Program
         catch(Exception ex)
         {
             Paths.Log("boot",ex);
-            System.Windows.MessageBox.Show("Skydive не запустился. "+ex.GetBaseException().Message,"Skydive Local");
+            if(!args.Contains("--startup"))StartupCheck.Failure(ex);
             return 1;
         }
     }

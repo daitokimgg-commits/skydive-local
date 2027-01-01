@@ -172,3 +172,11 @@ async function intent(){
   }finally{getting=false;}
 }
 reset();intent();
+let checking=false;
+async function ensureSky(){
+  if(checking||document.hidden||running||!state?.allowed||state.paused||state.online)return;
+  checking=true;
+  try{await send({type:'connect'});await refresh();}finally{checking=false;}
+}
+window.addEventListener('focus',()=>refresh().then(ensureSky));
+setTimeout(ensureSky,650);

@@ -14,10 +14,13 @@ internal sealed partial class SkyDock
     {
         if(preview||disposed)return;
         ++activation;
+        bool collapse=minimize&&target.Hwnd==Win.GetForegroundWindow()&&!Win.IsIconic(target.Hwnd);
+        if(collapse)Fly(target,true);
         CloseMenu();
         try{
             if(!await DockInventory.Activate(target,minimize,lifetime.Token)&&!disposed)
                 sky.Island.Toast(target.Alive?"Windows не вывела окно на передний план":"Окно уже закрыто");
+            else if(!collapse&&!disposed&&target.Alive)Fly(target,false);
         }catch(Exception e){Paths.Log("dock-focus",e);}
         nextScan=0;
     }
@@ -48,7 +51,7 @@ internal sealed partial class SkyDock
             if(cancel.IsCancellationRequested)return;
             var open=before.Where(w=>DockInventory.Matches(app,w)).ToArray();
             if(!another&&open.Length>0&&app.Key!="youtube"){
-                if(ticket==activation)await DockInventory.Activate(open[0],false,cancel);return;
+                if(ticket==activation&&await DockInventory.Activate(open[0],false,cancel))Fly(open[0],false,app);return;
             }
             if(app.Source==SourceKind.Running||string.IsNullOrEmpty(app.Launch)){
                 sky.Island.Toast("Окно закрыто. Открой приложение из списка Sky.");return;
@@ -67,7 +70,7 @@ internal sealed partial class SkyDock
                      isWeb&&w.Hwnd==current&&Catalog.Browser(w)));
                 if(picked!=null){
                     if(current==origin||current==0||Win.Pid(current)==Environment.ProcessId||current==picked.Hwnd)
-                        await DockInventory.Activate(picked,false,cancel);
+                        if(await DockInventory.Activate(picked,false,cancel)&&ticket==activation)Fly(picked,false,app);
                     return;
                 }
                 if(current!=0&&origin!=current&&Win.Pid(current)!=Environment.ProcessId)return;
@@ -104,7 +107,7 @@ internal sealed partial class SkyDock
                 }else{sky.Island.Toast("Окно изменилось или закрытие недоступно");refresh?.Invoke();}
                 return;
             }
-            close.IsEnabled=false;nextScan=0;
+            Fly(target,true);close.IsEnabled=false;nextScan=0;
             if(refresh==null){CloseMenu(false);return;}
             await Task.Delay(350);
             if(!disposed&&row.IsLoaded){close.IsEnabled=true;refresh();}

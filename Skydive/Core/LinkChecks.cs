@@ -5,6 +5,7 @@ internal static partial class Diagnostics
     static async Task LinkFixture()
     {
         if(!File.Exists(Paths.Data("disposable.flag")))throw new InvalidOperationException("Temporary profile required");
+        LinkHost.UseTestRegistration();
         var p=new SkyPointer();
         var cfg=new Settings{Listen=false,Warm=false,Mode=WorkMode.Background};
         var a=new Agent(cfg,p);a.Model.DiagnosticCpuOnly=true;

@@ -92,10 +92,39 @@ internal sealed partial class SkyDock
                 if(!cancel.IsCancellationRequested){summary.Text="Не удалось обновить Bluetooth";Paths.Log("dock-devices",e);}
             }finally{
                 retry.IsEnabled=true;reading=false;
-                nextRead=Environment.TickCount64+(dirty?450:9000);
+                nextRead=Environment.TickCount64+(dirty?450:6000);
             }
         }
         retry.Click+=async (_,_)=>await Refresh();
+        if(!preview){
+            var monitors=new List<Windows.Devices.Enumeration.DeviceWatcher>();
+            void Changed(){
+                if(cancel.IsCancellationRequested)return;
+                root.Dispatcher.InvokeAsync(()=>{
+                    if(cancel.IsCancellationRequested)return;
+                    dirty=true;
+                    nextRead=Math.Min(nextRead,Environment.TickCount64+350);
+                });
+            }
+            void Watch(string filter){
+                try{
+                    var watch=Windows.Devices.Enumeration.DeviceInformation.CreateWatcher(filter,
+                        new[]{"System.Devices.Aep.IsConnected"},Windows.Devices.Enumeration.DeviceInformationKind.AssociationEndpoint);
+                    watch.Added+=(_,_)=>{if(watch.Status==Windows.Devices.Enumeration.DeviceWatcherStatus.EnumerationCompleted)Changed();};
+                    watch.Removed+=(_,_)=>Changed();
+                    watch.Updated+=(_,e)=>{if(e.Properties.ContainsKey("System.Devices.Aep.IsConnected"))Changed();};
+                    watch.Start();monitors.Add(watch);
+                }catch(Exception e){Paths.Log("radio-watch",e);}
+            }
+            root.Loaded+=(_,_)=>{
+                Watch(Windows.Devices.Bluetooth.BluetoothDevice.GetDeviceSelectorFromPairingState(true));
+                Watch(Windows.Devices.Bluetooth.BluetoothLEDevice.GetDeviceSelectorFromPairingState(true));
+            };
+            root.Unloaded+=(_,_)=>{
+                foreach(var watch in monitors)try{watch.Stop();}catch(InvalidOperationException){}
+                monitors.Clear();
+            };
+        }
         refreshPanel=()=>{if(Environment.TickCount64>=nextRead&&!reading)_=Refresh();};
         _=Refresh();return root;
     }

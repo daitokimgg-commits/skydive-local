@@ -21,7 +21,7 @@ internal sealed partial class SkyDock
         var stack=new StackPanel();
         var power=new UniformGrid{Rows=1,Columns=4,Height=73,Margin=new(-4,8,-4,0)};
         var safe=new Grid{Height=81};safe.Children.Add(power);
-        stack.Children.Add(Header("Управление",Tool("Выйти из Sky","\uE8AC",()=>Request("quit","Выйти из Sky и вернуть панель Windows?"),34),Tool("Микшер приложений","\uE9E9",()=>Toggle("mixer"),34),Tool("Параметры Sky","\uE713",()=>{CloseMenu(false);sky.Open("settings");},34)));
+        stack.Children.Add(Header("Управление",Tool("Орбита","\uE81E",()=>Toggle("orbit"),34),Tool("Выйти из Sky","\uE8AC",()=>Request("quit","Выйти из Sky и вернуть панель Windows?"),34),Tool("Микшер приложений","\uE9E9",()=>Toggle("mixer"),34),Tool("Параметры Sky","\uE713",()=>{CloseMenu(false);sky.Open("settings");},34)));
         var upper=new UniformGrid{Rows=1,Columns=2,Height=132};
         var netMark=Glyph("\uE701",27);netMark.Foreground=Brushes.White;
         var netTitle=Text("Сеть",14,true);var netStatus=Text("Проверяю…",11.5,false,true);
@@ -173,22 +173,30 @@ internal sealed partial class SkyDock
     internal static double LevelAt(double y,double height)=>height>0?Clamp(100-y/height*100,0,100):0;
     Border Level(bool brightness,out Action<int?> update)
     {
-        var root=new Grid{Margin=new(1)};
+        var root=new Grid{Margin=new(1),Background=Brushes.Transparent,Cursor=System.Windows.Input.Cursors.SizeNS};
         var scale=new ScaleTransform(1,0);
         var fill=new Border{Background=Brushes.White,RenderTransformOrigin=new Point(.5,1),RenderTransform=scale};
         var label=Text("—",13,true);label.HorizontalAlignment=HorizontalAlignment.Center;label.VerticalAlignment=VerticalAlignment.Top;label.Margin=new(0,13,0,0);
         var icon=Glyph(brightness?"\uE706":"\uE767",22);
         icon.VerticalAlignment=VerticalAlignment.Bottom;icon.Margin=new(0,0,0,15);
         var slider=new Slider{Orientation=Orientation.Vertical,Minimum=0,Maximum=100,IsMoveToPointEnabled=true,
-            SmallChange=1,LargeChange=5,Opacity=.001,Cursor=System.Windows.Input.Cursors.Hand};
+            SmallChange=1,LargeChange=5,Opacity=0,IsHitTestVisible=false,IsSnapToTickEnabled=false};
         AutomationProperties.SetName(slider,brightness?"Яркость":"Громкость");
         root.Children.Add(fill);root.Children.Add(label);root.Children.Add(icon);root.Children.Add(slider);
-        bool read=false;double? current=null;
+        bool read=false,interacting=false;double? current=null;
         void PaintValue(double? n){
             current=n;
             string text=n.HasValue?Round(n.Value)+"%":"—";
             if(label.Text!=text)label.Text=text;
-            scale.ScaleY=(n??0)/100;
+            double dest=(n??0)/100,from=scale.ScaleY;
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty,null);
+            scale.ScaleY=dest;
+            if(!preview&&root.IsVisible&&!Motion.CalmNow&&Abs(dest-from)>.001){
+                var ease=new System.Windows.Media.Animation.DoubleAnimation(from,dest,TimeSpan.FromMilliseconds(interacting?46:135)){
+                    EasingFunction=new System.Windows.Media.Animation.QuadraticEase{EasingMode=System.Windows.Media.Animation.EasingMode.EaseOut},
+                    FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop};
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty,ease);
+            }
             if(n>=85)label.Foreground=Ink("202024");else label.SetResourceReference(TextBlock.ForegroundProperty,"GlassInk");
             if(n>=16)icon.Foreground=Ink("202024");else icon.SetResourceReference(TextBlock.ForegroundProperty,"GlassInk");
         }
@@ -197,7 +205,8 @@ internal sealed partial class SkyDock
             PaintValue(current);
         };
         // Keep rendering tied to the pointer, not to the audio endpoint or DDC response.
-        bool pending=false,writing=false,drag=false;
+        bool pending=false,writing=false;
+        var monitorPoint=Win.Mouse;
         long localUntil=0;
         var wait=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(brightness?110:32)};
         async void Flush(){
@@ -206,7 +215,7 @@ internal sealed partial class SkyDock
             int n=(int)Round(slider.Value);
             pending=false;writing=true;
             try{
-                if(brightness)await Device.Brightness(new("brightness",n),Win.Mouse,default);
+                if(brightness)await Device.Brightness(new("brightness",n),monitorPoint,default);
                 else await Task.Run(()=>Device.Sound(new("volume",n)));
             }catch{
                 if(!disposed&&root.IsVisible&&!pending)sky.Island.Toast("Не удалось изменить уровень");
@@ -222,27 +231,38 @@ internal sealed partial class SkyDock
             pending=true;
             if(!writing&&!wait.IsEnabled)wait.Start();
         };
-        void PointAt(double y)=>slider.Value=LevelAt(y,slider.ActualHeight);
-        slider.PreviewMouseLeftButtonDown+=(_,e)=>{
-            e.Handled=true;slider.Focus();drag=slider.CaptureMouse();
-            PointAt(e.GetPosition(slider).Y);
+        // A Slider's default vertical template only hit-tests its narrow track and thumb.
+        // Capture at the entire tile, keeping keyboard and automation on the Slider.
+        void PointAt(double y)=>slider.Value=LevelAt(y,root.ActualHeight);
+        void EndGesture(){
+            interacting=false;
+            if(root.IsMouseCaptured)root.ReleaseMouseCapture();
+            Flush();
+        }
+        root.PreviewMouseLeftButtonDown+=(_,e)=>{
+            e.Handled=true;
+            slider.Focus();monitorPoint=Win.Mouse;
+            interacting=root.CaptureMouse();
+            PointAt(e.GetPosition(root).Y);
         };
-        slider.PreviewMouseMove+=(_,e)=>{
-            if(!drag||!slider.IsMouseCaptured)return;
-            e.Handled=true;PointAt(e.GetPosition(slider).Y);
+        root.PreviewMouseMove+=(_,e)=>{
+            if(!interacting||!root.IsMouseCaptured)return;
+            e.Handled=true;
+            if(e.LeftButton==System.Windows.Input.MouseButtonState.Released){EndGesture();return;}
+            PointAt(e.GetPosition(root).Y);
         };
-        slider.PreviewMouseLeftButtonUp+=(_,e)=>{
-            if(!drag)return;
-            e.Handled=true;PointAt(e.GetPosition(slider).Y);
-            slider.ReleaseMouseCapture();drag=false;Flush();
+        root.PreviewMouseLeftButtonUp+=(_,e)=>{
+            if(!interacting)return;
+            e.Handled=true;PointAt(e.GetPosition(root).Y);EndGesture();
         };
-        slider.LostMouseCapture+=(_,_)=>{drag=false;Flush();};
-        slider.PreviewMouseWheel+=(_,e)=>{
-            e.Handled=true;slider.Value=Clamp(slider.Value+Sign(e.Delta)*2,0,100);
+        root.LostMouseCapture+=(_,_)=>{interacting=false;Flush();};
+        root.PreviewMouseWheel+=(_,e)=>{
+            e.Handled=true;monitorPoint=Win.Mouse;
+            slider.Value=Clamp(slider.Value+Sign(e.Delta)*2,0,100);
         };
-        slider.Unloaded+=(_,_)=>{wait.Stop();if(!disposed)Flush();};
+        root.Unloaded+=(_,_)=>{wait.Stop();if(!disposed)EndGesture();};
         update=n=>{
-            if(pending||writing||drag||slider.IsMouseCaptureWithin||Environment.TickCount64<localUntil)return;
+            if(pending||writing||interacting||root.IsMouseCaptureWithin||Environment.TickCount64<localUntil)return;
             read=true;slider.Value=n??0;read=false;PaintValue(n);
         };
         return Tile(root,20);

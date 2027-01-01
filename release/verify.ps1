@@ -12,4 +12,5 @@ foreach($entry in $files){
     if($item.Length -ne $entry.Value.bytes -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $entry.Value.sha256){throw "Mismatch $($entry.Name)"}
 }
 if($manifest.files.'Skydive Setup.exe'.sha256 -ne $manifest.installer_sha256){throw 'Invalid installer manifest'}
+if(!$manifest.files.'Sky Offline.msi'.sha256){throw 'Missing offline MSI'}
 Write-Output ("Verified {0} files. Installer SHA-256 {1}" -f $files.Count,$manifest.installer_sha256)

@@ -41,7 +41,11 @@ internal sealed partial class SkyDock
         if(!narrow)Add("search","Поиск приложений",Glyph("\uE721",19),()=>Toggle("search"));
         Add("view","Окна и фоновые приложения",Glyph("\uE7C4",19),()=>Toggle("windows"),false,ToggleDesktop);
         anchors["view"].ToolTip="Окна и фон  /  правая кнопка — свернуть или вернуть окна";
-        int extra=(narrow?3:4)*pitch+24+16+15+45+68+30+32;
+        if(!narrow){
+            Add("orbit","Орбита · таймер, заметка и файлы",OrbitIcon(),()=>Toggle("orbit"),false,()=>sky.SetWinter(!prefs.Winter));
+            anchors["orbit"].ToolTip="Орбита  ·  правая кнопка — Новый год";
+        }
+        int extra=(narrow?3:5)*pitch+24+16+15+45+68+30+32;
         int available=Math.Max(0,Math.Min(11,(int)(width-extra-16)/pitch));
         void App(AppEntry item,List<Target> windows){
             string id="app/"+item.Key;
@@ -50,7 +54,7 @@ internal sealed partial class SkyDock
                 if(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)&&item.Launch.Length!=0){Launch(item,true);return;}
                 if(current.Count>1){AppActions(item,current,id);return;}
                 if(current.Count==1){
-                    if(Win.IsIconic(current[0].Hwnd)||current[0].Hwnd!=Win.GetForegroundWindow())Lift(item);
+
                     SelectWindow(current[0],true);return;
                 }
                 Launch(item);

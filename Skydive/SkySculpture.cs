@@ -202,7 +202,8 @@ public sealed class SkySculpture
     float easeX,easeY,easeRoll,easeScale=1,eyes=1,handX=.68f,handY=.59f,handSize,oldTime=-1,energy;
     double oldHop=-1,hop;
     public double EaseHop(double target,double t){double f=oldHop<0?1:1-Math.Exp(-11*Math.Clamp(t-oldHop,.01,.09));oldHop=t;hop+=(target-hop)*f;return hop;}
-    bool drawing,firstFrame=true;
+    volatile bool drawing;
+    bool firstFrame=true;
     public BitmapSource Frame(Mood mood, float t, float x, float y, float level,bool defer=false)
     {
         if(drawing)return image;
@@ -217,8 +218,11 @@ public sealed class SkySculpture
     {
         drawing=true;
         try{
-            await Task.Run(()=>Rasterize(mood,t,x,y,level));
-            if(!image.Dispatcher.HasShutdownStarted)image.WritePixels(new Int32Rect(0,0,size,size),pixels,size*4,0);
+            var owner=image.Dispatcher;
+            await Task.Run(()=>Rasterize(mood,t,x,y,level)).ConfigureAwait(false);
+            if(!owner.HasShutdownStarted)
+                await owner.InvokeAsync(()=>image.WritePixels(new Int32Rect(0,0,size,size),pixels,size*4,0),
+                    System.Windows.Threading.DispatcherPriority.Render);
         }catch(Exception e){Paths.Log("pet-frame",e);}
         finally{drawing=false;}
     }
