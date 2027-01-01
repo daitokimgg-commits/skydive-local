@@ -126,26 +126,26 @@
     <section id="download" class="section" aria-labelledby="download-title">
       <p class="eyebrow">05 / Загрузка</p>
       <h2 id="download-title">Sky 3.5.10</h2>
-      <div class="notice" id="release-status"><strong>Публичный кандидат находится на финальной проверке.</strong> Публичный выпуск ещё не подтверждён: ссылки на файлы появятся здесь после публикации GitHub Release и проверки скачивания.</div>
+      <div class="notice" id="release-status"><strong>Финальный локальный кандидат проверен по манифесту.</strong> Публичный выпуск ещё не подтверждён: ссылки на файлы появятся здесь после публикации GitHub Release и проверки скачивания.</div>
       <!-- RELEASE_LINKS_START -->
       <p><a class="button secondary" href="https://github.com/daitokimgg-commits/skydive-local/releases">Открыть GitHub Releases ↗</a></p>
 <p class="muted">Форматы, подготовленные для публикации:</p>
       <div class="download-grid">
         <article class="glass download-card">
-          <span class="file-type">MSI</span><h3>Sky Offline.msi</h3><p>Офлайн-установщик для текущего пользователя Windows.</p><strong class="size">см. манифест</strong>
-          <details><summary>SHA-256</summary><code class="checksum">см. manifest.json</code></details>
+          <span class="file-type">MSI</span><h3>Sky Offline.msi</h3><p>Офлайн-установщик для текущего пользователя Windows.</p><strong class="size">292 248 507 байт</strong>
+          <details><summary>SHA-256</summary><code class="checksum">166cc4e7d6e85d4d1de8fde4d021bf46861e7c4fd777b95519c1dfacfbba3594</code></details>
         </article>
         <article class="glass download-card">
-          <span class="file-type">EXE</span><h3>Skydive Setup.exe</h3><p>Установщик с мастером настройки и вариантами дополнений.</p><strong class="size">см. манифест</strong>
-          <details><summary>SHA-256</summary><code class="checksum">см. manifest.json</code></details>
+          <span class="file-type">EXE</span><h3>Skydive Setup.exe</h3><p>Установщик с мастером настройки и вариантами дополнений.</p><strong class="size">289 480 052 байт</strong>
+          <details><summary>SHA-256</summary><code class="checksum">bd28d4ae4b9cfd82d5ec18b2b26b7a69691bd877107f29928b2766f2ce35ac8d</code></details>
         </article>
         <article class="glass download-card">
-          <span class="file-type">ZIP</span><h3>Sky Link.zip</h3><p>Распаковываемое расширение Chrome и Edge.</p><strong class="size">см. манифест</strong>
-          <details><summary>SHA-256</summary><code class="checksum">см. manifest.json</code></details>
+          <span class="file-type">ZIP</span><h3>Sky Link.zip</h3><p>Распаковываемое расширение Chrome и Edge.</p><strong class="size">63 278 байт</strong>
+          <details><summary>SHA-256</summary><code class="checksum">f32eeec70cbb6e86d8534712e4cda16e5270ed4ebf0a704ecbaca049b704af77</code></details>
         </article>
       </div>
       <!-- RELEASE_LINKS_END -->
-      <p class="muted">Фактические размеры и SHA-256 будут опубликованы после финальной проверки манифеста сборки. Бинарные файлы в этом манифесте не подписаны (<code>signed: false</code>). SHA-256 помогает проверить целостность, но не подтверждает происхождение программы.</p>
+      <p class="muted">Размеры и SHA-256 соответствуют отдельно пересобранному и проверенному кандидату 3.5.10; файлы пока не опубликованы. Бинарные файлы в этом манифесте не подписаны (<code>signed: false</code>). SHA-256 помогает проверить целостность, но не подтверждает происхождение программы.</p>
       <details class="glass command-details"><summary>Как проверить SHA-256 в PowerShell</summary><pre><code>Get-FileHash -LiteralPath ".\Sky Offline.msi" -Algorithm SHA256</code></pre><p>Сравни поле Hash с приведённым значением до запуска файла. Если оно отличается — не запускай установщик.</p></details>
     </section>
     <section id="install" class="section" aria-labelledby="install-title">

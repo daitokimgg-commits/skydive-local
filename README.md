@@ -75,13 +75,13 @@
 
 ### Контрольные суммы локального кандидата 3.5.10
 
-Сверяй только хеши из манифеста фактически опубликованного релиза. До публикации файлы недоступны на GitHub.
+Хеши ниже проверены для финального локального кандидата из коммита 2678e66048dc990614f5e25863aca9c054c4fb2d. Пока он не опубликован. После публикации сверяй их с манифестом в Releases.
 
 | Файл | SHA-256 |
 | --- | --- |
-| Sky Offline.msi | `см. manifest.json` |
-| Skydive Setup.exe | `см. manifest.json` |
-| Sky Link.zip | `см. manifest.json` |
+| Sky Offline.msi | `166cc4e7d6e85d4d1de8fde4d021bf46861e7c4fd777b95519c1dfacfbba3594` |
+| Skydive Setup.exe | `bd28d4ae4b9cfd82d5ec18b2b26b7a69691bd877107f29928b2766f2ce35ac8d` |
+| Sky Link.zip | `f32eeec70cbb6e86d8534712e4cda16e5270ed4ebf0a704ecbaca049b704af77` |
 
 ## Установка Sky Link
 
