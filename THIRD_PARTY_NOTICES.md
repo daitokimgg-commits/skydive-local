@@ -13,7 +13,7 @@ The MIT license in [LICENSE](LICENSE) is for original Skydive Local code and doc
 | Component | Source and terms to verify against the exact artifact |
 | --- | --- |
 | .NET runtime, Windows Desktop and Microsoft packages | [dotnet/runtime](https://github.com/dotnet/runtime), exact NuGet package LICENSE and THIRD-PARTY-NOTICES files |
-| ONNX Runtime 1.22.1 | [Microsoft ONNX Runtime](https://github.com/microsoft/onnxruntime), package license and third-party notices |
+| ONNX Runtime managed 1.22.1 / native 1.28.2 | [Microsoft ONNX Runtime](https://github.com/microsoft/onnxruntime), package license and third-party notices |
 | Microsoft Edge WebView2 1.0.4402.50 | [Distribution documentation](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution), applicable package license and notice |
 | NAudio 2.2.1 Core/Wasapi | [NAudio](https://github.com/naudio/NAudio), MIT |
 | sherpa-onnx 2.0.4 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), Apache-2.0 metadata; native binary component licenses must be checked separately |
