@@ -3,9 +3,9 @@
   <p><strong>Рабочий стол, который ощущается твоим.</strong></p>
   <p>Liquid Glass · Dynamic Island · Sky Link &nbsp;|&nbsp; Windows 10/11 x64</p>
   <p><a href="README.en.md">English</a> · <a href="https://github.com/daitokimgg-commits/skydive-local">Официальный репозиторий</a> · <a href="CONTRIBUTING.md">Участие в разработке</a> · <a href="SECURITY.md">Безопасность</a></p>
-  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe"><img src="docs/assets/download-ru.svg" width="320" alt="Скачать Sky для Windows (EXE)"></a></p>
-  <p><strong><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe">Скачать Sky для Windows (EXE)</a></strong> · 3.5.10 · x64 · 276 MiB</p>
-  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi">Офлайн MSI</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Link.zip">Sky Link ZIP</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10">Все файлы релиза</a> · <a href="https://daitokimgg-commits.github.io/skydive-local/">Сайт Sky</a></p>
+  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Skydive.Setup.exe"><img src="docs/assets/download-ru.svg" width="320" alt="Скачать Sky для Windows (EXE)"></a></p>
+  <p><strong><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Skydive.Setup.exe">Скачать Sky для Windows (EXE)</a></strong> · 3.5.11 · x64 · 305 MiB</p>
+  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Sky.Offline.msi">MSI (резервный)</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Sky.Link.zip">Sky Link ZIP</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.11">Все файлы релиза</a> · <a href="https://daitokimgg-commits.github.io/skydive-local/">Сайт Sky</a></p>
   <img src="docs/assets/sky-dock.png" width="100%" alt="Предпросмотр Sky: стеклянный док, Dynamic Island и раскрытое меню">
   <p><sub>Предпросмотр интерфейса — Dynamic Island, стеклянное меню и док.</sub></p>
 </div>
@@ -14,11 +14,11 @@
 
 ## Быстрый старт
 
-1. Нажми [Скачать Sky для Windows (EXE)](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe) или выбери [офлайн MSI](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi).
-2. Сверь SHA-256 скачанного файла по [манифесту](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/manifest.json).
-3. Установи Sky и открой его из меню «Пуск». В настройках можно включить Sky Link и выбрать, заменять ли панель задач.
+1. Нажми [Скачать Sky для Windows (EXE)](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Skydive.Setup.exe) или выбери [офлайн MSI](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Sky.Offline.msi).
+2. Сверь SHA-256 скачанного файла по [манифесту](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/manifest.json).
+3. Запусти единый EXE. Sky, движок Ollama, голосовые модели и Sky Link уже внутри. Мастер сам предложит загрузку Qwen 3.5 (около 3,3 ГБ) и WebView2, если его нет. При обрыве повтори загрузку; без интернета можно отложить её. Открой Sky из меню «Пуск». В настройках можно включить Sky Link и выбрать, заменять ли панель задач.
 
-Версия **3.5.10** опубликована. Установщики не подписаны: не отключай защиту Windows. [Все файлы и инструкция](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10).
+Версия **3.5.11** опубликована. Единый EXE — единственный файл, нужный для обычной установки. Скриншоты показывают демонстрационный интерфейс 3.5.10. Встроенный .NET 8 вышел из поддержки Microsoft; переход на поддерживаемую версию необходимо выполнить отдельно. Установщики не подписаны: не отключай защиту Windows. [Все файлы и инструкция](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.11).
 
 ## Возможности
 
@@ -26,7 +26,7 @@
 - **Dynamic Island.** Компактный интерфейс Ская, голосовые команды, события, уведомления и медиа. Для микрофона и дополнительных подключений предусмотрены отдельные настройки.
 - **Орбита.** Таймер фокуса на 5, 15, 25 или 45 минут, заметка на этом компьютере и временная полка до четырёх ссылок на локальные файлы. Ссылка не перемещает файл.
 - **Sky Link (Manifest V3).** Chrome и Edge: чтение разрешённых вкладок, поиск в статье, выделение и перевод, видеоплеер, переходы и подготовка черновиков.
-- **Локальный ИИ и инструменты.** В комплекте локальные модели распознавания речи и коротких команд. Для части диалоговых задач и работы с текстом страницы можно дополнительно подключить Ollama с Qwen.
+- **Локальный ИИ и инструменты.** В комплекте локальные модели распознавания речи и коротких команд. Для части диалоговых задач и работы с текстом страницы движок Ollama входит в установщик, а Qwen загружается автоматически по умолчанию.
 - **Рабочие папки и устройства.** Поиск по имени файла и времени изменения, переключение проектов, управление звуком отдельных приложений, показ доступных данных подключённых устройств.
 
 Расширенные функции зависят от разрешений, режима работы и установленных приложений. Проверяй результат действий, ответов моделей и источники.
@@ -59,30 +59,30 @@
 
 ## Установка
 
-1. Открой [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) и выбери опубликованную версию. Актуальная версия — [3.5.10](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10).
-2. Скачай [Skydive.Setup.exe](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe) (интерактивная установка с дополнительными компонентами) или [Sky.Offline.msi](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi) (офлайн-установка).
+1. Открой [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) и выбери опубликованную версию. Актуальная версия — [3.5.11](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.11).
+2. Скачай [Skydive.Setup.exe](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Skydive.Setup.exe) (единый рекомендуемый установщик: компоненты скачиваются по необходимости) или [Sky.Offline.msi](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Sky.Offline.msi) (резервный базовый офлайн-вариант без автоматической загрузки Qwen).
 3. Сверь SHA-256 скачанного файла с опубликованным `manifest.json`. Например, в PowerShell:
 
    ```powershell
-   Get-FileHash -LiteralPath '.\Sky.Offline.msi' -Algorithm SHA256
+   Get-FileHash -LiteralPath '.\Skydive.Setup.exe' -Algorithm SHA256
    ```
 
-4. Запусти выбранный установщик, прочитай его настройки. Дополнительные компоненты могут потребовать интернет и место на диске.
+4. Запусти выбранный установщик, прочитай его настройки. Для первой загрузки Qwen нужен интернет и около 3,3 ГБ трафика; предусмотрены повтор загрузки и ярлык «Sky — локальная модель». FFmpeg и Z-Image Turbo остаются необязательными опциями. Рекомендуется 16 ГБ свободного места для установки со всеми дополнениями.
 5. Открой Skydive Local из меню «Пуск». В настройках можно включить или отключить замену панели задач, масштабирование значков и эффекты движения.
 
 Для первой публичной сборки EXE использует новый идентификатор установщика. Если уже установлена прежняя локальная тестовая сборка, не устанавливай публичный EXE поверх неё без резервной копии и отдельной проверки переноса. На чистом ПК это не требуется.
 
 Если Windows предупреждает о неподписанном приложении, не отключай защиту: сначала проверь источник и контрольную сумму. Сама по себе контрольная сумма не заменяет цифровую подпись.
 
-### Контрольные суммы релиза 3.5.10
+### Контрольные суммы релиза 3.5.11
 
-Хеши ниже совпадают с опубликованными GitHub SHA-256 для сборки из коммита 2678e66048dc990614f5e25863aca9c054c4fb2d. Сверяй их с [манифестом](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/manifest.json) или [SHA256SUMS.txt](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/SHA256SUMS.txt). GitHub заменил пробелы в исходных именах файлов точками.
+Хеши ниже совпадают с опубликованными GitHub SHA-256 для сборки из коммита 55334a445ac0657dde5c2863b165de2d2afb98f0. Сверяй их с [манифестом](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/manifest.json) или [SHA256SUMS.txt](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/SHA256SUMS.txt). GitHub заменил пробелы в исходных именах файлов точками.
 
 | Файл | SHA-256 |
 | --- | --- |
-| Sky.Offline.msi | `166cc4e7d6e85d4d1de8fde4d021bf46861e7c4fd777b95519c1dfacfbba3594` |
-| Skydive.Setup.exe | `bd28d4ae4b9cfd82d5ec18b2b26b7a69691bd877107f29928b2766f2ce35ac8d` |
-| Sky.Link.zip | `f32eeec70cbb6e86d8534712e4cda16e5270ed4ebf0a704ecbaca049b704af77` |
+| Sky.Offline.msi | `f4529c5cc305d3a565d97ef04e905c90a1478f121d242630f3368d348057cbc6` |
+| Skydive.Setup.exe | `385a9a76ca0f0788ad8dbebb3137144ef206787697f84742dfeae83eb374854c` |
+| Sky.Link.zip | `da3e1c335c7e08919e68fbb87f1deb0b6daaec2d721d890a9ca53b11eacd7a62` |
 
 ## Установка Sky Link
 
@@ -98,7 +98,7 @@
 
 ## Сборка из исходников
 
-Проект: C# / WPF / .NET 8, Windows x64. Зафиксированные версии NuGet находятся в `Skydive/packages.lock.json`. Для воспроизведения сборки 3.5.10 использован .NET SDK **8.0.426**.
+Проект: C# / WPF / .NET 8, Windows x64. Зафиксированные версии NuGet находятся в `Skydive/packages.lock.json`. Для воспроизведения сборки 3.5.11 использован .NET SDK **8.0.426**.
 
 Из корня клонированного репозитория в PowerShell:
 
@@ -114,10 +114,10 @@ dotnet publish .\Skydive\Skydive.csproj -c Release -r win-x64 --self-contained t
 Для подготовки EXE и MSI в Windows предусмотрен `release/build.ps1`. Ему требуются зафиксированный SDK, Inno Setup 6, WiX 4.0.6, Python, файлы моделей и проверенный подписанный загрузчик WebView2. Исходники приложения, установщика и сценариев должны быть зафиксированы в Git; скрипт собирает их из архива коммита. Пример с путями-заполнителями (подставь реальные пути к проверенным зависимостям):
 
 ```powershell
-.\release\build.ps1 -OutputName local-3.5.10 -Models 'C:\path\to\Models' `
+.\release\build.ps1 -OutputName local-3.5.11 -Models 'C:\path\to\Models' `
   -Wix 'C:\path\to\wix.exe' -WebviewSetup 'C:\path\to\MicrosoftEdgeWebview2Setup.exe' `
   -Compiler 'C:\path\to\ISCC.exe'
-.\release\verify.ps1 -Path .\dist\local-3.5.10
+.\release\verify.ps1 -Path .\dist\local-3.5.11
 ```
 
 Скрипт сверяет хеши моделей, хеш и подпись загрузчика WebView2, версию, smoke-проверку и все файлы манифеста. Не подменяй зависимости, не добавляй ключи и не включай пользовательские данные. Не запускай тесты, меняющие рабочий стол или обращающиеся к живым сайтам, в CI и на основных профилях.
@@ -155,4 +155,4 @@ Get-ChildItem .\Skydive\SkyLink -Recurse -Filter *.js | ForEach-Object {
 
 ## Лицензия
 
-Авторский код проекта распространяется на условиях [MIT](LICENSE). У включённых сторонних компонентов и ассетов могут действовать отдельные условия и требования к атрибуции: см. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [ArtCredits.txt](Skydive/Assets/ArtCredits.txt) и [IntentCredits.txt](Skydive/Assets/IntentCredits.txt). MIT для авторского кода не заменяет условия лицензирования сторонних компонентов. В сборке 3.5.10 включены соответствующие уведомления.
+Авторский код проекта распространяется на условиях [MIT](LICENSE). У включённых сторонних компонентов и ассетов могут действовать отдельные условия и требования к атрибуции: см. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [ArtCredits.txt](Skydive/Assets/ArtCredits.txt) и [IntentCredits.txt](Skydive/Assets/IntentCredits.txt). MIT для авторского кода не заменяет условия лицензирования сторонних компонентов. В сборке 3.5.11 включены соответствующие уведомления.

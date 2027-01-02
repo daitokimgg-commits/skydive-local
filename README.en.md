@@ -3,9 +3,9 @@
   <p><strong>Make your desktop feel like your own.</strong></p>
   <p>Liquid Glass · Dynamic Island · Sky Link &nbsp;|&nbsp; Windows 10/11 x64</p>
   <p><a href="README.md">Русский README</a> · <a href="https://github.com/daitokimgg-commits/skydive-local">Official repository</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a></p>
-  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe"><img src="docs/assets/download-en.svg" width="320" alt="Download Sky for Windows (EXE)"></a></p>
-  <p><strong><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe">Download Sky for Windows (EXE)</a></strong> · 3.5.10 · x64 · 276 MiB</p>
-  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi">Offline MSI</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Link.zip">Sky Link ZIP</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10">All release files</a> · <a href="https://daitokimgg-commits.github.io/skydive-local/">Sky website</a></p>
+  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Skydive.Setup.exe"><img src="docs/assets/download-en.svg" width="320" alt="Download Sky for Windows (EXE)"></a></p>
+  <p><strong><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Skydive.Setup.exe">Download Sky for Windows (EXE)</a></strong> · 3.5.11 · x64 · 305 MiB</p>
+  <p><a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Sky.Offline.msi">Recovery MSI</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Sky.Link.zip">Sky Link ZIP</a> · <a href="https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.11">All release files</a> · <a href="https://daitokimgg-commits.github.io/skydive-local/">Sky website</a></p>
   <img src="docs/assets/sky-dock.png" width="100%" alt="Sky interface preview: glass dock, Dynamic Island, and expanded menu">
   <p><sub>Interface preview — Dynamic Island, glass menu, and dock.</sub></p>
 </div>
@@ -14,11 +14,11 @@
 
 ## Quick install
 
-1. [Download Sky for Windows (EXE)](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe) or choose the [offline MSI](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi).
-2. Check the SHA-256 against the [release manifest](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/manifest.json).
-3. Install and launch Sky from Start. Choose whether to replace the taskbar and enable Sky Link in Settings.
+1. [Download Sky for Windows (EXE)](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Skydive.Setup.exe) or choose the [offline MSI](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Sky.Offline.msi).
+2. Check the SHA-256 against the [release manifest](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/manifest.json).
+3. Run the EXE. Sky, the CPU Ollama engine, speech models and Sky Link are included. The wizard downloads the exact Qwen 3.5 model (~3.3 GB) and WebView2 if missing; retry or defer the downloads if the network is unavailable. Launch Sky from Start. Choose whether to replace the taskbar and enable Sky Link in Settings.
 
-Version **3.5.10** is published. Installers are unsigned; do not disable Windows security. [All release files](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10).
+Version **3.5.11** is published. Installers are unsigned; do not disable Windows security. [All release files](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.11).
 
 ## Features
 
@@ -26,7 +26,7 @@ Version **3.5.10** is published. Installers are unsigned; do not disable Windows
 - Dynamic Island for the assistant, media, events and notifications.
 - Orbit focus tools: 5/15/25/45-minute presets, a locally saved note and a temporary shelf of up to four local file references.
 - Sky Link, an opt-in Manifest V3 extension for Chrome and Edge: article search, selected text, media controls, navigation, and draft input.
-- Local speech and intent models; optional Ollama/Qwen for some dialogue and page text tasks.
+- Local speech and intent models; bundled Ollama runtime and default Qwen download for dialogue and page text tasks.
 - Workspace folders, per-app audio and device information, subject to permissions and available drivers.
 
 ### Orbit
@@ -50,10 +50,10 @@ Windows 10 build 19041+ or Windows 11, x64. The Sky Link manifest specifies Chro
 
 ## Install
 
-1. Open [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) and choose a published version. The current release is [3.5.10](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.10).
-2. Download [Skydive.Setup.exe](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Skydive.Setup.exe) (interactive) or [Sky.Offline.msi](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.10/Sky.Offline.msi) (offline).
-3. Verify the SHA-256 against the published manifest. The published checksums match the [Russian README](README.md#контрольные-суммы-релиза-3510). GitHub replaces spaces with dots in asset names.
-4. Read the installer options, install, then launch Skydive Local. Taskbar replacement and extra connections are configurable. Extra components may require internet access and disk space.
+1. Open [Releases](https://github.com/daitokimgg-commits/skydive-local/releases) and choose a published version. The current release is [3.5.11](https://github.com/daitokimgg-commits/skydive-local/releases/tag/v3.5.11).
+2. Download [Skydive.Setup.exe](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Skydive.Setup.exe) (recommended all-in-one installer) or [Sky.Offline.msi](https://github.com/daitokimgg-commits/skydive-local/releases/download/v3.5.11/Sky.Offline.msi) (recovery base package, no automatic Qwen download).
+3. Verify the SHA-256 against the published manifest. The published checksums match the [Russian README](README.md#контрольные-суммы-релиза-3511). GitHub replaces spaces with dots in asset names.
+4. Read the installer options, install, then launch Skydive Local. Taskbar replacement and extra connections are configurable. Internet is required for the initial Qwen download (~3.3 GB) and any missing WebView2. FFmpeg and Z-Image Turbo are optional. The screenshots are previews of 3.5.10; the bundled .NET 8 has reached Microsoft end of support.
 
 Do not bypass Windows security; the prepared installers are unsigned. A checksum does not replace a digital signature.
 
