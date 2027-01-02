@@ -23,3 +23,8 @@ The MIT license in [LICENSE](LICENSE) is for original Skydive Local code and doc
 | WebView2 bootstrapper, Inno Setup / WiX | Applicable redistribution terms for the exact tool or redistributable used |
 
 The public 3.5.10 build is separate from the previous private build which used sherpa-onnx 1.13.8. The public release uses sherpa-onnx 2.0.4; upstream [merged PR #4055](https://github.com/k2-fsa/sherpa-onnx/pull/4055) removed built-in eSpeak and Piper phonemization. The native DLL extracted directly from the final MSI matches the official NuGet Windows x64 package (SHA-256 ed3560d8abd22766f97c873c00e51701fa92be2a2b9a20646e21a8cde681fb6a); old eSpeak initialization/data markers were absent. Both installers were packaged from the same verified source snapshot and publish folder, and GitHub asset hashes match its manifest. This is a technical inventory, not a legal warranty. See Skydive/ThirdPartyLicenses/MODELS.md for exact model sources and bundled license files. The public source repository is subject to its own release audit.
+
+## Sky 3.5.11 additions
+
+- CPU-only Ollama runtime: upstream [Ollama](https://github.com/ollama/ollama), MIT. `release/cpu-runtime.json` pins the exact official signed Windows distribution files; runtime includes Ollama, Go, llama.cpp and vendor notices.
+- Qwen3.5 4B Q4_K_M is fetched from the [official Ollama library](https://ollama.com/library/qwen3.5:4b-q4_K_M), Apache-2.0 model license. `release/qwen35-4b.json` pins the manifest and layer hashes. Model weights are not embedded in or uploaded with the public installer.

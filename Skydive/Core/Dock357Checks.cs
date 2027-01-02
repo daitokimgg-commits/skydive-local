@@ -154,6 +154,18 @@ internal static partial class Diagnostics
                 dock.Pins=[fixture];dock.All=[fixture];dock.Rebuild(1200);
                 dock.UpdateLayout();
                 var start=DockChildren<Button>(dock.Bar).First(x=>AutomationProperties.GetName(x)==fixture.Name);
+                var recording=new List<(DockFlight view,double p,System.Windows.Media.Imaging.RenderTargetBitmap image)>();
+                void Capture(object? sender,EventArgs args){
+                    if(Application.Current.Windows.OfType<DockFlight>().FirstOrDefault() is not {} view||
+                       !view.IsLoaded||view.Fraction is <.04 or >.96||view.Content is not Grid panel||
+                       panel.ActualWidth<10||recording.Count>24)return;
+                    if(recording.Count>0&&recording[^1].view==view&&Math.Abs(recording[^1].p-view.Fraction)<.16)return;
+                    var snap=new System.Windows.Media.Imaging.RenderTargetBitmap(Math.Max(1,(int)(view.Width*.52)),
+                        Math.Max(1,(int)(view.Height*.52)),49.92,49.92,System.Windows.Media.PixelFormats.Pbgra32);
+                    snap.Render(panel);snap.Freeze();recording.Add((view,view.Fraction,snap));
+                }
+                System.Windows.Media.CompositionTarget.Rendering+=Capture;
+                try{
                 start.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Target? launched=null;
                 Require(await Wait(()=>(launched=DockInventory.Windows().FirstOrDefault(w=>w.Exe=="SkyDockFixture357"&&w.Title.StartsWith("Sky UI test")))!=null,7000),"real dock click launches a .lnk with arguments");
@@ -170,8 +182,33 @@ internal static partial class Diagnostics
                 Require(await Wait(()=>Win.IsIconic(started.Hwnd)),"show desktop minimizes test window");
                 DesktopButton("Вернуть окна");
                 Require(await Wait(()=>!Win.IsIconic(started.Hwnd)),"restore previously minimized test window");
-                Require(string.Equals(owner.MainModule?.FileName,path,StringComparison.OrdinalIgnoreCase)&&DockInventory.RequestClose(started)
+                Win.ShowWindowAsync(started.Hwnd,6);
+                Require(await Wait(()=>Win.IsIconic(started.Hwnd)),"minimize before dock restore");
+                dock.SelectWindow(started);
+                var stream=Application.Current.Windows.OfType<DockFlight>().SingleOrDefault();
+                Note("DWM slices before restore: "+(stream?.Streams??0));
+                if(stream!=null)Require(Win.IsIconic(started.Hwnd),"flight starts before window shows");
+                Require(await Wait(()=>!Win.IsIconic(started.Hwnd)),"restore through dock");
+                await Task.Delay(150);
+                Require(!Application.Current.Windows.OfType<DockFlight>().Any(),"no second overlay after restore");
+                dock.TrackExit([started]);
+                Require(string.Equals(owner.MainModule?.FileName,path,StringComparison.OrdinalIgnoreCase)&&CloseWindow.Try(started,out _)
                     &&await Wait(()=>owner.HasExited),"close only the window launched from the dock");
+                await Task.Delay(480);
+                }finally{System.Windows.Media.CompositionTarget.Rendering-=Capture;}
+                int track=0;
+                foreach(var group in recording.GroupBy(r=>r.view)){
+                    ++track;
+                    Note($"Motion {track} closing={group.Key.ClosingFlight}, drawn={group.Key.DrawnFrames}, maxGap={group.Key.MaxGapMs:0.0}ms, samples={group.Count()}");
+                    foreach(var sample in group){
+                        var codec=new System.Windows.Media.Imaging.PngBitmapEncoder();
+                        codec.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(sample.image));
+                        using var dest=File.Create(Paths.Data($"motion-{track}-{sample.p*100:000}.png"));codec.Save(dest);
+                    }
+                    Require(group.Count()>=2&&group.Key.DrawnFrames>=4,"visible intermediate animation frames");
+                }
+                if(!Motion.CalmNow)Require(track==3&&recording.Last().view.ClosingFlight,
+                    "one launch, one restore and one verified close transition");
             }
             dock.SetAutoHide();
             Require(await Wait(()=>!dock.IsVisible),"chevron hides the live bar");

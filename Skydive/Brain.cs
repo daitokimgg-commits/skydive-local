@@ -16,7 +16,7 @@ internal sealed class Brain
     public string Status {get;private set;}="Проверяю Ollama…";
     internal static string? Ollama()
     {
-        foreach(var dir in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Ollama"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Ollama")})
+        foreach(var dir in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Ollama"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Ollama"),Path.Combine(AppContext.BaseDirectory,"Runtime")})
         {
             var exe=Path.Combine(dir,"ollama.exe");
             if(File.Exists(exe))return exe;

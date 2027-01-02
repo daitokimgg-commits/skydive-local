@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=Skydive.Local.Public.2
 AppName=Skydive Local
-AppVersion=3.5.10
+AppVersion=3.5.11
 AppPublisher=Skydive Local
 DefaultDirName={localappdata}\SkydiveLocal\Sky
 DefaultGroupName=Skydive Local
@@ -19,7 +19,7 @@ MinVersion=10.0.19041
 SetupIconFile=..\Skydive\Sky.ico
 UninstallDisplayIcon={app}\Skydive.exe
 WizardStyle=modern
-OutputDir=..\dist\3.5.10
+OutputDir=..\dist\3.5.11
 OutputBaseFilename=Skydive Setup
 Compression=lzma2/fast
 SolidCompression=yes
@@ -35,29 +35,27 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Создать или обновить ярлык Skydive Local"; GroupDescription: "Ярлыки"
 Name: "startmenu"; Description: "Добавить в меню «Пуск»"; GroupDescription: "Ярлыки"
-Name: "models"; Description: "Диалог и зрение (Ollama и Qwen, до 7 ГБ, если ещё не установлены)"; GroupDescription: "Дополнительно · требуется интернет"; Flags: unchecked
+Name: "models"; Description: "Локальный ИИ Qwen · автоматически (около 3,3 ГБ, интернет)"; GroupDescription: "Диалог и зрение"
 Name: "media"; Description: "Фото и видео · FFmpeg 9.1 (114 МБ)"; GroupDescription: "Дополнительно · требуется интернет"; Flags: unchecked
 Name: "illustrator"; Description: "Рисование Z-Image Turbo (6,8 ГБ, видеокарта Vulkan)"; GroupDescription: "Дополнительно · требуется интернет"; Flags: unchecked
-Name: "webview"; Description: "WebView2 для встроенных сайтов, если его нет"; GroupDescription: "Дополнительно · требуется интернет"; Flags: unchecked
+Name: "webview"; Description: "WebView2 для встроенных сайтов, если его нет"; GroupDescription: "Рекомендуемые компоненты · требуется интернет"
 Name: "startup"; Description: "Запускать Skydive при входе в Windows"; GroupDescription: "Фоновый режим"; Flags: unchecked
 
 [Dirs]
 Name: "{app}\Models"
 [Files]
 Source: "..\work\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: webview; Check: NeedWebView
-Source: "..\dist\3.5.10\app\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\dist\3.5.11\app\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "guide.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{userdesktop}\Skydive Local"; Filename: "{app}\Skydive.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Skydive.exe"; Tasks: desktopicon; Check: StandardInstall
 Name: "{userprograms}\Skydive Local"; Filename: "{app}\Skydive.exe"; WorkingDir: "{app}"; Tasks: startmenu; Check: StandardInstall
 Name: "{userprograms}\Sky — диагностика"; Filename: "{app}\Skydive.exe"; Parameters: "--safe"; WorkingDir: "{app}"; Tasks: startmenu; Check: StandardInstall
 Name: "{userdesktop}\Sky Link"; Filename: "{app}\Skydive.exe"; Parameters: "--settings"; WorkingDir: "{app}"; Check: HasSkyLink
+Name: "{userprograms}\Sky — локальная модель"; Filename: "{app}\Skydive.exe"; Parameters: "--prepare-models"; WorkingDir: "{app}"; Tasks: startmenu; Check: StandardInstall
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Skydive Local"; ValueData: """{app}\Skydive.exe"" --startup"; Flags: uninsdeletevalue; Tasks: startup; Check: StandardInstall
 [Run]
-Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Устанавливаю Microsoft WebView2 для магазинов…"; Tasks: webview; Check: NeedWebView; Flags: runhidden waituntilterminated
-Filename: "{tmp}\OllamaSetup.exe"; Parameters: "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES"; StatusMsg: "Устанавливаю Ollama…"; Tasks: models; Check: FetchOllama; Flags: skipifdoesntexist waituntilterminated
-Filename: "{app}\Skydive.exe"; Parameters: "--prepare-models"; StatusMsg: "Проверяю локальные модели Qwen…"; Tasks: models; Check: HaveOllama; Flags: waituntilterminated
 Filename: "{app}\Skydive.exe"; Parameters: "--prepare-media"; StatusMsg: "Настраиваю редактор фото и видео…"; Tasks: media; Check: InteractiveInstall; Flags: waituntilterminated
 Filename: "{app}\Skydive.exe"; Parameters: "--prepare-art"; StatusMsg: "Настраиваю рисование…"; Tasks: illustrator; Check: InteractiveInstall; Flags: waituntilterminated
 Filename: "{app}\Skydive.exe"; Parameters: "--installed"; WorkingDir: "{app}"; Description: "Запустить Skydive Local"; Check: StandardInstall; Flags: nowait postinstall skipifsilent
@@ -112,35 +110,6 @@ begin
             not (RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Ver) and (Ver <> '') and (Ver <> '0.0.0.0'));
 end;
 
-function HaveOllama: Boolean;
-begin
-  Result := InteractiveInstall and (FileExists(ExpandConstant('{localappdata}\Programs\Ollama\ollama.exe')) or
-            FileExists(ExpandConstant('{commonpf}\Ollama\ollama.exe')));
-end;
-
-function FetchOllama: Boolean;
-var Page: TDownloadWizardPage;
-begin
-  Result := False;
-  if not InteractiveInstall or not WizardIsTaskSelected('models') or HaveOllama then Exit;
-  Page := CreateDownloadPage('Дополнительные модели', 'Загрузка Ollama. Можно пропустить, Sky уже установлен.', nil);
-  Page.Add('https://github.com/ollama/ollama/releases/download/v0.40.25/OllamaSetup.exe',
-    'OllamaSetup.exe', '60604424688d1f4faf091db6fc83b7c995124f2f5880ef49385108cd8fad2489');
-  Page.Show;
-  try
-    try
-      Page.Download;
-      Result := True;
-    except
-      Log('Optional Ollama: ' + GetExceptionMessage);
-      if not Page.AbortedByUser then
-        MsgBox('Sky установлен. Не удалось загрузить Ollama. Повторить можно через установщик.', mbInformation, MB_OK);
-    end;
-  finally
-    Page.Hide;
-  end;
-end;
-
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Code: Integer; Exe: String; Found: TFindRec;
 begin
@@ -176,7 +145,7 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
-var CheckCode: Integer;
+var CheckCode, ComponentCode: Integer;
 begin
   if CurStep <> ssPostInstall then Exit;
   CheckCode := -1;
@@ -185,6 +154,26 @@ begin
     RaiseException(Format('Windows не смогла выполнить проверку Sky (код %d). Проверь целостность файла или используй пакет MSI. Журнал: %s', [CheckCode, ExpandConstant('{log}')]));
   end;
   Log('Sky runtime and installed files verified');
+  if InteractiveInstall then begin
+    if WizardIsTaskSelected('webview') and NeedWebView then begin
+      repeat
+        WizardForm.StatusLabel.Caption := 'Устанавливаю Microsoft WebView2…';
+        ComponentCode := -1;
+        if Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ComponentCode) then begin
+          if not NeedWebView then Break;
+        end;
+        Log(Format('WebView2 not verified: %d', [ComponentCode]));
+      until MsgBox('WebView2 пока не установлен. Проверь интернет. Повторить? Если нажать «Нет», Sky установится, но встроенные сайты будут недоступны.', mbConfirmation, MB_YESNO) = IDNO;
+    end;
+    if WizardIsTaskSelected('models') then begin
+      WizardForm.StatusLabel.Caption := 'Подготавливаю локальный ИИ Qwen…';
+      ComponentCode := -1;
+      if not Exec(ExpandConstant('{app}\Skydive.exe'), '--prepare-models "' + ExpandConstant('{src}\Qwen') + '"', ExpandConstant('{app}'), SW_SHOW, ewWaitUntilTerminated, ComponentCode) or (ComponentCode <> 0) then begin
+        Log(Format('Qwen not ready: %d', [ComponentCode]));
+        MsgBox('Sky установлен, но локальный ИИ ещё не готов. Позже открой «Sky — локальная модель» в меню Пуск, чтобы продолжить загрузку. Обычные голосовые команды доступны.', mbInformation, MB_OK);
+      end;
+    end;
+  end;
   if not StandardInstall then begin
     if not SaveStringToFile(ExpandConstant('{app}\trial.flag'), '{#SetupSetting("AppVersion")}', False) then
       RaiseException('Не удалось создать профиль пробной версии.');

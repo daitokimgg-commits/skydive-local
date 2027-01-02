@@ -1,6 +1,6 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
-    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.5.10',
+    [ValidatePattern('^[0-9A-Za-z][0-9A-Za-z._-]{0,50}$')][string]$OutputName='3.5.11',
     [string]$Models,
     [string]$Wix,
     [string]$WebviewSetup,
@@ -16,7 +16,7 @@ if(!(Test-Path -LiteralPath $Wix)){
 }
 $Wix=(Resolve-Path -LiteralPath $Wix).Path
 if(!$WebviewSetup){$WebviewSetup=Join-Path $root 'work\MicrosoftEdgeWebview2Setup.exe'}
-$version='3.5.10'
+$version='3.5.11'
 function Get-SkyDigest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
@@ -86,7 +86,15 @@ try {
             if((Get-SkyDigest (Join-Path $localModels $file)) -ne $modelManifest[$key].sha256){throw 'Portable model mismatch'}
         }
     }
-    & $Compiler '/Q' (Join-Path $stage 'installer\Skydive.iss')
+    # Include the signed local CPU runtime; an installed GPU build takes priority.
+    & (Join-Path $stage 'release\include-runtime.ps1') -App $app
+    $payload=[ordered]@{}
+    foreach($part in Get-ChildItem -LiteralPath $app -File -Recurse){
+        if($part.Extension -eq '.pdb'){continue}
+        $payload[$part.FullName.Substring($app.Length+1).Replace('\','/')]=Get-SkyDigest $part.FullName
+    }
+    Save-SkyJson $payload (Join-Path $app 'payload.json')
+    & $Compiler '/Q'  (Join-Path $stage 'installer\Skydive.iss')
     Confirm-SkyExit 'Inno Setup'
     $installer=Join-Path $output 'Skydive Setup.exe'
     $msi=Join-Path $output 'Sky Offline.msi'

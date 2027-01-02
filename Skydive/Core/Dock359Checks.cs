@@ -28,7 +28,24 @@ internal static partial class Diagnostics
         Require(groups.Count==2&&groups.First().Windows.Count==2&&groups.Last().Windows.Count==1,"one tile per open application, multiple real windows");
         Require(SkyDock.GroupApps([],[],t=>apps[0]).Count==0,"no hidden-only tiles");
         Require(!CloseWindow.Try(new(0,0,"noop",""),out var blocked)&&!blocked,"reject missing target before elevation");
-        Require(CloseWindow.Approved(["--close-one-window","12","1","0"])==2,"elevated helper rejects invalid request");
+        var power=Device.PowerCommand("shutdown");
+        Require(!power.UseShellExecute&&power.CreateNoWindow&&power.Verb==""&&power.ArgumentList.SequenceEqual(new[]{"/s","/t","0"}),"shutdown uses current account without force");
+        var snow=new WinterScene(17,1280,720);
+        Rect top=new(380,64,480,55),bottom=new(170,640,940,50);
+        for(int i=0;i<1500;i++)snow.Step(.05,top,bottom);
+        Require(snow.Depth(0)>0&&snow.Depth(1)>0,"both ledges collect snow");
+        snow.Step(.001,top,bottom,new Point(365,64));
+        snow.Step(.001,top,bottom,new Point(875,64));
+        Require(snow.Depth(0)==0&&snow.Flying>0&&snow.Depth(1)>0,"cursor swept only island");
+        for(int i=0;i<1000;i++)snow.Step(.05,top,bottom);
+        Require(snow.Depth(0)>0,"island accumulates again");
+        top.Offset(80,16);
+        snow.Step(.001,top,bottom);
+        Require(snow.Depth(0)==0&&snow.Depth(1)>0&&snow.Flying>0,"drag scatters island snow");
+        snow.Step(.001,top,Rect.Empty);
+        Require(snow.Depth(1)==0&&snow.Flying is >0 and <=72,"hidden dock sheds snow into bounded pool");
+        for(int i=0;i<20;i++)snow.Step(.05,top,Rect.Empty);
+        Require(snow.Flying==0,"snow bursts expire");
         Require(SkyDock.LevelAt(0,143)==100&&SkyDock.LevelAt(143,143)==0&&SkyDock.LevelAt(14.25,100)==85.75,"pixel precise volume");
         Require(SkyDock.LevelAt(-90,130)==100&&SkyDock.LevelAt(200,130)==0,"pointer outside captured slider");
         var parts=new DeviceInventory.Part[]{
@@ -52,11 +69,11 @@ internal static partial class Diagnostics
         var bounds=new System.Drawing.Rectangle(0,0,1920,1080);
         Require(DockVisibility.DesktopEdge(new(1919,1078),bounds)&&DockVisibility.DesktopEdge(new(1,1078),bounds)&&
             !DockVisibility.DesktopEdge(new(-1,1078),bounds),"any part of the bottom edge restricted to the primary screen");
-        var start=DockLift.Shape(0,out double startY);
-        var middle=DockLift.Shape(.34,out double middleY);
-        var end=DockLift.Shape(1,out double endY);
-        Require(start.Bounds.Width<middle.Bounds.Width&&middle.Bounds.Width<end.Bounds.Width&&
-            startY>middleY&&middleY>endY,"launch expands continuously upward from the icon");
+        var flightRect=new Rect(30,40,640,480);
+        Point origin=new(510,600);
+        var start=DockFlight.Band(origin,flightRect,0,0);
+        var end=DockFlight.Band(origin,flightRect,1,1);
+        Require(start.y==600&&end.left==30&&end.right==670&&end.y==520,"flight endpoints match icon and window");
         Require(IsolatedDockDesktop(),"test uses a separate Windows desktop");
         using var controller=new Controller(true);
         var island=controller.Island;
@@ -78,11 +95,13 @@ internal static partial class Diagnostics
             Require(island.Opacity==1,"island restored after closing");
             island.Hide();
             LiquidGlass.Calm=false;
-            var flight=new DockLift(apps[0],new Point(410,430));
-            flight.Show();
-            Require(!flight.ShowActivated&&!flight.IsHitTestVisible,"launch animation does not intercept clicks or focus");
-            await Task.Delay(990);
-            Require(!flight.IsVisible,"launch overlay self-closes");
+            var tile=new Grid();
+            int surfaces=Application.Current.Windows.Count;
+            SkyDock.Bounce(tile,false);
+            Require(tile.RenderTransform is TransformGroup&&Application.Current.Windows.Count==surfaces,"cold launch animates the tile without an overlay");
+            SkyDock.Bounce(tile,true);
+            await Task.Delay(350);
+            Require(tile.RenderTransform.Value.IsIdentity,"landing resets button transform");
             LiquidGlass.Calm=true;
             var studio=controller.Studio;
             studio.Show();studio.UpdateLayout();studio.Go("home");

@@ -15,7 +15,6 @@ internal static class Program
     static int Run(string[] args)
     {
         if(args.Any(x=>x.StartsWith("chrome-extension:",StringComparison.OrdinalIgnoreCase)))return LinkHost.Run(args);
-        if(args.Length>0&&args[0]=="--close-one-window")return CloseWindow.Approved(args);
         if(args.Length==3&&args[0]=="--dock-parent")
             return File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"))?2:TaskbarLease.Watch(args[1],args[2]);
         if(args.Length==1&&args[0]=="--test-fields")return Diagnostics.TestFields();
@@ -37,8 +36,8 @@ internal static class Program
         if(Paths.Recovery)
             System.Windows.Media.RenderOptions.ProcessRenderMode=System.Windows.Interop.RenderMode.SoftwareOnly;
         Paths.Trial=args.Contains("--trial")||File.Exists(Path.Combine(AppContext.BaseDirectory,"trial.flag"));
-        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.10");
-        string suffix=Paths.Trial?".Trial.3510":".v2";
+        if(Paths.Trial)Paths.Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SkyTrial","3.5.11");
+        string suffix=Paths.Trial?".Trial.3511":".v2";
         Directory.CreateDirectory(Paths.Home);
         if(args.Length==1&&args[0] is "--enable-sky-link" or "--disable-sky-link" or "--check-sky-link"){
             try{
@@ -49,7 +48,7 @@ internal static class Program
         }
         if(args.Contains("--prepare-media"))return MediaTools.Setup();
         if(args.Contains("--prepare-art"))return ModelSetup.Run(true);
-        if(args.Contains("--prepare-models"))return ModelSetup.Run();
+        if(args.Contains("--prepare-models"))return ModelSetup.Run(bundle:args.Length==2&&args[0]=="--prepare-models"?args[1]:null);
         if(Paths.Trial&&args.Contains("--link-browser")){
             var browser=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"..","Browser","chrome.exe"));
             if(File.Exists(browser)&&LinkHost.Registered){

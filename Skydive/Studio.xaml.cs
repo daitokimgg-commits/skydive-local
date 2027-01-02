@@ -150,6 +150,8 @@ public partial class Studio:Window
             var dir=Paths.Data("Creations");Directory.CreateDirectory(dir);Process.Start(new ProcessStartInfo(dir){UseShellExecute=true});
         };
         BoardButton.Click+=(_,_)=>DeskHome();
+        QuickTile("\uE7B3","Поручение","В текущем окне","9DECD0",()=>Seed("В этом окне "));
+        QuickTile("\uE9F9","Сводка","Собрать отчёты","9FC5FF",()=>Seed("Найди в отчётах данные и составь сводную таблицу "));
         QuickTile("\uE7F4","Мини-ПК","Поиск и студия","81E7FF",DeskHome);
         QuickTile("\uE7C9","На экране","Показать кнопки","A8F5DA",()=>Command?.Invoke("Покажи кнопки с номерами"));
         QuickTile("\uE7BF","Игры","Найти плейс","D6B6FF",()=>Seed("Найди в Роблоксе "));

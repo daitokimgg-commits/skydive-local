@@ -105,7 +105,11 @@ function product(node,bestLink){
  let buttons=controls(node).filter(b=>add.test(label(b))||
     (a.origin==='https://www.wildberries.ru'&&b.matches('a.j-add-to-basket,a[class*=cartButton]')&&b.pathname==='/lk/basket')||
     (a.origin==='https://www.ozon.ru'&&b.tagName==='BUTTON'&&b.querySelector('svg')&&/^(?:сегодня|завтра|послезавтра|через \d+ (?:часа?|минут)|\d{1,2} [а-я]{3,8})$/i.test(label(b))));
- const item={url:bestLink.href,title:clean(name).slice(0,210),price,conditional,...review(node),inCart:hasCart(node),canAdd:buttons.length===1};
+ const dates=all('[data-auto*="delivery"],[data-widget*="elivery"],[class*="delivery"],[class*="Delivery"],span,button',node)
+   .filter(shown).map(e=>text(e).toLowerCase().replace(/ё/g,'е')).filter(s=>s.length<=60)
+   .map(s=>s.match(/^(?:(?:доставка|привезем|доставим|курьером|доступна доставка)[\s,.:—-]+)?(сегодня|завтра|послезавтра)(?:\s+(?:до|с|к|в)\s+\d{1,2}(?::\d\d)?)?$/i)?.[1]).filter(Boolean);
+ const arrival=new Set(dates).size===1?dates[0]:"";
+ const item={url:bestLink.href,title:clean(name).slice(0,210),price,conditional,arrival,...review(node),inCart:hasCart(node),canAdd:buttons.length===1};
  return {item,button:buttons[0],link:bestLink};
 }
 if(a.kind==='detail'||a.kind==='detailAdded'){

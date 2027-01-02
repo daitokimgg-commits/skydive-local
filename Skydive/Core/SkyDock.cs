@@ -80,7 +80,7 @@ internal sealed partial class SkyDock : Window,IDisposable
         if(!prefs.DockReplacesBar||Paths.Trial||prefs.SessionPaused){
             lease?.Dispose();lease=null;
         }
-        if(prefs.SessionPaused){pulse.Stop();Dismiss();return;}
+        if(prefs.SessionPaused){StopExitTracking();pulse.Stop();Dismiss();return;}
         visibility.Reset();pulse.Start();Tick();
     }
     readonly TranslateTransform slide=new();
@@ -199,6 +199,7 @@ internal sealed partial class SkyDock : Window,IDisposable
         var interval=TimeSpan.FromMilliseconds(game?85:!show?72:220);
         if(pulse.Interval!=interval)pulse.Interval=interval;
         if(!show){
+            if(exitEvent!=0)StopExitTracking();
             if(IsVisible||popup!=null)Dismiss(!game);
             return;
         }
@@ -285,6 +286,7 @@ internal sealed partial class SkyDock : Window,IDisposable
             .Distinct(StringComparer.Ordinal).ToArray();
         displayOrder.RemoveAll(key=>!live.Contains(key));
         foreach(var key in live)if(!displayOrder.Contains(key))displayOrder.Add(key);
+        TrackExit(windows);
         Running=windows;
         if(current!=signature&&popup==null&&!IsMouseOver){
             signature=current;Rebuild(areaWidth);
@@ -293,7 +295,7 @@ internal sealed partial class SkyDock : Window,IDisposable
     void Release()
     {
         if(disposed)return;
-        disposed=true;orbitTick?.Stop();flight?.Close();lift?.Close();lifetime.Cancel();lifetime.Dispose();pulse.Stop();StopZoom();CloseMenu(false);
+        disposed=true;StopExitTracking();orbitTick?.Stop();flight?.Close();lifetime.Cancel();lifetime.Dispose();pulse.Stop();StopZoom();CloseMenu(false);
         lease?.Dispose();lease=null;
     }
     public void Dispose()

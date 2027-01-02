@@ -116,6 +116,7 @@ internal sealed partial class Agent
         Controls.Check(working);
         return working;
     }
+    internal Func<AppEntry,CancellationToken,Task>? LaunchTransition;
     internal async Task<string> RunApp(AppEntry app,CancellationToken cancel)
     {
         mode=prefs.Mode;
@@ -126,6 +127,7 @@ internal sealed partial class Agent
         if(preview || guide)return ($"Открыть «{a.Name}» через {a.Detail}.",null);
         if(!prefs.AllowDesktopCommands)throw new InvalidOperationException("Запуск приложений отключён.");
         State(Mood.Work,"Открываю "+a.Name);
+        if(LaunchTransition!=null)await LaunchTransition(a,ct);
         var w=await Task.Run(()=>Catalog.Start(a,ct,needWindow),ct).WaitAsync(TimeSpan.FromSeconds(11),ct);
         ct.ThrowIfCancellationRequested();
         if(w==null && needWindow)throw new InvalidOperationException("Запрос на запуск отправлен, но окно не появилось. Остановился.");

@@ -93,7 +93,10 @@ internal sealed partial class Controller:IDisposable
         Island.PickList=s=>Agent.Choices(s);
         Island.SavedMovie=Agent.SavedFilm;Island.SaveMovie=Agent.Bookmark;
         Island.PickMovie=s=>{if(!Busy){if(s=="")Agent.ForgetMovies();else _=Run(s,false);}};
-        Studio.Back+=Collapse;
+        Studio.Back+=CloseStudio;
+        Agent.LaunchTransition=async (app,token)=>{
+            if(dock!=null&&dock.IsVisible)await dock.LaunchMotion(app,token);
+        };
         Studio.Quit+=Quit;
         Studio.Command+=s=>_=Run(s,false);
         Studio.Launch+=a=>{if(!Busy){Collapse();_=Run("Открой "+a.Name,false,a);}};
@@ -297,10 +300,20 @@ internal sealed partial class Controller:IDisposable
         menu=BuildMenu(Win.Mouse);
         if(!fromIsland||!menu.DisplayJoined(Island))menu.Display();
     }
-    void Toggle(){if(Studio.IsVisible)Collapse();else Open("home");}
+    bool folding;
+    void Toggle(){if(Studio.IsVisible&&!folding)CloseStudio();else Open("home");}
+    void CloseStudio(){
+        if(folding)return;
+        if(!Studio.IsVisible||Motion.CalmNow||testing){Collapse();return;}
+        folding=true;
+        Motion.Bloom(Studio.PanelRoot,new System.Windows.Point(.5,.04),()=>{
+            if(folding&&!disposed)Collapse();
+        });
+    }
     internal void Open(string page)
     {
         if(disposed)return;
+        if(folding){folding=false;Motion.StopBloom(Studio.PanelRoot);Motion.Reveal(Studio.PanelRoot);}
         if(!Studio.IsVisible)
         {
             Studio.Height=Math.Min(660,SystemParameters.WorkArea.Height-4);
@@ -317,6 +330,7 @@ internal sealed partial class Controller:IDisposable
     }
     internal void Collapse()
     {
+        folding=false;Motion.StopBloom(Studio.PanelRoot);
         Studio.Hide();Island.Show();Island.Optic.Schedule();
         if(!Busy&&lastAnswer!=null){Island.ShowReply(lastAnswer);lastAnswer=null;}
     }

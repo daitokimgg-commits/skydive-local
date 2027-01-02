@@ -6,7 +6,7 @@ using System.Windows.Media;
 using System.Windows.Interop;
 
 namespace Skydive;
-internal sealed record ShopItem(string url,string title,decimal price,bool inCart,bool canAdd,bool conditional=false,string seller="",decimal sellerRating=0,int sellerVotes=0,decimal itemRating=0,int itemVotes=0,bool verifiedSeller=false,string legal="");
+internal sealed record ShopItem(string url,string title,decimal price,bool inCart,bool canAdd,bool conditional=false,string seller="",decimal sellerRating=0,int sellerVotes=0,decimal itemRating=0,int itemVotes=0,bool verifiedSeller=false,string legal="",string arrival="");
 internal sealed class ShopReply
 {
     public bool ok{get;set;}

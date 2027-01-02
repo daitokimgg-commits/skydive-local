@@ -127,7 +127,9 @@ internal sealed partial class Agent
         ct.ThrowIfCancellationRequested();
         if(!w.Alive||w.Sensitive||!Win.IsWindowEnabled(w.Hwnd))return "У "+title+" открыт диалог или окно уже закрылось.";
         if(kind=="close"){
-            if(!Win.PostMessageW(w.Hwnd,0x10,0,0))return "Windows не приняла запрос на закрытие "+title+".";
+            if(!CloseWindow.Try(w,out bool denied))return denied
+                ?"Windows защищает это окно. Закрой его вручную через Alt+F4."
+                :"Windows не приняла запрос на закрытие "+title+".";
             bool closed=await WaitUntil(()=>!w.Alive||!Win.IsWindowVisible(w.Hwnd)||Win.IsIconic(w.Hwnd),ct);
             if(!closed)return title+" всё ещё открыт. Проверь, не ждёт ли приложение сохранения документа.";
             if(Selected?.Hwnd==w.Hwnd)Selected=null;

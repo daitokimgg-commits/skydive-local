@@ -88,7 +88,8 @@ if not args.proof:
     add(package, "StandardDirectory", Id="ProgramMenuFolder")
     for sid, directory, title, arg in [("SkyDesktop", "DesktopFolder", "Sky", ""),
                                        ("SkyStart", "ProgramMenuFolder", "Sky", ""),
-                                       ("SkySafe", "ProgramMenuFolder", "Sky — диагностика", "--safe")]:
+                                       ("SkyModels", "ProgramMenuFolder", "Sky — локальная модель", "--prepare-models"),
+                     ("SkySafe", "ProgramMenuFolder", "Sky — диагностика", "--safe")]:
         attrs = dict(Id=sid, Directory=directory, Name=title, Target="[#SkyExe]", WorkingDirectory="INSTALLFOLDER",
                      Icon="SkyIcon", IconIndex="0")
         if arg:

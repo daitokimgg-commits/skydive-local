@@ -15,6 +15,18 @@ internal static class StartupCheck
             if(!Environment.Is64BitProcess || !OperatingSystem.IsWindowsVersionAtLeast(10,0,19041))return 2;
             if(!CoreFiles.All(Present))return 3;
             if(!VoiceFiles.All(Present))return 4;
+            var manifest=Path.Combine(folder,"payload.json");
+            if(File.Exists(manifest)){
+                var items=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(manifest));
+                if(items==null||items.Count<20)return 6;
+                foreach(var (name,expected) in items){
+                    var full=Path.GetFullPath(name,folder);
+                    if(!full.StartsWith(Path.TrimEndingDirectorySeparator(folder)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))return 6;
+                    if(!File.Exists(full))return 7;
+                    using var data=File.OpenRead(full);
+                    if(!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)).Equals(expected,StringComparison.OrdinalIgnoreCase))return 8;
+                }
+            }
             return 0;
         }catch{return 5;}
     }

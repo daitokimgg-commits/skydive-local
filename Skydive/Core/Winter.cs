@@ -16,7 +16,7 @@ internal sealed partial class Controller
         if(!testing&&!Paths.Recovery)Settings.Save();
         if(!on){snow?.Stop();snow=null;}
         else if(!testing&&!Paths.Recovery&&snow==null){
-            try{snow=new WinterScene(this,()=>dock?.Bar);}
+            try{snow=new WinterScene(this,()=>dock?.Bar.IsHitTestVisible==true?dock.Bar:null);}
             catch(Exception e){Paths.Log("winter",e);}
         }
     }
@@ -44,6 +44,12 @@ internal sealed class WinterScene : FrameworkElement
     }
 
     struct Snowflake{public double X,Y,Speed,Size,Phase,Velocity;}
+    struct Puff{public double X,Y,Vx,Vy,Life,Radius;}
+    readonly Puff[] puffs=new Puff[72];
+    int cursor;
+    Point? lastMouse;
+    internal double Depth(int surface)=>drifts[surface].Sum();
+    internal int Flying=>puffs.Count(p=>p.Life>0);
     readonly Random random;
     readonly Snowflake[] flakes;
     readonly double[][] drifts=[new double[36],new double[86]];
@@ -83,7 +89,11 @@ internal sealed class WinterScene : FrameworkElement
         if(layer==null||sky==null)return;
         try{
             if(sky.Settings.SessionPaused||!Desktop()||sky.Studio.IsVisible){
-                if(layer.IsVisible)layer.Hide();
+                if(layer.IsVisible){
+                    layer.Hide();lastMouse=null;
+                    Array.Clear(puffs);
+                    foreach(var drift in drifts)Array.Clear(drift);
+                }
                 last=0;
                 timer.Interval=TimeSpan.FromMilliseconds(850);
                 return;
@@ -93,13 +103,14 @@ internal sealed class WinterScene : FrameworkElement
             if(!layer.IsVisible)layer.Show();
             var now=Environment.TickCount64;
             bool slow=sky.Settings.ReducedMotion||w*h>3300000;
-            timer.Interval=TimeSpan.FromMilliseconds(slow?95:52);
-            Step(last==0?.04:Clamp((now-last)/1000d,.001,.12),BoundsOf(sky.Island.Optic),BoundsOf(bar?.Invoke()));
+            var interval=TimeSpan.FromMilliseconds(slow?95:52);
+            if(timer.Interval!=interval)timer.Interval=interval;
+            Step(last==0?.04:Clamp((now-last)/1000d,.001,.12),BoundsOf(sky.Island.Optic),BoundsOf(bar?.Invoke()),PointFromScreen(Win.Mouse));
             last=now;InvalidateVisual();
         }catch(Exception ex){Paths.Log("winter-frame",ex);Stop();}
     }
     Rect BoundsOf(FrameworkElement? item){
-        if(item is not {IsVisible:true,ActualWidth:>20}||PresentationSource.FromVisual(item)==null||
+        if(item is not {IsVisible:true,ActualWidth:>28}||PresentationSource.FromVisual(item)==null||
            Window.GetWindow(item)?.Opacity<.01)return Rect.Empty;
         var origin=PointFromScreen(item.PointToScreen(new Point()));
         return new Rect(origin.X+14,origin.Y,item.ActualWidth-28,item.ActualHeight);
@@ -110,8 +121,43 @@ internal sealed class WinterScene : FrameworkElement
         f.Y=first?random.NextDouble()*Height:-random.NextDouble()*12;
         f.Velocity=0;f.Phase=random.NextDouble()*2*PI;f.Speed=22+f.Size*24;
     }
-    internal void Step(double dt,Rect island,Rect dock){
-        clock+=dt;ledges[0]=island;ledges[1]=dock;
+    void Sweep(int j,Rect next,Point? mouse,double dt){
+        var old=ledges[j];ledges[j]=next;
+        if(old.IsEmpty)return;
+        var shift=next.IsEmpty?new Vector():next.TopLeft-old.TopLeft;
+        bool shed=next.IsEmpty||shift.LengthSquared>=1||Abs(old.Width-next.Width)>1;
+        var a=lastMouse.GetValueOrDefault();
+        var delta=mouse.GetValueOrDefault()-a;
+        double length=delta.LengthSquared;
+        bool swipe=lastMouse.HasValue&&mouse.HasValue&&length>=4&&length<360000;
+        if(!shed&&!swipe)return;
+        var snow=drifts[j];
+        double w=old.Width/snow.Length;
+        for(int i=0;i<snow.Length;i++){
+            double h=snow[i];if(h<=0)continue;
+            Point pos=new(old.Left+(i+.5)*w,old.Top-h*.5);
+            if(!shed){
+                var closest=a+delta*Clamp(Vector.Multiply(pos-a,delta)/length,0,1);
+                if((pos-closest).LengthSquared>22*22)continue;
+            }
+            snow[i]=0;
+            if(h<.18)continue;
+            ref var puff=ref puffs[cursor];
+            cursor=(cursor+1)%puffs.Length;
+            puff.X=pos.X;puff.Y=pos.Y;
+            puff.Vx=Clamp((shed?-shift.X:delta.X)*.43/Max(.01,dt),-220,220)+random.Next(-64,65);
+            puff.Vy=-random.Next(48,142)-Min(50,Abs(shift.Y)*3);
+            puff.Radius=Min(2.8,.85+h*.42);puff.Life=.45+random.NextDouble()*.35;
+        }
+    }
+    internal void Step(double dt,Rect island,Rect dock,Point? mouse=null){
+        clock+=dt;
+        Sweep(0,island,mouse,dt);Sweep(1,dock,mouse,dt);lastMouse=mouse;
+        foreach(ref var p in puffs.AsSpan()){
+            if(p.Life<=0)continue;
+            p.Life-=dt;p.Vy+=410*dt;p.Vx*=Max(0,1-1.6*dt);
+            p.X+=p.Vx*dt;p.Y+=p.Vy*dt;
+        }
         double wind=Sin(clock*.67)*15+Sin(clock*.24)*9;
         for(int j=0;j<2;j++){
             var snow=drifts[j];
@@ -138,6 +184,11 @@ internal sealed class WinterScene : FrameworkElement
     }
     static readonly Brush[] shades=[Ink("88D8EEFF"),Ink("BDD9F3FF"),Ink("E9FFFFFF")];
     protected override void OnRender(DrawingContext dc){
+        foreach(ref readonly var p in puffs.AsSpan()){
+            if(p.Life<=0)continue;
+            double size=p.Radius*Min(1,p.Life*4);
+            dc.DrawEllipse(shades[Min(2,(int)(p.Life*7))],null,new(p.X,p.Y),size,size);
+        }
         foreach(var f in flakes)dc.DrawEllipse(shades[Clamp((int)f.Size,0,2)],null,new(f.X,f.Y),f.Size,f.Size);
         for(int j=0;j<2;j++){
             var ledge=ledges[j];if(ledge.IsEmpty)continue;

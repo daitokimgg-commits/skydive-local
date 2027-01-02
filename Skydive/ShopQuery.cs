@@ -23,6 +23,8 @@ internal sealed record ShopQuery(ShopSite Site,string Text,decimal Low,decimal H
 {
     internal ShopSite[] Sources{get;init;}=[];
     internal bool ByPrice{get;init;}
+    internal string Arrival{get;init;}="";
+    internal bool Recommend{get;init;}
     internal decimal Rating{get;init;}
     internal string[] Exclude{get;init;}=[];
     internal string Range=>High>0&&Low>0?$"{Low:0.##}–{High:0.##} ₽":High>0?$"до {High:0.##} ₽":Low>0?$"от {Low:0.##} ₽":"";
@@ -47,8 +49,18 @@ internal sealed record ShopQuery(ShopSite Site,string Text,decimal Low,decimal H
     internal static ShopQuery? Parse(string raw,ShopSite? current=null)
     {
         string s=Regex.Replace(raw.ToLowerInvariant().Replace('ё','е'),@"\s+"," ").Trim(' ','.','?','!');
+        string arrival="";
+        bool best=Regex.IsMatch(s,@"\b(?:выбери|посоветуй|подбери|порекомендуй|лучш\w*|оптимальн\w*)\b");
+        bool browse=Regex.IsMatch(s,@"^(?:выбери|порекомендуй|посоветуй|подбери|найди|поищи|сравни|покажи|отыщи)\b");
+        bool storeHint=browse&&Regex.IsMatch(s,@"\b(?:в (?:интернет[- ]?)?магазине|(?:по )?товар[ыа]?|по категориям|доставк\w* (?:на )?(?:завтра|сегодня|послезавтра))\b");
+        if(browse){
+            s=Regex.Replace(s,@"\b(?:с )?(?:доставк\w*|получением|привезут|приедет|привезти)\s+(?:на |к )?(послезавтра|завтра|сегодня)\b",m=>{arrival=m.Groups[1].Value;return " ";});
+            s=Regex.Replace(s,@"\b(?:в (?:интернет[- ]?)?магазине|товары по категориям|и (?:выбери|предложи|покажи|посоветуй) (?:мне )?(?:сам\w+ )?(?:лучш\w+|оптимальн\w+)(?: вариант\w*)?|(?:сам\w+ )?лучш\w*(?: вариант\w*)?)\b"," ");
+            s=Regex.Replace(s,@"^(?:посоветуй|порекомендуй|выбери)\b","найди");
+            s=Regex.Replace(s,@"\s+"," ").Trim();
+        }
         var names=Regex.Matches(s,ShopSite.Names).Cast<Match>().Select(m=>ShopSite.From(m.Value)!).Distinct().ToArray();
-        bool cross=names.Length>1||Regex.IsMatch(s,@"маркетплейс|магазинах|сравни (?:стоимость|цен)|где (?:выгоднее|дешевле)|на разных площадках|у разных продавцов|по всем магазинам|на всех площадках");
+        bool cross=names.Length==0&&storeHint||names.Length>1||Regex.IsMatch(s,@"маркетплейс|магазинах|сравни (?:стоимость|цен)|где (?:выгоднее|дешевле)|на разных площадках|у разных продавцов|по всем магазинам|на всех площадках");
         bool cheapest=Regex.IsMatch(s,@"подешевле|дешевле всего|дешев[ыуоа]ю?|деш[её]в\w+|сначала недорог|от деш|по (?:возрастанию|минимальн)|выгодн|бюджетн|самый дешевый|ниже цен");
         decimal rating=0;
         s=Regex.Replace(s,@"(?:с )?(?:рейтинг\w*|оценк\w*) (?:от |не (?:ниже|меньше) |выше )?([1-5](?:[.,]\d)?)\s*(?:звезд\w*)?",m=>{decimal.TryParse(m.Groups[1].Value.Replace(',','.'),NumberStyles.Number,CultureInfo.InvariantCulture,out rating);return " ";});
@@ -110,6 +122,6 @@ internal sealed record ShopQuery(ShopSite Site,string Text,decimal Low,decimal H
         var exclude=Regex.Matches(s,@"\b(?:без|кроме|только не|но не)\s+([\p{L}\d-]+)").Cast<Match>().Select(m=>m.Groups[1].Value).ToArray();
         s=Regex.Replace(s,@"\b(?:без|кроме|только не|но не)\s+[\p{L}\d-]+"," ").Trim(' ','.',',');
         s=Regex.Replace(s,@"\s+"," ");
-        return new(site??current??ShopSite.Ozon,s,low,high,!negative&&(basket||pay&&s!=""),!negative&&(delivery||pay),!negative&&pay,open,choice){Sources=names.Length>=2?names:cross?ShopSite.Stores:[],ByPrice=cheapest,Rating=rating,Exclude=exclude};
+        return new(site??current??ShopSite.Ozon,s,low,high,!negative&&(basket||pay&&s!=""),!negative&&(delivery||pay),!negative&&pay,open,choice){Sources=names.Length>=2?names:cross?ShopSite.Stores:[],ByPrice=cheapest,Rating=rating,Exclude=exclude,Arrival=arrival,Recommend=best};
     }
 }

@@ -111,10 +111,11 @@ internal sealed partial class Agent
             if(!results.ok)return ShopError(results.error);
             if(results.items.Length==0)return "Открыл поиск "+q.Site.Name+". Не вижу доступных карточек с ценой.";
             offers=Rank(q,results.items.Select(p=>new Offer(q.Site,p))).Select(x=>x.Product).ToArray();
+            if(offers.Length==0&&q.Arrival!="")return ChoiceText(q,[]);
             if(offers.Length==0)return "На странице не вижу вариантов по описанию «"+q.Text+"» "+q.Range+".";
             listed=Environment.TickCount64;
             compared=offers.Select(p=>new Offer(q.Site,p)).ToArray();SaveComparison(q,q.Site.Name);
-            if(!q.Basket)return q.Site.Name+" · "+q.Range+"\n"+ShowOffers(offers);
+            if(!q.Basket)return q.Site.Name+" · "+q.Range+"\n"+CompareText();
             if(!Automatic(offers[0],q))
                 return "Нашёл похожие варианты. Назови номер для корзины.\n"+ShowOffers(offers);
             selected=offers[0];

@@ -14,7 +14,7 @@ internal sealed partial class Agent
     private string? previousDrawing;
     private string lastRequest="";
     private long recentUntil;
-    public void ForgetRequest(){previousLinks=null;ForgetMovies();continuation=null;waitingApp=null;pending=null;pendingUntil=0;drafted=null;draftedAt=null;previousDrawing=null;recentUntil=0;context="";contextUntil=0;}
+    public void ForgetRequest(){reportRequest=null;ClearPilot();previousLinks=null;ForgetMovies();continuation=null;waitingApp=null;pending=null;pendingUntil=0;drafted=null;draftedAt=null;previousDrawing=null;recentUntil=0;context="";contextUntil=0;}
     internal void CloseFeed()
     {
         var old=Eyes; Eyes=null;
@@ -109,6 +109,21 @@ internal sealed partial class Agent
             if(working!=null&&(!working.Alive||working.Sensitive))working=null;
             string folded=Catalog.Key(line);
             if(StopWord(line)||folded is "ненадо" or "забудь" or "отмениэто"){ForgetRequest();return "Отменил.";}
+            if(!Waiting&&await Reflex(Clean(line),cancel) is {} reflex)return reflex;
+            if(!Waiting&&await Deliverable(line,cancel) is {} artifact)return artifact;
+            if(!Waiting&&ShoppingGroups(Clean(line)) is {Length:>0} groups)return await CompareGroups(groups,cancel);
+            if(!Waiting&&Regex.IsMatch(line,@"^(?:найди|поищи|покажи|подбери|выбери|посоветуй|сравни)\b.*(?:доставк\w* (?:на )?(?:завтра|сегодня|послезавтра)|выбери лучш\w*|в магазине\b|мне товары)",RI)&&
+               await Shopping(line,cancel) is {} products)return products;
+            var drawHere=Regex.Match(Clean(line),@"^(?:(?:помоги|мне|вот|здесь|тут|надо|нужно|пожалуйста|давай|сделай|на экране)[, ]+)+(?:нарисовать|нарисуй|изобразить|изобрази)\s+(.+)$",RI);
+            if(drawHere.Success){
+                string subject=drawHere.Groups[1].Value;
+                if(preview||guide)return "Нарисовать «"+subject+"»";
+                bool usePaint=working?.Exe.Equals("mspaint",StringComparison.OrdinalIgnoreCase)==true;
+                previousDrawing=subject;recentUntil=Environment.TickCount64+240000;
+                BeforeDesktop();return await CreateArt(subject,false,cancel,usePaint);
+            }
+            if(!Waiting&&(ScreenGoal(Clean(line))||PilotFollow(line))&&
+               await PilotRequest(line,cancel) is {} pilot)return pilot;
             if(Link.Online&&!BrowserCall.Explicit(line)&&Regex.IsMatch(line,@"^(?:объясни|обьясни|переведи|прочитай|перескажи) (?:простыми словами )?выделен|^найди в статье ",RI))
             line="в браузере "+line;
         if(await BrowserCommand(line,cancel) is {} browserStep)return FinishStep(browserStep);
@@ -311,7 +326,9 @@ Examples: "че там за фигня вылезла" -> describe. "есть ж
         if(!preview&&!guide)
         {
             // Inference can suggest, never confer authority to mutate an app.
-            if(plan.Length>1)return "Выполним по шагам. Назови первое действие отдельно.";
+            if((plan.Length>1||plan.Any(s=>s.Action is "desktop" or "open" or "click" or "type" or "scroll"))&&
+               PilotAction(request)&&await PilotRequest(request,ct,true) is {} routed)return routed;
+            if(plan.Length>1)return "В каком окне выполнить это поручение?";
             if(plan.Any(s=>s.Action is "desktop" or "open" or "click" or "type" or "scroll" or "draw"))
                 return "Назови действие и цель прямо, например «открой Блокнот».";
             if(plan.Any(s=>s.Action is "search" or "point" or "describe" or "draft")&&

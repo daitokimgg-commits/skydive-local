@@ -10,18 +10,15 @@ internal sealed partial class SkyDock
     readonly CancellationTokenSource lifetime=new();
     readonly HashSet<string> launching=new(StringComparer.OrdinalIgnoreCase);
     int activation;
-    async void SelectWindow(Target target,bool minimize=false)
+    internal async void SelectWindow(Target target,bool minimize=false)
     {
         if(preview||disposed)return;
-        ++activation;
-        bool collapse=minimize&&target.Hwnd==Win.GetForegroundWindow()&&!Win.IsIconic(target.Hwnd);
-        if(collapse)Fly(target,true);
+        int ticket=++activation;
         CloseMenu();
         try{
-            if(!await DockInventory.Activate(target,minimize,lifetime.Token)&&!disposed)
+            if(!await SwitchWindow(target,minimize,ticket,lifetime.Token)&&!disposed&&ticket==activation)
                 sky.Island.Toast(target.Alive?"Windows не вывела окно на передний план":"Окно уже закрыто");
-            else if(!collapse&&!disposed&&target.Alive)Fly(target,false);
-        }catch(Exception e){Paths.Log("dock-focus",e);}
+        }catch(OperationCanceledException){}catch(Exception e){Paths.Log("dock-focus",e);}
         nextScan=0;
     }
     static int RunShortcut(AppEntry app)
@@ -43,19 +40,23 @@ internal sealed partial class SkyDock
     {
         if(preview||disposed||!launching.Add(app.Key))return;
         int ticket=++activation;
+        flight?.Close();
         var cancel=lifetime.Token;
-        Lift(app,mark);
+        var source=FlightOrigin(app.Key,mark);
         CloseMenu();
         try{
             var before=await Task.Run(DockInventory.Windows);
             if(cancel.IsCancellationRequested)return;
             var open=before.Where(w=>DockInventory.Matches(app,w)).ToArray();
             if(!another&&open.Length>0&&app.Key!="youtube"){
-                if(ticket==activation&&await DockInventory.Activate(open[0],false,cancel))Fly(open[0],false,app);return;
+                if(ticket==activation)await SwitchWindow(open[0],false,ticket,cancel,app);
+                return;
             }
             if(app.Source==SourceKind.Running||string.IsNullOrEmpty(app.Launch)){
                 sky.Island.Toast("Окно закрыто. Открой приложение из списка Sky.");return;
             }
+            if(ticket==activation)await LaunchMotion(app,cancel,source);
+            cancel.ThrowIfCancellationRequested();
             nint origin=Win.GetForegroundWindow();
             int pid=await Win.Sta(()=>RunShortcut(app));
             bool isWeb=app.Launch.StartsWith("https://",StringComparison.OrdinalIgnoreCase);
@@ -69,8 +70,9 @@ internal sealed partial class SkyDock
                     (DockInventory.Matches(app,w)||pid>0&&w.Pid==pid&&w.Exe!="explorer"||
                      isWeb&&w.Hwnd==current&&Catalog.Browser(w)));
                 if(picked!=null){
-                    if(current==origin||current==0||Win.Pid(current)==Environment.ProcessId||current==picked.Hwnd)
-                        if(await DockInventory.Activate(picked,false,cancel)&&ticket==activation)Fly(picked,false,app);
+                    if(current==origin||current==0||Win.Pid(current)==Environment.ProcessId||current==picked.Hwnd){
+                        if(Win.IsIconic(picked.Hwnd)||current!=picked.Hwnd)await DockInventory.Activate(picked,false,cancel);
+                    }
                     return;
                 }
                 if(current!=0&&origin!=current&&Win.Pid(current)!=Environment.ProcessId)return;
@@ -87,33 +89,23 @@ internal sealed partial class SkyDock
         var row=new DockPanel{Margin=new(0,2,0,2)};
         var close=Tool("Закрыть окно · "+target.Title,"\uE711",()=>{},32);
         var title=MenuRow(target.Title,"",()=>SelectWindow(target),Icon(ForWindow(target),30));
-        bool needsAdmin=false;
         async void CloseOne(){
             if(preview||disposed||!close.IsEnabled)return;
-            if(needsAdmin){
-                close.IsEnabled=false;CloseMenu(false);
-                var result=await CloseWindow.Ask(target);
-                if(!disposed){sky.Island.Toast(result);nextScan=0;}
-                return;
-            }
+            RememberExit(target);
             if(!CloseWindow.Try(target,out bool denied)){
-                if(denied){
-                    needsAdmin=true;
-                    close.Content=Row(Glyph("\uE72E",15),Text("  С правами",12,true));
-                    close.Width=123;
-                    close.ToolTip="Подтвердить в Windows закрытие только этого окна";
-                    System.Windows.Automation.AutomationProperties.SetName(close,"Запросить права для закрытия "+target.Title);
-                    sky.Island.Toast("Windows требует подтверждения. Нажми «С правами».");
-                }else{sky.Island.Toast("Окно изменилось или закрытие недоступно");refresh?.Invoke();}
+                if(denied)sky.Island.Toast("Windows защищает это окно. Закрой его вручную через Alt+F4.");
+                else{sky.Island.Toast("Окно изменилось или закрытие недоступно");refresh?.Invoke();}
                 return;
             }
-            Fly(target,true);close.IsEnabled=false;nextScan=0;
-            if(refresh==null){CloseMenu(false);return;}
-            await Task.Delay(350);
-            if(!disposed&&row.IsLoaded){close.IsEnabled=true;refresh();}
+            close.IsEnabled=false;nextScan=0;
+            if(refresh==null)CloseMenu(false);
+            for(int i=0;i<12&&target.Alive&&Win.IsWindowVisible(target.Hwnd)&&!disposed;i++)
+                await Task.Delay(30);
+            if(!disposed&&(!target.Alive||!Win.IsWindowVisible(target.Hwnd)))WindowGone(target.Hwnd);
+            if(!disposed&&row.IsLoaded){close.IsEnabled=true;refresh?.Invoke();}
         }
         close.Click+=(_,_)=>CloseOne();
-        title.PreviewMouseDown+=(_,e)=>{if(!needsAdmin&&e.ChangedButton==MouseButton.Middle){e.Handled=true;CloseOne();}};
+        title.PreviewMouseDown+=(_,e)=>{if(e.ChangedButton==MouseButton.Middle){e.Handled=true;CloseOne();}};
         DockPanel.SetDock(close,Dock.Right);row.Children.Add(close);row.Children.Add(title);
         return row;
     }
@@ -128,7 +120,7 @@ internal sealed partial class SkyDock
         try{
             if(minimizedByDock.Count>0){
                 foreach(var window in minimizedByDock.AsEnumerable().Reverse()){
-                    if(DockInventory.Closable(window)&&Win.IsIconic(window.Hwnd))Win.ShowWindowAsync(window.Hwnd,9);
+                    if(DockInventory.Closable(window)&&Win.IsIconic(window.Hwnd)){OwnTransition(window.Hwnd);Win.ShowWindowAsync(window.Hwnd,9);}
                 }
                 minimizedByDock.Clear();
                 return;
@@ -136,6 +128,7 @@ internal sealed partial class SkyDock
             var candidates=await Task.Run(DockInventory.Windows);
             if(disposed||prefs.SessionPaused)return;
             foreach(var window in candidates){
+                OwnTransition(window.Hwnd);
                 if(!Win.IsIconic(window.Hwnd)&&DockInventory.Closable(window)&&Win.ShowWindowAsync(window.Hwnd,6))
                     minimizedByDock.Add(window);
             }

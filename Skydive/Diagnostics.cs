@@ -27,7 +27,7 @@ internal static partial class Diagnostics
             if(args.Contains("smoke33"))
             {
                 Require(Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory)==Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory),"working directory");
-                Require(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)=="3.5.10","version 3.5.10");
+                Require(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)=="3.5.11","version 3.5.11");
                 Require(LanguageNet.Read("открой блокнот").Score>0&&LanguageNet.Error==null,"local intent assets");
                 using(var speech=new SpeechModels())
                     Require(speech.Decode(VoiceOut.TestAudio("Скай, нажми плюс")).Contains("плюс",StringComparison.OrdinalIgnoreCase),"local speech models");
@@ -46,6 +46,14 @@ internal static partial class Diagnostics
             if(args.Contains("sky35"))RunUI(Sky35Checks);
             if(args.Contains("glassdock"))RunUI(DockChecks);
             if(args.Contains("dock357"))RunUI(Dock357Checks);
+            if(args.Contains("offlineweights"))RunUI(async ()=>{
+                Require(IsolatedDockDesktop(),"isolated setup");
+                var src=Path.GetFullPath(Path.Combine(Paths.Home,"..","..","..","dist","Sky-3.5.11","Qwen"));
+                int percent=0;
+                await OfflineWeights.Install(src,Paths.Data("modeltest"),n=>percent=n,default);
+                Require(percent==100&&File.Exists(Paths.Data(@"modeltest\manifests\registry.ollama.ai\library\qwen3.5\4b")),"offline model installed");
+            });
+            if(args.Contains("pilot"))RunUI(PilotChecks);
             if(args.Contains("dock359"))RunUI(Dock359Checks);
         if(args.Contains("link35-pipe"))RunUI(LinkFixture);
         if(args.Contains("layout34"))RunUI(ProjectLayout);
